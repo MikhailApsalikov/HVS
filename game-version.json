@@ -24,6 +24,10 @@
     {
       "id": "web-audio-128k-20261101",
       "type": "cosmetic"
+    },
+    {
+      "id": "persistent-audio-file-cache",
+      "type": "cosmetic"
     }
   ]
 }

@@ -70,6 +70,9 @@ export function bootstrap(root: HTMLElement): () => void {
     else if (result === 'not_enough_energy') audio.playSfx(SoundEffect.NOT_ENOUGH_ENERGY);
   };
   const input = new InputHandler(shoot, activate);
+  const retryMusic = () => audio.retryMusic();
+  root.addEventListener('click', retryMusic, true);
+  window.addEventListener('keydown', retryMusic, true);
   const clicks = (event: Event) => {
     const target =
       event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button') : null;
@@ -119,7 +122,9 @@ export function bootstrap(root: HTMLElement): () => void {
     engine.persist();
     engine.stopLoop();
     input.destroy();
-    audio.stopMusic();
+    audio.dispose();
+    root.removeEventListener('click', retryMusic, true);
+    window.removeEventListener('keydown', retryMusic, true);
     root.removeEventListener('click', clicks, true);
     window.removeEventListener('pagehide', persist);
   };
