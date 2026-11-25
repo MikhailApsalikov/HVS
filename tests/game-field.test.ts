@@ -125,6 +125,31 @@ describe('end-of-game screen through session outcomes', () => {
 });
 
 describe('combat feedback without a browser', () => {
+  it('shows stun on the field and freezes its animation with the game', () => {
+    const session = new GameSession('normal', () => 0, { level: 61 });
+    session.state.character.setModifiers('test:quiet', [
+      { stat: 'spawnProbability', kind: 'percent', value: -100 },
+    ]);
+    session.refreshStats();
+    session.state.phase = 'playing';
+    field.render(session.state);
+    expect(container.classList.contains('game-field--stunned')).toBe(false);
+    addSpider(session, 'normal', 0, 1, 100);
+    session.tick(0.001);
+    field.render(session.state);
+    expect(container.classList.contains('game-field--stunned')).toBe(true);
+    expect(session.activateAbility('freeze')).toBe('activated');
+    session.tick(10);
+    field.render(session.state);
+    expect(container.classList.contains('game-field--stunned')).toBe(true);
+    expect(container.classList.contains('game-field--paused')).toBe(true);
+    expect(session.activateAbility('freeze')).toBe('deactivated');
+    session.tick(1);
+    field.render(session.state);
+    expect(container.classList.contains('game-field--stunned')).toBe(false);
+    expect(container.classList.contains('game-field--paused')).toBe(false);
+  });
+
   it.each(['diseased', 'cursing'] as const)(
     'shrinks a wounded %s after its first arrow while preserving the species sprite',
     (type) => {
@@ -263,6 +288,9 @@ describe('combat feedback without a browser', () => {
   it('shows charged archers, electric arrows and the chain from semantic combat events', () => {
     const session = game(60);
     session.talents.loadFromSave([{ id: 'lightningArrows', rank: 1 }]);
+    session.state.character.setModifiers('test:energy', [
+      { stat: 'maxEnergy', kind: 'flat', value: 100 },
+    ]);
     session.refreshStats();
     session.state.energy = session.state.maxEnergy;
     expect(session.activateAbility('lightningArrows')).toBe('activated');

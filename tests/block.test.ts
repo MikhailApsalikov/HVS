@@ -38,41 +38,41 @@ function defense(random = () => 0.999999): GameSession {
 
 describe('defense talent abilities through session commands', () => {
   it.each([0, 1, 2, 3, 4, 5])(
-    'improved last hope rank %i adds one percent endurance per rank only to its active block',
+    'improved last hope rank %i increases the multiplier on total block power',
     (rank) => {
       const session = new GameSession('normal', () => 0.999999, { level: 40 });
       session.talents.loadFromSave([
-        { id: 'shieldBlock', rank: 7 },
+        { id: 'shieldBlock', rank: 6 },
         { id: 'lastHope', rank: 1 },
         { id: 'improvedLastHope', rank },
       ]);
-      session.state.character.setBase('endurance', 883);
+      session.state.character.setBase('endurance', 283);
       session.refreshStats();
-      expect(session.state.stats.endurance).toBe(1000);
-      expect(session.state.stats.blockPower).toBe(140);
-      expect(session.state.stats['lastHope.blockPower']).toBe(50 + rank * 10);
+      expect(session.state.stats.endurance).toBe(400);
+      expect(session.state.stats.blockPower).toBe(60);
+      expect(session.state.stats['lastHope.blockPowerPercent']).toBe(50 + rank * 10);
       expect(abilityDescription(session.state, 'lastHope')).toContain(
-        `силу блока на ${50 + rank * 10} единиц`,
+        `силу блока на ${50 + rank * 10}%`,
       );
       expect(attributeDescription(session.state, 'endurance')).not.toContain('undefined');
       if (rank > 0)
         expect(talentDescription('improvedLastHope', rank, session.state.stats)).toContain(
-          `${rank}% от выносливости`,
+          `${10 * rank} процентных пунктов`,
         );
       session.state.phase = 'playing';
       session.state.initialTalentPick = false;
       session.state.pendingTalentPoints = 0;
       expect(session.activateAbility('lastHope')).toBe('activated');
-      expect(session.state.stats.blockPower).toBe(190 + rank * 10);
+      expect(session.state.stats.blockPower).toBe(90 + rank * 6);
       expect(snapshot(restore(parseSave(snapshot(session))!))).toEqual(snapshot(session));
       session.tick(6);
-      expect(session.state.stats.blockPower).toBe(140);
+      expect(session.state.stats.blockPower).toBe(60);
     },
   );
 
-  it('starts with zero block and never grants talent abilities from level alone', () => {
+  it('starts with block power but no chance and never grants talent abilities from level alone', () => {
     const session = new GameSession('normal');
-    expect(session.state.stats).toMatchObject({ blockChance: 0, blockPower: 0 });
+    expect(session.state.stats).toMatchObject({ blockChance: 0, blockPower: 41 });
     session.state.level = 100;
     session.state.phase = 'playing';
     session.refreshStats();
@@ -82,7 +82,7 @@ describe('defense talent abilities through session commands', () => {
     }
   });
 
-  it('adds six percentage points per rank but grants forty plus ten percent endurance block only once', () => {
+  it('adds seven percentage points per rank while block power comes from base and endurance', () => {
     const session = new GameSession('normal');
     session.state.level = 10;
     session.state.pendingTalentPoints = 30;
@@ -92,15 +92,14 @@ describe('defense talent abilities through session commands', () => {
     expect(session.upgradeTalent('shieldBlock')).toBe(false);
     session.state.level = 10;
     buy(session, 'hunterArsenal', 3);
-    for (let rank = 1; rank <= 7; rank++) {
+    for (let rank = 1; rank <= 6; rank++) {
       buy(session, 'shieldBlock');
-      expect(session.state.stats.blockChance).toBeCloseTo(rank * 0.06);
-      expect(session.state.stats.blockPower).toBe(45);
+      expect(session.state.stats.blockChance).toBeCloseTo(rank * 0.07);
+      expect(session.state.stats.blockPower).toBe(42);
     }
     expect(session.upgradeTalent('shieldBlock')).toBe(false);
     expect(session.state.rules.explain('blockPower').modifiers).toEqual([
-      { source: 'talent:shieldBlock', kind: 'flat', stat: 'blockPower', value: 40 },
-      { source: 'attribute:endurance', kind: 'flat', stat: 'blockPower', value: 5.4 },
+      { source: 'attribute:endurance', kind: 'flat', stat: 'blockPower', value: 2 },
     ]);
   });
 
@@ -111,7 +110,7 @@ describe('defense talent abilities through session commands', () => {
     expect(session.upgradeTalent('lastHope')).toBe(false);
     expect(session.upgradeTalent('improvedLastHope')).toBe(false);
     expect(session.state.pendingTalentPoints).toBe(points);
-    for (let rank = 1; rank < 7; rank++) {
+    for (let rank = 1; rank < 6; rank++) {
       buy(session, 'shieldBlock');
       expect(session.upgradeTalent('lastHope')).toBe(false);
       expect(session.state.pendingTalentPoints).toBe(points - rank);
@@ -182,7 +181,7 @@ describe('defense talent abilities through session commands', () => {
 
   it('uses final endurance for a six-second buff and removes it exactly on expiration', () => {
     const session = defense();
-    buy(session, 'shieldBlock', 7);
+    buy(session, 'shieldBlock', 6);
     buy(session, 'lastHope');
     session.state.character.setBase('endurance', 40);
     session.state.character.setModifiers('test:item', [
@@ -194,22 +193,26 @@ describe('defense talent abilities through session commands', () => {
     expect(session.activateAbility('lastHope')).toBe('activated');
     expect(session.state.energy).toBe(55);
     expect(session.state.getAbility('lastHope').remainingCooldown).toBe(40);
-    expect(session.state.stats).toMatchObject({ blockChance: 0.82, blockPower: 108 });
+    expect(session.state.stats).toMatchObject({ blockChance: 0.82, blockPower: 93 });
     session.refreshStats();
-    expect(session.state.stats.blockPower).toBe(108);
+    expect(session.state.stats.blockPower).toBe(93);
+    session.state.character.setModifiers('test:tuning', [
+      { stat: 'blockPower', kind: 'flat', value: 10 },
+    ]);
+    session.refreshStats();
     session.tick(5.999);
     expect(session.state.stats.blockPower).toBe(108);
     session.tick(0.0011);
     expect(session.state.lastHopeTimer).toBe(0);
     expect(session.state.stats).toMatchObject({
       blockChance: 0.42,
-      blockPower: Math.round(40 + session.state.stats.endurance * 0.1),
+      blockPower: 72,
     });
   });
 
   it('pauses the buff with the simulation, caps chance and resets its cooldown with recharge', () => {
     const session = defense();
-    buy(session, 'shieldBlock', 7);
+    buy(session, 'shieldBlock', 6);
     buy(session, 'lastHope');
     session.state.level = 50;
     session.state.character.setModifiers('test:block', [
@@ -237,7 +240,7 @@ describe('defense talent abilities through session commands', () => {
 
   it('combines independent cooldown percentages before flat improvements', () => {
     const session = defense();
-    buy(session, 'shieldBlock', 7);
+    buy(session, 'shieldBlock', 6);
     buy(session, 'lastHope');
     buy(session, 'improvedLastHope', 5);
     buy(session, 'agility', 9);
@@ -248,14 +251,14 @@ describe('defense talent abilities through session commands', () => {
     buy(session, 'lightningShield');
     buy(session, 'magicArmor', 5);
     buy(session, 'quickInstinct', 2);
-    expect(session.state.stats['lastHope.cooldown']).toBe(13.4); // 40 × .96 − 25
+    expect(session.state.stats['lastHope.cooldown']).toBe(13.8); // 40 × .97 − 25
   });
 });
 
 describe('damage blocking and counter volleys', () => {
   it.each([
-    [0.059999, true],
-    [0.06, false],
+    [0.069999, true],
+    [0.07, false],
   ] as const)('roll %s blocks: %s', (roll, blocked) => {
     const session = defense(() => roll);
     buy(session, 'shieldBlock');
@@ -268,14 +271,14 @@ describe('damage blocking and counter volleys', () => {
     const before = session.state.hp;
     const spider = addSpider(session, 'normal', 0, 1, 201);
     session.tick(0.001);
-    const damage = blocked ? 17 : 99; // Block absorbs 82 after the damage reductions.
+    const damage = blocked ? 38 : 99; // Block absorbs 61 after the damage reductions.
     expect(session.state.hp).toBe(before - damage);
     expect(session.drainEvents()).toContainEqual({
       type: 'damage',
       spiderId: spider.id,
       hp: damage,
       energy: 0,
-      ...(blocked ? { blockedDamage: 82 } : {}),
+      ...(blocked ? { blockedDamage: 61 } : {}),
     });
   });
 
@@ -362,12 +365,12 @@ describe('damage blocking and counter volleys', () => {
       addSpider(session, 'burner', 0, 1, damage);
       session.tick(0.001);
       expect(session.state.arrows.size).toBe(4);
-      expect(session.state.bestDefenseCooldown).toBe(3);
+      expect(session.state.bestDefenseCooldown).toBe(4);
       expect(session.state.getAbility('volley').isReady).toBe(true);
     },
   );
 
-  it('limits simultaneous and later breaches to one volley per three playing seconds, including after loading', () => {
+  it('limits simultaneous and later breaches to one volley per four playing seconds, including after loading', () => {
     const session = defense(() => 0);
     buy(session, 'bestDefense');
     session.state.phase = 'playing';
@@ -380,21 +383,21 @@ describe('damage blocking and counter volleys', () => {
     session.state.energy = session.state.maxEnergy;
     expect(session.activateAbility('freeze')).toBe('activated');
     session.tick(10);
-    expect(session.state.bestDefenseCooldown).toBe(2);
+    expect(session.state.bestDefenseCooldown).toBe(3);
     session.activateAbility('freeze');
     session.state.phase = 'levelUp';
     session.tick(10);
-    expect(session.state.bestDefenseCooldown).toBe(2);
+    expect(session.state.bestDefenseCooldown).toBe(3);
     session.state.phase = 'playing';
     const loaded = restore(parseSave(snapshot(session))!, () => 0);
-    expect(loaded.state.bestDefenseCooldown).toBe(2);
+    expect(loaded.state.bestDefenseCooldown).toBe(3);
     addSpider(loaded, 'normal', 2, 1);
-    loaded.tick(1.999);
+    loaded.tick(2.999);
     expect(loaded.state.arrows.size).toBe(0);
     addSpider(loaded, 'normal', 3, 1);
     loaded.tick(0.0011);
     expect(loaded.state.arrows.size).toBe(4);
-    expect(loaded.state.bestDefenseCooldown).toBe(3);
+    expect(loaded.state.bestDefenseCooldown).toBe(4);
   });
 
   it('rolls for each eligible breach and starts the cooldown only on success', () => {
@@ -409,7 +412,7 @@ describe('damage blocking and counter volleys', () => {
     addSpider(session, 'normal', 1, 1);
     session.tick(0.001);
     expect(session.state.arrows.size).toBe(4);
-    expect(session.state.bestDefenseCooldown).toBe(3);
+    expect(session.state.bestDefenseCooldown).toBe(4);
   });
 });
 
@@ -435,7 +438,7 @@ describe('defense save compatibility', () => {
       ),
     };
     const parsed = parseSave(previous)!;
-    expect(parsed.version).toBe(31);
+    expect(parsed.version).toBe(32);
     const loaded = restore(parsed);
     expect(loaded.state.getAbility('stand').remainingCooldown).toBe(41);
     expect(loaded.state.getAbility('recharge').remainingCooldown).toBe(123);
@@ -450,7 +453,7 @@ describe('defense save compatibility', () => {
 
   it('round-trips learned abilities and a partially elapsed buff without doubling bonuses', () => {
     const session = defense();
-    buy(session, 'shieldBlock', 7);
+    buy(session, 'shieldBlock', 6);
     buy(session, 'lastHope');
     buy(session, 'divineShield');
     session.state.phase = 'playing';
@@ -466,7 +469,7 @@ describe('defense save compatibility', () => {
     expect(loaded.state.lastHopeTimer).toBe(0);
     expect(loaded.state.stats).toMatchObject({
       blockChance: 0.42,
-      blockPower: Math.round(40 + session.state.stats.endurance * 0.1),
+      blockPower: 40 + Math.floor(session.state.stats.endurance / 20),
     });
     expect(
       parseSave({ ...snapshot(session), state: { ...snapshot(session).state, lastHopeTimer: -1 } }),

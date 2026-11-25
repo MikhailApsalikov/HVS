@@ -118,9 +118,9 @@ describe('mega-fat spiders through session commands', () => {
 
 describe('golden spider rewards through session commands', () => {
   it.each([
-    ['easy', 40, 53],
-    ['normal', 50, 63],
-    ['hard', 90, 104],
+    ['easy', 40, 253],
+    ['normal', 50, 303],
+    ['hard', 90, 504],
   ] as const)(
     'adds the level bonus to one normal-arrow kill on %s at level %i',
     (difficulty, level, coins) => {
@@ -164,7 +164,7 @@ describe('golden spider rewards through session commands', () => {
       session.tick(0.31);
       // Base roll + greed (5) + wallet (1) + endurance (1); only that sum receives +25%.
       const normalCoins = jackpot ? 30 : 13;
-      const goldenCoins = jackpot ? 330 : 338;
+      const goldenCoins = jackpot ? 1530 : 1538;
       expect(rewards(session)).toEqual([
         { type: 'coinDrop', spiderId: normal.id, coins: normalCoins, jackpot },
         { type: 'coinDrop', spiderId: golden.id, coins: goldenCoins, jackpot: true },
@@ -215,7 +215,7 @@ describe('golden spider rewards through session commands', () => {
     expect(loaded.state.spiders.get(spider.id)).toMatchObject({ type: 'golden', dying: true });
     loaded.tick(0.31);
     expect(rewards(loaded)).toEqual([
-      { type: 'coinDrop', spiderId: spider.id, coins: 54, jackpot: false },
+      { type: 'coinDrop', spiderId: spider.id, coins: 258, jackpot: false },
     ]);
     loaded.tick(0.31);
     expect(rewards(loaded)).toEqual([]);
@@ -230,7 +230,7 @@ it('armageddon kills both new types immediately and emits one total reward per s
   session.tick(2.5);
   expect(session.state.spiders.size).toBe(0);
   expect(rewards(session)).toEqual([
-    { type: 'coinDrop', spiderId: golden.id, coins: 63, jackpot: false },
+    { type: 'coinDrop', spiderId: golden.id, coins: 303, jackpot: false },
     { type: 'coinDrop', spiderId: megaFat.id, coins: 3, jackpot: false },
   ]);
 });

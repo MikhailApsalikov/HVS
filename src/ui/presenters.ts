@@ -13,7 +13,6 @@ import {
   LEARNING_FROM_MISTAKES,
   learningDamageThreshold,
   learningFatalShieldDuration,
-  TITAN_ARMOR_DAMAGE_REDUCTION_PER_RANK,
 } from '../domain/rules/stats.js';
 import { ABILITIES, ABILITY_ORDER } from '../content/abilities.js';
 import { TALENTS, TALENT_ORDER } from '../content/talents.js';
@@ -105,8 +104,6 @@ export function talentDescription(id: TalentId, rank: number, stats: ResolvedSta
       if (key === 'learningDamageThreshold')
         return String(Number((learningDamageThreshold(rank) * 100).toFixed(2)));
       if (key === 'learningFatalShieldDuration') return String(learningFatalShieldDuration(rank));
-      if (key === 'titanDamageReduction')
-        return String(TITAN_ARMOR_DAMAGE_REDUCTION_PER_RANK * rank);
       if (key === 'masochismHealthPerEnergy') return String(masochismHealthPerEnergy(rank));
       if (key === 'masochismAgility') return String(MASOCHISM.agilityPerRank * rank);
       if (key === 'explosionChance')
@@ -152,11 +149,10 @@ const ATTRIBUTE_EFFECT_TEXT: Partial<Record<StatId, string>> = {
   coinsPerKill: 'Каждый убитый паук приносит дополнительно {value} монет.',
   coinsPerSec: 'Приносит дополнительно {value} монет каждую секунду.',
   blockPower: 'Увеличивает силу блока на {value} единиц.',
-  'lastHope.blockPower': 'Увеличивает силу «Блока последней надежды» на {value} единиц.',
   hpPerKill: 'Каждое убийство восстанавливает {value} здоровья.',
   dodgeChance: 'Дает {value} вероятности уклониться от урона.',
   'killingStreak.killAdvance':
-    'Каждое убийство приближает следующий эффект «Череды убийств» на {value} с.',
+    'Каждое убийство стрелой приближает следующий эффект «Череды убийств» на {value} с.',
   armor: 'Увеличивает броню на {value} единиц.',
   shootCooldown: 'Сокращает перезарядку выстрела на {value}.',
   'volley.cooldown': 'Сокращает перезарядку «Залпа» и «Прицельного огня» на {value}.',
@@ -187,10 +183,7 @@ export function attributeDescription(state: GameState, id: PrimaryStatId | 'armo
   const contributions = state.rules.attributeEffects[id]
     .filter(
       (effect) =>
-        effect.stat !== 'lastHope.blockPower' &&
-        effect.stat !== 'arrowSpeed' &&
-        effect.stat !== 'aimedFire.cooldown' &&
-        effect.value !== 0,
+        effect.stat !== 'arrowSpeed' && effect.stat !== 'aimedFire.cooldown' && effect.value !== 0,
     )
     .map(attributeEffectDescription);
   if (id === 'intellect') {
@@ -333,7 +326,7 @@ function playerEffectDetail(effect: PlayerEffect): string {
     case 'prep':
       return `Восстановление энергии увеличено на ${formatStat('energyRegen', effect.details!.energyRegen!)} в секунду.`;
     case 'lastHope':
-      return `Увеличивает шанс блока на ${formatStat('blockChance', effect.details!.blockChance!)} и его силу на ${formatStat('blockPower', effect.details!.blockPower!)}.`;
+      return `Увеличивает шанс блока на ${formatStat('blockChance', effect.details!.blockChance!)} и итоговую силу блока на ${effect.details!.blockPowerPercent}%.`;
     case 'stand':
       return 'Неуязвимость';
     case 'lightningShield':
@@ -344,13 +337,15 @@ function playerEffectDetail(effect: PlayerEffect): string {
     case 'fatalShield':
       return 'Неуязвимость. Фиксированная длительность, нельзя продлить.';
     case 'exhaustion':
-      return `Нельзя получить эффекты неуязвимости. Ловкость снижена на ${LEARNING_FROM_MISTAKES.exhaustionAgilityPercent}%`;
+      return `Нельзя получить эффекты неуязвимости. Штраф к ловкости — ${effect.details!.agility} ед.`;
     case 'adrenaline':
       return `Выстрелы лучников бесплатны и без времени восстановления. Осталось — ${effect.stacks}.`;
     case 'eagleEye':
       return `Выстрелы лучников гарантированно критические. Осталось — ${effect.stacks}.`;
     case 'hunterReward':
       return `Пассивный доход увеличен на ${effect.details!.incomePercent}% и броня увеличена на ${effect.details!.armorPercent}%.`;
+    case 'poisonResistance':
+      return `Получаемый урон от пауков снижен на ${effect.details!.damageReductionPercent}%. Бафф действует, пока у вас нет дебаффов от пауков.`;
     case 'goldLock':
       return `Пассивный доход уменьшен на ${formatPercent(Math.abs(effect.details!.incomePercent!))}. Награды за пауков сохраняются.`;
     case 'healingReduction':
@@ -423,7 +418,7 @@ export function killingStreakDescription(state: GameState): string {
         ? `«Увлечённость»: ${formatStat('enthusiasmChance', state.stats.enthusiasmChance)} шанс избежать урона, расходуя один эффект.`
         : '',
       state.stats['killingStreak.killAdvance'] > 0
-        ? `Каждое убийство приближает следующий эффект на ${formatStat('killingStreak.killAdvance', state.stats['killingStreak.killAdvance'])} с.`
+        ? `Каждое убийство стрелой приближает следующий эффект на ${formatStat('killingStreak.killAdvance', state.stats['killingStreak.killAdvance'])} с.`
         : '',
       state.killingStreakExcess > 0
         ? 'Избыток временных эффектов «Подготовки титана» постепенно исчезает.'

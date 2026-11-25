@@ -88,7 +88,7 @@ describe('spider piercing strike through session ticks', () => {
       session.state.character.setModifiers('test:defense', [
         { stat: 'armor', kind: 'flat', value: 1000000 },
         { stat: 'blockChance', kind: 'flat', value: 1 },
-        { stat: 'blockPower', kind: 'flat', value: blockPower },
+        { stat: 'blockPower', kind: 'flat', value: blockPower - session.state.stats.blockPower },
       ]);
       session.refreshStats();
       const spider = addSpider(session, 'normal', 0, 1, 100);

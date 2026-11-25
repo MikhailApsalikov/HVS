@@ -100,7 +100,10 @@ export function tickArrows(
     collisions.sort((a, b) => a.time - b.time);
     for (const { spider: hit } of collisions) {
       const damage = hit.takeHit(arrow.power);
-      if (hit.dying) arrowKills.push(hit);
+      if (hit.dying) {
+        hit.killedByArrow = true;
+        arrowKills.push(hit);
+      }
       arrow.power -= damage;
       applyIceArrows(state, arrow.lane, random);
       if (arrow.lightningJumps > 0) {
@@ -264,7 +267,8 @@ export function collectDeadSpiders(
     if (spider.dyingTimer > 0) continue;
     if (!spider.reachedCastle) {
       emit({ type: 'spiderKilled', spiderId: id, spiderType: spider.type });
-      state.advanceKillingStreak(state.stats['killingStreak.killAdvance']);
+      if (spider.killedByArrow)
+        state.advanceKillingStreak(state.stats['killingStreak.killAdvance']);
       const previousHp = state.hp;
       const previousEnergy = state.energy;
       state.modifyEnergy(state.stats.energyPerKill);

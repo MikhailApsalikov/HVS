@@ -229,14 +229,14 @@ describe('masochism through session commands', () => {
     expect(session.shootLane(0)).toBe('shot');
     expect(session.state.hp).toBe(2499);
     expect(session.state.energy).toBe(0);
-    expect(session.state.adrenalineShots).toBe(19);
+    expect(session.state.adrenalineShots).toBe(29);
     expect(session.activateAbility('volley')).toBe('not_enough_energy');
     expect(session.activateAbility('aimedFire')).toBe('not_enough_energy');
     session.state.hp = 5000;
     expect(session.activateAbility('volley')).toBe('activated');
     expect(session.activateAbility('aimedFire')).toBe('activated');
     expect(session.state.hp).toBe(3800);
-    expect(session.state.adrenalineShots).toBe(19);
+    expect(session.state.adrenalineShots).toBe(29);
   });
 
   it.each(['paused', 'levelUp', 'gameOver'] as const)(
@@ -343,7 +343,7 @@ describe('masochism saves', () => {
     expect(session.activateAbility('aimedFire')).toBe('activated');
     expect(session.state.hp).toBe(4325);
     const saved = snapshot(session);
-    expect(saved.version).toBe(31);
+    expect(saved.version).toBe(32);
     const parsed = parseSave(JSON.parse(JSON.stringify(saved)));
     expect(parsed).not.toBeNull();
     const loaded = restore(parsed!, () => 0.999999);
@@ -367,7 +367,7 @@ describe('masochism saves', () => {
     const loaded = restore(parsed!, () => 0.999999);
     expect(loaded.talents.getRank('masochism')).toBe(0);
     const normalized = snapshot(loaded);
-    expect(normalized.version).toBe(31);
+    expect(normalized.version).toBe(32);
     expect(normalized.state).toEqual(existing.state);
     expect(normalized.talents.filter(({ id }) => id !== 'masochism')).toEqual(existing.talents);
     expect(loaded.shootLane(0)).toBe('not_enough_energy');

@@ -69,7 +69,7 @@ describe('anti-AFK through player commands and gameplay time', () => {
     expect(session.activateAbility('adrenaline')).toBe('activated');
     session.tick(5);
     expect(session.state.antiAfkIdleTimer).toBe(0);
-    for (let shot = 0; shot < 20; shot++) expect(session.shootLane(0)).toBe('shot');
+    for (let shot = 0; shot < 30; shot++) expect(session.shootLane(0)).toBe('shot');
     expect(session.state.adrenalineActive).toBe(false);
     session.tick(3);
     expect(session.state.antiAfkStacks).toBe(1);
@@ -375,7 +375,7 @@ describe('anti-AFK through player commands and gameplay time', () => {
       { stat: 'blockPower', kind: 'flat', value: 10 },
     ]);
     session.refreshStats();
-    expect(breach(session, 100)).toMatchObject({ hp: 85, blockedDamage: 10 });
+    expect(breach(session, 100)).toMatchObject({ hp: 43, blockedDamage: 52 });
   });
 
   it('freezes detection in menus and recovery on pause, then allows a fresh idle cycle', () => {
@@ -455,7 +455,7 @@ describe('anti-AFK through player commands and gameplay time', () => {
       abilities: current.abilities.slice(0, 10),
       state: previousState,
     })!;
-    expect(migrated.version).toBe(31);
+    expect(migrated.version).toBe(32);
     expect(migrated.state).toMatchObject({
       antiAfkIdleTimer: 0,
       antiAfkStacks: 0,

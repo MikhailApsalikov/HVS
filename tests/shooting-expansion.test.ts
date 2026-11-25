@@ -333,7 +333,7 @@ describe('eagle eye ability', () => {
     ]);
     session.refreshStats();
     session.activateAbility('eagleEye');
-    expect(session.state.getAbility('eagleEye').remainingCooldown).toBe(43.2);
+    expect(session.state.getAbility('eagleEye').remainingCooldown).toBe(43.65);
     session.state.energy = 100;
     session.activateAbility('volley');
     addSpider(session, 'normal', 0, 1, 0);
@@ -347,7 +347,7 @@ describe('eagle eye ability', () => {
     session.state.energy = 0;
     session.shootLane(0);
     expect(session.state.energy).toBe(0);
-    expect(session.state.adrenalineShots).toBe(19);
+    expect(session.state.adrenalineShots).toBe(29);
     expect(session.state.eagleEyeShots).toBe(4);
     expect([...session.state.arrows.values()].at(-1)?.critical).toBe(true);
   });
@@ -355,7 +355,7 @@ describe('eagle eye ability', () => {
 
 describe('vampirism and gold', () => {
   it.each([
-    [0, [5, 10, 15, 20, 25]],
+    [1, [5, 10, 15, 20, 25]],
     [24, [6, 11, 17, 22, 28]],
     [25, [6, 11, 17, 23, 28]],
     [49, [6, 12, 19, 25, 31]],
@@ -513,7 +513,7 @@ describe('version eleven saves', () => {
         talents: [...current.talents, { id: 'volleyMastery', rank: 3 }],
       };
       const parsed = parseSave(old)!;
-      expect(parsed.version).toBe(31);
+      expect(parsed.version).toBe(32);
       const loaded = restore(parsed, () => 0);
       expect(loaded.state.eagleEyeActive).toBe(false);
       expect(loaded.state.getAbility('eagleEye').isReady).toBe(true);

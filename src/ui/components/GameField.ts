@@ -98,6 +98,7 @@ export class GameField {
 
   public render(state: GameState): void {
     this._container.classList.toggle('game-field--paused', state.phase !== 'playing');
+    this._container.classList.toggle('game-field--stunned', state.isStunned);
     this._renderSpiders(state);
     this._renderArrows(state);
     this._renderArchers(state);
@@ -212,6 +213,7 @@ export class GameField {
   }
 
   public reset(): void {
+    this._container.classList.remove('game-field--stunned');
     for (const lane of this._lanes) lane.replaceChildren();
     this._spiderElements.clear();
     this._arrowElements.clear();

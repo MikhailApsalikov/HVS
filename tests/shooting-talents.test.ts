@@ -245,7 +245,7 @@ describe('critical shots through session commands', () => {
     session.state.energy = 0;
     expect(session.shootLane(0)).toBe('shot');
     expect([...session.state.arrows.values()][0].critical).toBe(true);
-    expect(session.state.adrenalineShots).toBe(19);
+    expect(session.state.adrenalineShots).toBe(29);
     session.state.arrows.clear();
     session.state.energy = session.state.maxEnergy;
     expect(session.activateAbility('volley')).toBe('activated');
@@ -366,7 +366,7 @@ describe('critical shot saves', () => {
       spiders: previousSpiders(saved),
     };
     const parsed = parseSave(previous)!;
-    expect(parsed.version).toBe(31);
+    expect(parsed.version).toBe(32);
     const loaded = restore(parsed);
     expect(loaded.talents.getRank('hunterMastery')).toBe(5);
     expect(loaded.state.stats.shootCost).toBe(25);

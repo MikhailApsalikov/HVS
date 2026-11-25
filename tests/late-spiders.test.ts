@@ -229,13 +229,13 @@ describe('late spider debuffs through session commands', () => {
     expect(activeDebuffs(session.state)).toEqual([]);
   });
 
-  it('disables Titan Armor on the next hit and restores it when the debuffs expire', () => {
-    const { session } = arena(55, [{ id: 'titanArmor', rank: 10 }]);
-    expect(session.state.rules.value('incomingDamage', 100)).toBe(70);
+  it('disables Poison Resistance on the next hit and restores it when the debuffs expire', () => {
+    const { session } = arena(55, [{ id: 'poisonResistance', rank: 5 }]);
+    expect(session.state.rules.value('incomingDamage', 100)).toBe(65);
     breach(session, 'diseased');
     expect(session.state.rules.value('incomingDamage', 100)).toBe(100);
     session.tick(20);
-    expect(session.state.rules.value('incomingDamage', 100)).toBe(70);
+    expect(session.state.rules.value('incomingDamage', 100)).toBe(65);
   });
 });
 
@@ -302,7 +302,7 @@ describe('curse arrow attempts', () => {
     expect(session.shootLane(0)).toBe('shot');
     expect(session.state.lightningCharges).toEqual(charges);
     breach(session, 'diseased');
-    expect(session.state.bestDefenseCooldown).toBe(3);
+    expect(session.state.bestDefenseCooldown).toBe(4);
     expect(session.state.arrows.size).toBe(0);
     expect(session.state.lightningCharges).toEqual(charges);
   });
@@ -333,7 +333,7 @@ describe('late spider saves and descriptions', () => {
     void [diseaseTimer, curseTimer];
     const previous = { ...saved, version: 29, state };
     const parsed = parseSave(previous)!;
-    expect(parsed.version).toBe(31);
+    expect(parsed.version).toBe(32);
     expect(snapshot(restore(parsed))).toEqual(saved);
     expect(snapshot(restore(parseSave(parsed)!))).toEqual(saved);
   });

@@ -17,6 +17,7 @@ export type PlayerEffectId =
   | 'adrenaline'
   | 'eagleEye'
   | 'hunterReward'
+  | 'poisonResistance'
   | 'goldLock'
   | 'healingReduction'
   | 'poison'
@@ -46,7 +47,7 @@ export interface PlayerEffectDetails {
   readonly absorption: number;
   readonly agility: number;
   readonly blockChance: number;
-  readonly blockPower: number;
+  readonly blockPowerPercent: number;
   readonly shootCooldownReduction: number;
   readonly healingReceived: number;
   readonly armorPercent: number;
@@ -55,6 +56,7 @@ export interface PlayerEffectDetails {
   readonly tickInterval: number;
   readonly nextTick: number;
   readonly damagePercent: number;
+  readonly damageReductionPercent: number;
   readonly blockReductionPercent: number;
   readonly agilityDodgeReductionPercent: number;
 }
@@ -118,7 +120,10 @@ const LIFECYCLES: Readonly<Record<PlayerEffectId, EffectLifecycle>> = {
     },
   },
   exhaustion: {
-    read: (state) => ({ remaining: state.exhaustionTimer }),
+    read: (state) => ({
+      remaining: state.exhaustionTimer,
+      details: { agility: state.exhaustionAgilityPenalty },
+    }),
     clear: (state) => {
       state.exhaustionTimer = 0;
     },
@@ -137,7 +142,7 @@ const LIFECYCLES: Readonly<Record<PlayerEffectId, EffectLifecycle>> = {
       remaining: state.lastHopeTimer,
       details: {
         blockChance: state.stats['lastHope.blockChance'],
-        blockPower: state.stats['lastHope.blockPower'],
+        blockPowerPercent: state.stats['lastHope.blockPowerPercent'],
       },
     }),
     clear: (state) => {
@@ -179,6 +184,16 @@ const LIFECYCLES: Readonly<Record<PlayerEffectId, EffectLifecycle>> = {
     clear: (state) => {
       state.hunterRewardTimer = 0;
     },
+  },
+  poisonResistance: {
+    read: (state) => {
+      const damageReductionPercent = state.stats['poisonResistance.damageReduction'];
+      return {
+        remaining: damageReductionPercent > 0 && !hasActiveSpiderDebuffs(state) ? null : 0,
+        details: { damageReductionPercent },
+      };
+    },
+    clear: () => {},
   },
   goldLock: {
     read: (state) => ({
@@ -277,11 +292,24 @@ const LIFECYCLES: Readonly<Record<PlayerEffectId, EffectLifecycle>> = {
   },
 };
 
+const effectIds = Object.keys(PLAYER_EFFECTS) as PlayerEffectId[];
+const spiderDebuffs = effectIds.filter(
+  (id) => PLAYER_EFFECTS[id].kind === 'debuff' && PLAYER_EFFECTS[id].source === 'spider',
+);
+
+function isActive(effect: EffectState): boolean {
+  return effect.remaining !== 0 && effect.stacks !== 0;
+}
+
+export function hasActiveSpiderDebuffs(state: GameState): boolean {
+  return spiderDebuffs.some((id) => isActive(LIFECYCLES[id].read(state)));
+}
+
 /** Stable effect order is shared by the HUD and removal rules. */
 export function activePlayerEffects(state: GameState): readonly PlayerEffect[] {
-  return (Object.keys(PLAYER_EFFECTS) as PlayerEffectId[]).flatMap((id) => {
+  return effectIds.flatMap((id) => {
     const effect = LIFECYCLES[id].read(state);
-    if (effect.remaining === 0 || effect.stacks === 0) return [];
+    if (!isActive(effect)) return [];
     return [{ id, ...PLAYER_EFFECTS[id], ...effect, stacks: effect.stacks ?? null }];
   });
 }
@@ -291,7 +319,7 @@ export function clearPlayerEffects(
   state: GameState,
   matches: (effect: PlayerEffectMetadata) => boolean,
 ): void {
-  for (const id of Object.keys(PLAYER_EFFECTS) as PlayerEffectId[])
+  for (const id of effectIds)
     if (!(PLAYER_EFFECTS[id] as PlayerEffectMetadata).undispellable && matches(PLAYER_EFFECTS[id]))
       LIFECYCLES[id].clear(state);
 }

@@ -42,14 +42,14 @@ function criticalTalents(session: GameSession, improvedRanks = 0): void {
 
 describe('item combat balance through session commands', () => {
   it.each(['easy', 'normal', 'hard'] as const)(
-    'uses seven shield ranks, six percentage points per rank and forty from last hope in %s',
+    'uses six shield ranks, seven percentage points per rank and forty from last hope in %s',
     (difficulty) => {
       const session = arena(() => 0.999999, difficulty);
       learn(session, 'endurance', 7);
       expect(session.state.rules.shieldBlockLearned).toBe(false);
-      for (let rank = 1; rank <= 6; rank++) {
+      for (let rank = 1; rank < 6; rank++) {
         learn(session, 'shieldBlock');
-        expect(session.state.stats.blockChance).toBeCloseTo(rank * 0.06);
+        expect(session.state.stats.blockChance).toBeCloseTo(rank * 0.07);
         expect(session.upgradeTalent('lastHope')).toBe(false);
       }
       learn(session, 'shieldBlock');
@@ -68,10 +68,10 @@ describe('item combat balance through session commands', () => {
   it('opens item block with the first shield rank and removes it when the item is sold', () => {
     const session = arena(() => 0.1);
     expect(session.buyItem('l021')).toBe(true);
-    expect(session.state.stats).toMatchObject({ blockChance: 0, blockPower: 0 });
+    expect(session.state.stats).toMatchObject({ blockChance: 0, blockPower: 61 });
     learn(session, 'endurance', 7);
     learn(session, 'shieldBlock');
-    expect(session.state.stats.blockChance).toBe(0.12);
+    expect(session.state.stats.blockChance).toBe(0.13);
     expect(session.state.stats.blockPower).toBeGreaterThan(40);
     play(session);
     addSpider(session, 'normal', 0, 1, 100);
@@ -81,7 +81,7 @@ describe('item combat balance through session commands', () => {
     ).toBeGreaterThan(0);
     session.state.phase = 'levelUp';
     expect(session.sellItem(0)).toBe(true);
-    expect(session.state.stats.blockChance).toBe(0.06);
+    expect(session.state.stats.blockChance).toBe(0.07);
     play(session);
     addSpider(session, 'normal', 0, 1, 100);
     session.tick(0.01);
@@ -96,7 +96,7 @@ describe('item combat balance through session commands', () => {
     const session = arena();
     learn(session, 'endurance', 7);
     learn(session, 'hunterArsenal');
-    learn(session, 'shieldBlock', 7);
+    learn(session, 'shieldBlock', 6);
     learn(session, 'lastHope');
     expect(session.buyItem('l021')).toBe(true);
     expect(session.buyItem('l010')).toBe(true);
@@ -187,6 +187,7 @@ describe('item combat balance through session commands', () => {
     play(session);
     expect(session.shootLane(0)).toBe('shot');
     expect([...session.state.arrows.values()][0]).toMatchObject({ critical: true, power: 3 });
+    session.state.energy = session.state.maxEnergy;
     expect(session.activateAbility('aimedFire')).toBe('activated');
     session.tick(5);
     const arrows = [...session.state.arrows.values()];
@@ -221,10 +222,10 @@ describe('item combat balance through session commands', () => {
 });
 
 describe('version 20 shield rank migration through session restoration', () => {
-  it('refunds the eighth shield rank once and preserves equipment, buffs and cooldowns', () => {
+  it('refunds the two retired shield ranks once and preserves equipment, buffs and cooldowns', () => {
     const session = arena();
     learn(session, 'endurance', 7);
-    learn(session, 'shieldBlock', 7);
+    learn(session, 'shieldBlock', 6);
     learn(session, 'lastHope');
     learn(session, 'improvedEndurance', 5);
     learn(session, 'greed');
@@ -244,19 +245,19 @@ describe('version 20 shield rank migration through session restoration', () => {
       ),
     });
     expect(parsed).not.toBeNull();
-    expect(parsed!.version).toBe(31);
+    expect(parsed!.version).toBe(32);
     const loaded = restore(parsed!, () => 0.999999);
-    expect(loaded.talents.getRank('shieldBlock')).toBe(7);
+    expect(loaded.talents.getRank('shieldBlock')).toBe(6);
     expect(loaded.talents.getRank('improvedLastHope')).toBe(3);
-    expect(loaded.state.pendingTalentPoints).toBe(previous.state.pendingTalentPoints + 1);
+    expect(loaded.state.pendingTalentPoints).toBe(previous.state.pendingTalentPoints + 2);
     expect(snapshot(loaded)).toEqual({
       ...previous,
-      state: { ...previous.state, pendingTalentPoints: previous.state.pendingTalentPoints + 1 },
+      state: { ...previous.state, pendingTalentPoints: previous.state.pendingTalentPoints + 2 },
     });
     expect(snapshot(restore(parseSave(snapshot(loaded))!))).toEqual(snapshot(loaded));
   });
 
-  it.each([0, 1, 6, 7])('keeps version 20 shield rank %s without a refund', (rank) => {
+  it.each([0, 1, 6])('keeps version 20 shield rank %s without a refund', (rank) => {
     const session = arena();
     learn(session, 'endurance', 7);
     learn(session, 'shieldBlock', rank);

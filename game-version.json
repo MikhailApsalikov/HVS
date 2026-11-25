@@ -28,6 +28,10 @@
     {
       "id": "persistent-audio-file-cache",
       "type": "cosmetic"
+    },
+    {
+      "id": "defense-and-attribute-rebalance",
+      "type": "balance"
     }
   ]
 }

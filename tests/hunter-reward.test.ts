@@ -15,7 +15,7 @@ function arena(rank = 5, roll = 0.999999, level = 50) {
     { stat: 'energyRegen', kind: 'percent', value: -100 },
     { stat: 'shootCost', kind: 'percent', value: -100 },
     { stat: 'shootCooldown', kind: 'percent', value: -100 },
-    { stat: 'armor', kind: 'flat', value: 100 },
+    { stat: 'armor', kind: 'flat', value: 98 },
   ]);
   session.refreshStats();
   session.state.phase = 'playing';
@@ -56,7 +56,7 @@ describe('hunter reward through session commands', () => {
   it('guarantees the final golden jackpot rank even on the largest valid roll', () => {
     const session = arena(5);
     expect(session.state.stats.goldenJackpotChance).toBe(1);
-    expect(kill(session)).toMatchObject({ coins: 195, jackpot: true });
+    expect(kill(session)).toMatchObject({ coins: 915, jackpot: true });
     expect(session.state.activeEffects).toContainEqual(
       expect.objectContaining({ id: 'hunterReward', remaining: 15, stacks: null }),
     );

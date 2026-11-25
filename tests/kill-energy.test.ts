@@ -165,15 +165,19 @@ describe('kill energy save migration', () => {
         },
         abilities: current.abilities.slice(0, 11),
         arrows: current.arrows.map((arrow) => ({ ...arrow, kills: 3 - arrow.power })),
-        spiders: current.spiders.map((spider, index) => ({
+        spiders: current.spiders.map(({ killedByArrow: _byArrow, ...spider }, index) => ({
           ...spider,
           grantsKillEnergy: index === 0,
         })),
       };
       const parsed = parseSave(JSON.parse(JSON.stringify(old)))!;
-      expect(parsed).toEqual(current);
+      const expected = {
+        ...current,
+        spiders: current.spiders.map((spider) => ({ ...spider, killedByArrow: false })),
+      };
+      expect(parsed).toEqual(expected);
       const loaded = restore(parsed, () => 0);
-      expect(snapshot(loaded)).toEqual(current);
+      expect(snapshot(loaded)).toEqual(expected);
       for (const active of [session, loaded]) active.tick(0.4);
       expect(snapshot(loaded)).toEqual(snapshot(session));
       expect(loaded.state.spiders.size).toBe(0);

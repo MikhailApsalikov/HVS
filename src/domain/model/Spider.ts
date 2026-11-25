@@ -13,6 +13,7 @@ export class Spider {
   dying = false;
   dyingTimer = 0;
   reachedCastle = false;
+  killedByArrow = false;
   jumpsMade = 0;
   constructor(
     readonly id: string,

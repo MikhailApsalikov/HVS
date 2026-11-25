@@ -2,20 +2,20 @@ import type { NumberPolicy, Modifier } from './numbers.js';
 import { WORLD } from './world.js';
 
 const integer = { digits: 0, min: 0 } as const;
+const primary = { ...integer, min: 1 } as const;
 const decimal = { digits: 2, min: 0 } as const;
 const duration = { digits: 2, min: 0 } as const;
 const speed = { digits: 6, min: 0 } as const;
 const probability = { digits: 6, min: 0, max: 1 } as const;
-export const BEST_DEFENSE_COOLDOWN = 3;
+export const BEST_DEFENSE_COOLDOWN = 4;
 export const LEARNING_FROM_MISTAKES = {
   shieldDurationPerRank: 0.4,
   shieldCooldown: 12,
   fatalShieldDurations: [1, 2, 4, 7, 10],
   damageThresholds: [0.1, 0.08, 0.07, 0.06, 0.05],
   exhaustionDuration: 300,
-  exhaustionAgilityPercent: 15,
+  exhaustionAgilityPerSave: 50,
 } as const;
-export const TITAN_ARMOR_DAMAGE_REDUCTION_PER_RANK = 3;
 export const CRITICAL_SHOT_POWER = 2;
 export const IMPROVED_CRITICAL_SHOT_POWER = 3;
 export function learningFatalShieldDuration(rank: number): number {
@@ -58,7 +58,7 @@ export function aimedFireDuration(waves: number): number {
   return AIMED_FIRE.firstDelay + (waves - 1) * AIMED_FIRE.interval;
 }
 export const BURNER_ENERGY_PER_LEVEL = 2;
-export const GOLDEN_SPIDER_REWARD = { base: 10, perLevel: 1 } as const;
+export const GOLDEN_SPIDER_REWARD = { base: 50, perLevel: 5 } as const;
 export const HUNTER_REWARD = { duration: 15, incomePercent: 50, armorPercent: 50 } as const;
 /** Linear speed growth in fields per second for each difficulty. */
 export const SPIDER_SPEED = {
@@ -110,9 +110,9 @@ function stat(label: string, base: number, policy: NumberPolicy) {
 
 /** Policies apply to resolved values, never to per-frame resource/timer increments. */
 export const STATS = {
-  endurance: stat('Выносливость', 27, integer),
-  agility: stat('Ловкость', 23, integer),
-  intellect: stat('Интеллект', 16, integer),
+  endurance: stat('Выносливость', 27, primary),
+  agility: stat('Ловкость', 23, primary),
+  intellect: stat('Интеллект', 16, primary),
   armor: stat('Броня', 0, integer),
   blockChance: stat('Шанс блока', 0, probability),
   dodgeChance: stat('Шанс уклонения', 0, { ...probability, max: DODGE_CAP }),
@@ -123,7 +123,7 @@ export const STATS = {
     max: KILLING_STREAK.maxStacks,
   }),
   'killingStreak.killAdvance': stat('Ускорение за убийство: Череда убийств, с', 0, decimal),
-  blockPower: stat('Сила блока', 0, integer),
+  blockPower: stat('Сила блока', 40, integer),
   blockVolleyChance: stat('Шанс бесплатного «Залпа» при прорыве паука', 0, probability),
   armorReduction: stat('Снижение урона бронёй', 0, { ...probability, max: ARMOR_RULES.cap }),
   maxHp: stat('Максимальное HP', 100, integer),
@@ -133,6 +133,10 @@ export const STATS = {
   'poison.tickDamage': stat('Урон яда за тик', 0, decimal),
   spiderDebuffDuration: stat('Длительность дебаффов пауков, с', 0, duration),
   spiderDebuffResistance: stat('Сопротивление дебаффам пауков', 0, probability),
+  'poisonResistance.damageReduction': stat('Снижение урона без дебаффов пауков, %', 0, {
+    ...integer,
+    max: 100,
+  }),
   shopDiscount: stat('Скидка на покупку предметов, %', 0, { ...decimal, max: 100 }),
   energyRegen: stat('Восстановление энергии/с', 8, decimal),
   shootCost: stat('Стоимость выстрела', 35, integer),
@@ -203,7 +207,7 @@ export const STATS = {
   'lastHope.cooldown': stat('Перезарядка: Блок последней надежды, с', 40, duration),
   'lastHope.duration': stat('Длительность: Блок последней надежды, с', 6, duration),
   'lastHope.blockChance': stat('Прибавка к шансу блока', 0.4, probability),
-  'lastHope.blockPower': stat('Прибавка к силе блока от выносливости', 0, integer),
+  'lastHope.blockPowerPercent': stat('Прибавка к силе блока, %', 50, integer),
   'armageddon.cost': stat('Стоимость: Армагеддон', 100, integer),
   'armageddon.cooldown': stat('Перезарядка: Армагеддон, с', 180, duration),
   'armageddon.charge': stat('Подготовка: Армагеддон, с', 2.5, duration),
@@ -246,7 +250,7 @@ export const STATS = {
   'eagleEye.shots': stat('Критические выстрелы: Зоркость', 5, { ...integer, max: 20 }),
   'adrenaline.cooldown': stat('Перезарядка: Адреналин, с', 120, duration),
   'adrenaline.duration': stat('Длительность: Адреналин, с', 20, { ...duration, max: 20 }),
-  'adrenaline.shots': stat('Бесплатные выстрелы: Адреналин', 20, { ...integer, max: 35 }),
+  'adrenaline.shots': stat('Бесплатные выстрелы: Адреналин', 30, { ...integer, max: 45 }),
   'adrenaline.shootCooldownReduction': stat('Сокращение перезарядки выстрела: Адреналин, %', 100, {
     ...integer,
     max: 100,
@@ -273,12 +277,11 @@ export const ATTRIBUTE_RULES = {
     incomeStep: 40,
     incomePerStep: 0.1,
     armorPerPoint: 2,
-    shieldBlockPerPoint: 0.1,
-    lastHopeBlockPerPoint: 0.05,
+    blockStep: 20,
   },
   agility: {
     dodgeThreshold: 100,
-    dodgePerPoint: 0.0003,
+    dodgePerPoint: 0.00015,
     shotCooldownHalfLife: 800,
     volleyCooldownHalfLife: 1200,
     percentCap: 70,
@@ -286,8 +289,8 @@ export const ATTRIBUTE_RULES = {
     criticalShotStep: 130,
   },
   intellect: {
-    energyThreshold: 100,
-    energyPerPoint: 1,
+    energyThreshold: 200,
+    energyPerPoint: 2,
     regenPerPoint: 0.01,
     healPerPoint: 2,
     prepStep: 3,

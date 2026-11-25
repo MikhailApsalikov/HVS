@@ -65,7 +65,7 @@ describe('player effect entities through session commands', () => {
         stacks: null,
         details: {
           blockChance: state.stats['lastHope.blockChance'],
-          blockPower: state.stats['lastHope.blockPower'],
+          blockPowerPercent: state.stats['lastHope.blockPowerPercent'],
         },
       },
       {
@@ -258,7 +258,7 @@ describe('player effect entities through session commands', () => {
       session.tick(0.001);
     }
     const saved = snapshot(session);
-    expect(saved.version).toBe(31);
+    expect(saved.version).toBe(32);
     expect(saved.state).not.toHaveProperty('activeEffects');
     const loaded = restore(parseSave(JSON.parse(JSON.stringify(saved)))!, () => 0.999999);
     expect(loaded.state.activeEffects).toEqual(session.state.activeEffects);

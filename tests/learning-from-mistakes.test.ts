@@ -174,12 +174,10 @@ describe('learning from mistakes through session commands', () => {
       expect(session.state.phase).toBe('playing');
       expect(session.state.fatalShieldTimer).toBe(1);
       expect(session.state.exhaustionTimer).toBe(300);
-      expect(session.state.stats.agility).toBe(Math.round(agility * 0.85));
+      expect(session.state.stats.agility).toBe(agility - 50);
       expect(spiderDebuffs(session)).toEqual([]);
       const exhaustion = session.state.activeEffects.find((effect) => effect.id === 'exhaustion')!;
-      expect(playerEffectDescription(exhaustion)).toContain(
-        'Нельзя получить эффекты неуязвимости. Ловкость снижена на 15%',
-      );
+      expect(playerEffectDescription(exhaustion)).toContain('Штраф к ловкости — 50 ед.');
       breach(session, 'tank', 100000);
       expect(session.state.hp).toBe(1);
     },
@@ -264,6 +262,50 @@ describe('learning from mistakes through session commands', () => {
 });
 
 describe('learning from mistakes saves', () => {
+  it('remembers each fatal save after exhaustion expires and caps the next penalty at one agility', () => {
+    let session = arena();
+    session.state.character.setBase('agility', 81);
+    session.refreshStats();
+    for (const penalty of [50, 100, 150]) {
+      session.state.hp = 10;
+      breach(session, 'normal', 10000);
+      expect(session.state.fatalSaves).toBe(penalty / 50);
+      expect(session.state.stats.agility).toBe(Math.max(1, 135 - penalty));
+      session.tick(299);
+      expect(session.state.exhaustionTimer).toBe(1);
+      expect(session.state.stats.agility).toBe(Math.max(1, 135 - penalty));
+      session.tick(1);
+      expect(session.state.exhaustionTimer).toBe(0);
+      expect(session.state.stats.agility).toBe(135);
+      session = restore(parseSave(snapshot(session))!, () => 0.999999);
+    }
+  });
+
+  it.each([false, true])('migrates a version 31 game with active exhaustion %s', (active) => {
+    const session = arena();
+    if (active) {
+      session.state.hp = 10;
+      breach(session, 'normal', 10000);
+    }
+    const saved = snapshot(session);
+    const { fatalSaves: _count, ...state } = saved.state;
+    const old = {
+      ...saved,
+      version: 31,
+      state,
+      talents: [...saved.talents, { id: 'shieldBlock', rank: 7 }, { id: 'lastHope', rank: 1 }],
+      spiders: saved.spiders.map(({ killedByArrow: _byArrow, ...spider }) => spider),
+    };
+    const loaded = restore(parseSave(old)!, () => 0.999999);
+    expect(loaded.state.fatalSaves).toBe(Number(active));
+    expect(loaded.state.exhaustionAgilityPenalty).toBe(active ? 50 : 0);
+    expect(loaded.state.exhaustionTimer).toBe(saved.state.exhaustionTimer);
+    expect(loaded.talents.getRank('shieldBlock')).toBe(6);
+    expect(loaded.state.pendingTalentPoints).toBe(saved.state.pendingTalentPoints + 1);
+    expect(loaded.state.isAbilityUnlocked('lastHope')).toBe(true);
+    expect(snapshot(restore(parseSave(snapshot(loaded))!))).toEqual(snapshot(loaded));
+  });
+
   it.each([false, true])('round-trips active shields and exhaustion (fatal=%s)', (fatal) => {
     const session = arena();
     if (fatal) session.state.hp = 10;
@@ -311,6 +353,9 @@ describe('learning from mistakes saves', () => {
     { fatalShieldTimer: 10.1 },
     { learningShieldCooldown: 12.1 },
     { exhaustionTimer: 300.1 },
+    { fatalSaves: -1 },
+    { fatalSaves: 1.5 },
+    { fatalSaves: 0, exhaustionTimer: 10 },
     { fatalShieldTimer: 5, exhaustionTimer: 0 },
     { learningShieldTimer: 0.1, exhaustionTimer: 10 },
     { invulnerableTimer: 1, exhaustionTimer: 10 },
@@ -320,53 +365,73 @@ describe('learning from mistakes saves', () => {
   });
 });
 
-describe('titan armor conditional damage reduction through session commands', () => {
-  it.each([1, 5, 10])('rank %i reduces damage while no spider debuffs are active', (rank) => {
+describe('poison resistance conditional damage reduction through session commands', () => {
+  it.each([1, 3, 5])('rank %i reduces damage while no spider debuffs are active', (rank) => {
     const session = arena(0, [
-      { id: 'titanArmor', rank },
+      { id: 'poisonResistance', rank },
       { id: 'spiderArmor', rank: 2 },
     ]);
     const hp = session.state.hp;
     breach(session, 'normal', 1000);
-    expect(hp - session.state.hp).toBe(Math.round(1000 * 0.9 * (1 - 0.03 * rank)));
-    expect(talentDescription('titanArmor', rank, session.state.stats)).toContain(`на ${3 * rank}%`);
+    expect(hp - session.state.hp).toBe(Math.round(1000 * 0.9 * (1 - 0.07 * rank)));
+    expect(talentDescription('poisonResistance', rank, session.state.stats)).toContain(
+      `на ${7 * rank}%`,
+    );
+    const buff = session.state.activeEffects.find(({ id }) => id === 'poisonResistance')!;
+    expect(buff).toMatchObject({
+      kind: 'buff',
+      remaining: null,
+      removableByCleanser: false,
+      details: { damageReductionPercent: 7 * rank },
+    });
+    expect(playerEffectDescription(buff)).toContain(`снижен на ${7 * rank}%.`);
   });
 
   it.each(['golden', 'fast', 'poisonous', 'ninja'] as const)(
     'a %s debuff disables protection for the next simultaneous hit',
     (type) => {
-      const session = arena(0, [{ id: 'titanArmor', rank: 10 }]);
+      const session = arena(0, [{ id: 'poisonResistance', rank: 5 }]);
       const hp = session.state.hp;
       addSpider(session, type, 0, 1, 100);
       addSpider(session, 'normal', 1, 1, 100);
       session.tick(0.001);
       expect(spiderDebuffs(session)).toHaveLength(1);
-      expect(session.state.hp).toBe(hp - 70 - 100);
+      expect(session.state.hp).toBe(hp - 65 - 100);
       expect(session.state.rules.value('incomingDamage', 100)).toBe(100);
+      expect(session.state.activeEffects.some(({ id }) => id === 'poisonResistance')).toBe(false);
     },
   );
 
   it('restores protection after expiry and after cleansing', () => {
     const session = arena(0, [
-      { id: 'titanArmor', rank: 10 },
+      { id: 'poisonResistance', rank: 5 },
       { id: 'eagleEye', rank: 1 },
     ]);
     breach(session, 'ninja');
     expect(session.state.rules.value('incomingDamage', 100)).toBe(100);
     session.tick(session.state.disorientationTimer);
-    expect(session.state.rules.value('incomingDamage', 100)).toBe(70);
+    expect(session.state.rules.value('incomingDamage', 100)).toBe(65);
+    expect(session.state.activeEffects.some(({ id }) => id === 'poisonResistance')).toBe(true);
     breach(session, 'golden');
     session.state.energy = session.state.maxEnergy;
     expect(session.activateAbility('eagleEye')).toBe('activated');
-    expect(session.state.rules.value('incomingDamage', 100)).toBe(70);
+    expect(session.state.rules.value('incomingDamage', 100)).toBe(65);
+    expect(session.state.activeEffects.some(({ id }) => id === 'poisonResistance')).toBe(true);
   });
 
   it('keeps protection during exhaustion because exhaustion does not come from a spider', () => {
-    const session = arena(5, [{ id: 'titanArmor', rank: 10 }]);
+    const session = arena(5, [{ id: 'poisonResistance', rank: 5 }]);
     session.state.hp = 10;
     breach(session, 'poisonous', 100000);
     expect(session.state.exhaustionTimer).toBe(300);
-    expect(session.state.rules.value('incomingDamage', 100)).toBe(70);
+    expect(session.state.rules.value('incomingDamage', 100)).toBe(65);
     expect(spiderDebuffs(session)).toEqual([]);
+  });
+
+  it('awards Titan Armor block power without granting the conditional buff', () => {
+    const session = arena(0, [{ id: 'titanArmor', rank: 3 }]);
+    expect(session.state.stats.blockPower).toBe(79);
+    expect(session.state.rules.value('incomingDamage', 100)).toBe(100);
+    expect(session.state.activeEffects.some(({ id }) => id === 'poisonResistance')).toBe(false);
   });
 });

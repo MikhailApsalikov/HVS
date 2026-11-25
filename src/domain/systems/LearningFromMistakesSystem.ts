@@ -8,13 +8,14 @@ import { clearSpiderDebuffs } from './DebuffSystem.js';
 import type { StatModifier } from '../rules/stats.js';
 
 export function learningModifiers(state: GameState): StatModifier[] {
-  return state.exhaustionTimer > 0
+  const penalty = state.exhaustionAgilityPenalty;
+  return penalty > 0
     ? [
         {
           source: 'debuff:exhaustion',
           stat: 'agility',
-          kind: 'percent',
-          value: -LEARNING_FROM_MISTAKES.exhaustionAgilityPercent,
+          kind: 'flat',
+          value: -penalty,
         },
       ]
     : [];
@@ -33,6 +34,7 @@ export function protectFromBreach(state: GameState, damage: number): number {
   state.invulnerableTimer = 0;
   state.learningShieldTimer = 0;
   state.fatalShieldTimer = learningFatalShieldDuration(state.learningFromMistakesRank);
+  state.fatalSaves = Math.min(state.fatalSaves + 1, Number.MAX_SAFE_INTEGER);
   state.exhaustionTimer = LEARNING_FROM_MISTAKES.exhaustionDuration;
   if (state.hp < 1) state.modifyHp(1 - state.hp);
   return Math.max(0, state.hp - 1);

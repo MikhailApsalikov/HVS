@@ -586,7 +586,7 @@ describe('debuff save compatibility', () => {
       };
       const parsed = parseSave(previous)!;
       expect(parsed).not.toBeNull();
-      expect(parsed.version).toBe(31);
+      expect(parsed.version).toBe(32);
       expect(parsed.state).toEqual({ ...previous.state, poisonTimer: expectedTimer });
       const loaded = restore(parsed, () => 0.999999);
       expect(loaded.state.stats['poison.tickDamage']).toBe(180);
@@ -634,7 +634,7 @@ describe('debuff save compatibility', () => {
     expect(snapshot(loaded)).toEqual(expected);
     expect(activeDebuffs(loaded.state)).toEqual([]);
     expect(loaded.state.getAbility('heal').remainingCooldown).toBe(6);
-    expect(loaded.state.stats['heal.cooldown']).toBe(11);
+    expect(loaded.state.stats['heal.cooldown']).toBe(14);
   });
 
   it.each([

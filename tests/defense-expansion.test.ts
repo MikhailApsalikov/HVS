@@ -32,7 +32,7 @@ function defense(level = 60, random = () => 0.999999): GameSession {
   buy(session, 'greed', 5);
   buy(session, 'warriorArmor', 5);
   buy(session, 'spiderArmor', 10);
-  buy(session, 'shieldBlock', 7);
+  buy(session, 'shieldBlock', 6);
   session.state.levelTimer = session.state.levelTimerMax = session.state.rules.levelDuration(level);
   return session;
 }
@@ -40,6 +40,7 @@ function defense(level = 60, random = () => 0.999999): GameSession {
 function adrenaline(): GameSession {
   const session = defense();
   buy(session, 'bestDefense', 10);
+  buy(session, 'healBoost');
   buy(session, 'adrenaline');
   session.refreshStats();
   session.state.phase = 'playing';
@@ -70,29 +71,29 @@ describe('new defense talents through session commands', () => {
     expect(talentDescription('endurance', 7, session.state.stats)).toContain('14 энергии');
   });
 
-  it('adds endurance healing, 5 regeneration and reduces cooldown at each of five ranks', () => {
+  it('adds endurance healing, 3 regeneration and reduces cooldown at each of ten ranks', () => {
     const session = defense(40);
     const baseHeal = session.state.stats['heal.amount'];
     const baseRegen = session.state.stats.hpRegen;
-    for (let rank = 1; rank <= 5; rank++) {
+    for (let rank = 1; rank <= 10; rank++) {
       buy(session, 'healBoost');
-      const healing = Math.round(baseHeal + rank * session.state.stats.endurance * 0.4);
+      const healing = Math.round(baseHeal + rank * session.state.stats.endurance * 0.2);
       expect(session.state.stats['heal.amount']).toBe(healing);
       expect(talentDescription('healBoost', rank, session.state.stats)).toContain(
-        `${40 * rank}% от выносливости`,
+        `${20 * rank}% от выносливости`,
       );
-      expect(session.state.stats.hpRegen).toBeCloseTo(baseRegen + rank * 5);
+      expect(session.state.stats.hpRegen).toBeCloseTo(baseRegen + rank * 3);
       session.state.phase = 'playing';
       session.state.hp = 1;
       session.state.energy = 100;
       session.state.getAbility('heal').start(0);
       expect(session.activateAbility('heal')).toBe('activated');
       expect(session.state.hp).toBe(1 + healing);
-      expect(session.state.getAbility('heal').remainingCooldown).toBe(17 - rank * 2);
+      expect(session.state.getAbility('heal').remainingCooldown).toBe(17 - rank);
       session.state.phase = 'levelUp';
     }
     expect(session.upgradeTalent('healBoost')).toBe(false);
-    expect(talentDescription('healBoost', 5, session.state.stats)).toContain(
+    expect(talentDescription('healBoost', 10, session.state.stats)).toContain(
       '200% от выносливости',
     );
     expect(talentDescription('bestDefense', 1, session.state.stats)).not.toContain('не изучен');
@@ -152,6 +153,8 @@ describe('new defense talents through session commands', () => {
     prepared.state.level = 60;
     expect(prepared.upgradeTalent('adrenaline')).toBe(false);
     buy(prepared, 'bestDefense');
+    expect(prepared.talents.upgradeBlockReason('adrenaline')).toBe('total');
+    buy(prepared, 'healBoost');
     buy(prepared, 'adrenaline');
     expect(prepared.upgradeTalent('adrenaline')).toBe(false);
     expect(prepared.talents.getTalent('adrenaline')).toMatchObject({
@@ -164,7 +167,7 @@ describe('new defense talents through session commands', () => {
     expect(session.activateAbility('adrenaline')).toBe('level_locked');
   });
 
-  it('allows exactly twenty immediate zero-energy shots and restores normal cooldowns', () => {
+  it('allows exactly thirty immediate zero-energy shots and restores normal cooldowns', () => {
     const session = adrenaline();
     const cooldown = session.state.stats.shootCooldown;
     expect(session.shootLane(0)).toBe('not_enough_energy');
@@ -176,14 +179,14 @@ describe('new defense talents through session commands', () => {
     expect(session.activateAbility('adrenaline')).toBe('on_cooldown');
     expect(session.shootLane(-1)).toBe('blocked');
     expect(session.activateAbility('volley')).toBe('not_enough_energy');
-    expect(session.state.adrenalineShots).toBe(20);
-    for (let shot = 0; shot < 20; shot++) {
+    expect(session.state.adrenalineShots).toBe(30);
+    for (let shot = 0; shot < 30; shot++) {
       expect(session.shootLane(0)).toBe('shot');
       expect(session.state.energy).toBe(0);
       expect(session.state.archers[0].isReady).toBe(true);
-      expect(session.state.adrenalineShots).toBe(19 - shot);
+      expect(session.state.adrenalineShots).toBe(29 - shot);
     }
-    expect(session.state.arrows.size).toBe(20);
+    expect(session.state.arrows.size).toBe(30);
     expect(session.state.adrenalineTimer).toBe(0);
     expect(session.state.stats.shootCooldown).toBe(cooldown);
     expect(session.shootLane(0)).toBe('not_enough_energy');
@@ -205,7 +208,7 @@ describe('new defense talents through session commands', () => {
     session.tick(100);
     expect(session.shootLane(1)).toBe('blocked');
     expect(session.state.adrenalineTimer).toBe(19);
-    expect(session.state.adrenalineShots).toBe(19);
+    expect(session.state.adrenalineShots).toBe(29);
     session.activateAbility('freeze');
     session.state.phase = 'levelUp';
     session.tick(100);
@@ -216,7 +219,7 @@ describe('new defense talents through session commands', () => {
     session.refreshStats();
     expect(session.activateAbility('recharge')).toBe('activated');
     expect(session.state.getAbility('adrenaline').isReady).toBe(true);
-    expect(session.state.adrenalineShots).toBe(19);
+    expect(session.state.adrenalineShots).toBe(29);
     session.tick(18.99);
     expect(session.state.adrenalineActive).toBe(true);
     session.tick(0.02);
@@ -225,12 +228,13 @@ describe('new defense talents through session commands', () => {
     session.state.energy = 0;
     expect(session.shootLane(1)).toBe('not_enough_energy');
     expect(session.activateAbility('adrenaline')).toBe('activated');
-    expect(session.state.adrenalineShots).toBe(20);
+    expect(session.state.adrenalineShots).toBe(30);
   });
 
   it('keeps volleys separate from free shots and applies global cooldown reductions', () => {
     const session = defense(60, () => 0);
     buy(session, 'bestDefense', 10);
+    buy(session, 'healBoost');
     buy(session, 'adrenaline');
     buy(session, 'agility', 9);
     buy(session, 'improvedIntellect', 5);
@@ -243,13 +247,13 @@ describe('new defense talents through session commands', () => {
     session.state.phase = 'playing';
     session.state.energy = session.state.maxEnergy;
     expect(session.activateAbility('adrenaline')).toBe('activated');
-    expect(session.state.getAbility('adrenaline').duration).toBe(115.2);
+    expect(session.state.getAbility('adrenaline').duration).toBe(116.4);
     expect(session.activateAbility('volley')).toBe('activated');
     const arrows = session.state.arrows.size;
     addSpider(session, 'normal', 8, 1, 1);
     session.tick(0.01);
     expect(session.state.arrows.size).toBe(arrows + session.state.stats['volley.lanes']);
-    expect(session.state.adrenalineShots).toBe(20);
+    expect(session.state.adrenalineShots).toBe(30);
   });
 
   it.each([
@@ -336,13 +340,13 @@ describe('new defense talents through session commands', () => {
     const saved = snapshot(session);
     const loaded = restore(parseSave(saved)!, () => 0.999999);
     expect(snapshot(loaded)).toEqual(saved);
-    expect(loaded.state.adrenalineShots).toBe(19);
+    expect(loaded.state.adrenalineShots).toBe(29);
     expect(loaded.state.abilityActiveTimer('adrenaline')).toBe(18);
-    expect(abilityDescription(loaded.state, 'adrenaline')).toContain('Бесплатных выстрелов: 19');
-    expect(shootDescription(loaded.state, 2)).toContain('19 бесплатных выстрелов');
+    expect(abilityDescription(loaded.state, 'adrenaline')).toContain('Бесплатных выстрелов: 29');
+    expect(shootDescription(loaded.state, 2)).toContain('29 бесплатных выстрелов');
     expect(shootDescription(loaded.state, 2)).not.toContain('Недостаточно энергии');
     expect(loaded.shootLane(1)).toBe('shot');
-    expect(loaded.state.adrenalineShots).toBe(18);
+    expect(loaded.state.adrenalineShots).toBe(28);
     loaded.tick(18);
     expect(loaded.state.adrenalineActive).toBe(false);
     expect(loaded.state.abilityActiveTimer('heal')).toBe(0);
@@ -368,8 +372,8 @@ describe('new defense talents through session commands', () => {
       ],
     };
     const loaded = restore(parseSave(previous)!);
-    expect(loaded.talents.getRank('healBoost')).toBe(5);
-    expect(loaded.state.pendingTalentPoints).toBe(saved.state.pendingTalentPoints + 10);
+    expect(loaded.talents.getRank('healBoost')).toBe(10);
+    expect(loaded.state.pendingTalentPoints).toBe(saved.state.pendingTalentPoints + 5);
     expect(loaded.state.levelTimer).toBe(saved.state.levelTimer);
     expect(loaded.state.coins).toBe(saved.state.coins);
     expect(loaded.state.getAbility('lastHope').remainingCooldown).toBe(42);
@@ -378,14 +382,14 @@ describe('new defense talents through session commands', () => {
     expect(loaded.state.adrenalineShots).toBe(0);
     expect(loaded.state.adrenalineTimer).toBe(0);
     const current = snapshot(loaded);
-    expect(current.version).toBe(31);
+    expect(current.version).toBe(32);
     expect(snapshot(restore(parseSave(current)!))).toEqual(current);
   });
 
   it.each([
     { adrenalineTimer: 21, adrenalineShots: 20 },
     { adrenalineTimer: -1, adrenalineShots: 20 },
-    { adrenalineTimer: 20, adrenalineShots: 36 },
+    { adrenalineTimer: 20, adrenalineShots: 46 },
     { adrenalineTimer: 20, adrenalineShots: 1.5 },
     { adrenalineTimer: 20, adrenalineShots: 0 },
     { adrenalineTimer: 0, adrenalineShots: 20 },

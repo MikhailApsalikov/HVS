@@ -7,6 +7,7 @@ import { ABILITIES, ABILITY_ORDER } from '../content/abilities.js';
 import { GameRules } from './rules/GameRules.js';
 import { purchasePrice } from './rules/economy.js';
 import { GameState } from './model/GameState.js';
+import { hasActiveSpiderDebuffs } from './model/PlayerEffect.js';
 import { TalentSystem } from './model/TalentSystem.js';
 import { ItemSystem } from './model/ItemSystem.js';
 import { createArrow } from './systems/ArrowFactory.js';
@@ -22,11 +23,7 @@ import {
   nextLearningBoundary,
   tickLearningFromMistakes,
 } from './systems/LearningFromMistakesSystem.js';
-import {
-  CRITICAL_HEALTH,
-  RECHARGE_COOLDOWN_PER_USE,
-  TITAN_ARMOR_DAMAGE_REDUCTION_PER_RANK,
-} from './rules/stats.js';
+import { CRITICAL_HEALTH, RECHARGE_COOLDOWN_PER_USE } from './rules/stats.js';
 import { WORLD } from './rules/world.js';
 import { buffModifiers, nextBuffBoundary, tickBuffs } from './systems/BuffSystem.js';
 import {
@@ -112,14 +109,13 @@ export class GameSession {
     );
     if (resistance === 1) clearResistedSpiderDebuffs(state);
     effects.push(...scaling, ...debuffModifiers(state, resistance));
-    if (
-      !state.activeEffects.some((effect) => effect.kind === 'debuff' && effect.source === 'spider')
-    )
+    const poisonResistanceReduction = rules.value('poisonResistance.damageReduction');
+    if (poisonResistanceReduction > 0 && !hasActiveSpiderDebuffs(state))
       effects.push({
-        source: 'talent:titanArmor',
+        source: 'talent:poisonResistance',
         stat: 'incomingDamage',
         kind: 'percent',
-        value: -TITAN_ARMOR_DAMAGE_REDUCTION_PER_RANK * this.talents.getRank('titanArmor'),
+        value: -poisonResistanceReduction,
       });
     if (state.antiAfkDamagePercent > 0)
       effects.push({
@@ -148,12 +144,8 @@ export class GameSession {
         {
           source: 'ability:lastHope',
           stat: 'blockPower',
-          kind: 'flat',
-          value: rules.value(
-            'lastHope.blockPower',
-            undefined,
-            scaling.filter((effect) => effect.stat === 'lastHope.blockPower'),
-          ),
+          kind: 'percent',
+          value: rules.value('lastHope.blockPowerPercent'),
         },
       );
     }

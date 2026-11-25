@@ -5,6 +5,7 @@ import {
   ANTI_AFK,
   CRITICAL_HEALTH,
   KILLING_STREAK,
+  LEARNING_FROM_MISTAKES,
   masochismHealthPerEnergy,
   masochismMinHpFraction,
 } from '../rules/stats.js';
@@ -55,6 +56,7 @@ export class GameState {
   learningFromMistakesRank = 0;
   learningShieldTimer = 0;
   fatalShieldTimer = 0;
+  fatalSaves = 0;
   learningShieldCooldown = 0;
   exhaustionTimer = 0;
   goldLockTimer = 0;
@@ -134,6 +136,11 @@ export class GameState {
   }
   get isStunned(): boolean {
     return this.stunTimer > 0;
+  }
+  get exhaustionAgilityPenalty(): number {
+    return this.exhaustionTimer > 0
+      ? this.fatalSaves * LEARNING_FROM_MISTAKES.exhaustionAgilityPerSave
+      : 0;
   }
   isAbilityBlockedByStun(id: AbilityId): boolean {
     return (

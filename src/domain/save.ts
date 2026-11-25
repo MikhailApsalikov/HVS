@@ -57,6 +57,7 @@ const STATE_FIELDS = [
   'masochismTimer',
   'learningShieldTimer',
   'fatalShieldTimer',
+  'fatalSaves',
   'learningShieldCooldown',
   'exhaustionTimer',
   'hunterRewardTimer',
@@ -110,6 +111,7 @@ type SavedSpider = Pick<
   | 'dying'
   | 'dyingTimer'
   | 'reachedCastle'
+  | 'killedByArrow'
   | 'jumpsMade'
   | 'jumpLimit'
 >;
@@ -131,7 +133,7 @@ interface SavedCooldown {
   readonly remainingCooldown: number;
 }
 export interface SaveData {
-  readonly version: 31;
+  readonly version: 32;
   readonly difficulty: Difficulty;
   readonly state: SavedState;
   readonly talents: readonly { id: TalentId; rank: number }[];
@@ -149,7 +151,7 @@ export function snapshot(session: GameSession): SaveData {
   const fields = Object.fromEntries(STATE_FIELDS.map((key) => [key, state[key]])) as SavedState;
   fields.lightningCharges = [...state.lightningCharges];
   return {
-    version: 31,
+    version: 32,
     difficulty: state.difficulty,
     state: fields,
     talents: session.talents.toSaveData(),
@@ -179,6 +181,8 @@ export function restore(data: SaveData, random?: RandomSource): GameSession {
   state.fatalShieldTimer = data.state.fatalShieldTimer;
   state.learningShieldCooldown = data.state.learningShieldCooldown;
   state.exhaustionTimer = data.state.exhaustionTimer;
+  const fatalSaves = data.version < 32 ? Number(state.exhaustionTimer > 0) : data.state.fatalSaves;
+  state.fatalSaves = fatalSaves;
   state.masochismTimer = data.version < 28 ? 0 : data.state.masochismTimer;
   state.goldLockTimer = data.state.goldLockTimer;
   state.healingReductionTimer = data.state.healingReductionTimer;
@@ -219,6 +223,7 @@ export function restore(data: SaveData, random?: RandomSource): GameSession {
           : data.state[key],
       ]),
     ),
+    { fatalSaves },
   );
   state.poisonDamage = [...data.state.poisonDamage];
   if (state.stats.spiderDebuffResistance === 1) clearResistedSpiderDebuffs(state);
@@ -280,6 +285,7 @@ export function restore(data: SaveData, random?: RandomSource): GameSession {
       Object.assign(spider, { [key]: entry[key] });
     }
     spider.rootTimer = data.version < 27 ? 0 : entry.rootTimer;
+    spider.killedByArrow = data.version >= 32 && entry.killedByArrow;
     state.spiders.set(spider.id, spider);
   }
   for (const entry of data.arrows) {
@@ -393,13 +399,19 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
   if (
     ![
       3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
-      28, 29, 30, 31,
+      28, 29, 30, 31, 32,
     ].includes(value.version as number) ||
     !object(value.state)
   )
     return null;
   const state = value.state;
   if ((value.version as number) >= 31 && typeof state.criticalHealthReached !== 'boolean')
+    return null;
+  if (
+    (value.version as number) >= 32 &&
+    (!integer(state.fatalSaves) ||
+      (state.fatalSaves === 0 && (state.exhaustionTimer as number) > 0))
+  )
     return null;
   if ((value.version as number) >= 30) {
     for (const [id, type] of [
@@ -703,6 +715,10 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
         typeof entry.dyingTimer === 'number' &&
         Number.isFinite(entry.dyingTimer) &&
         ['dying', 'reachedCastle'].every((key) => typeof entry[key] === 'boolean') &&
+        ((value.version as number) < 32 ||
+          (typeof entry.killedByArrow === 'boolean' &&
+            (!entry.killedByArrow ||
+              (entry.dying === true && entry.reachedCastle === false && entry.hits === 0)))) &&
         ((value.version as number) < 27 ||
           (number(entry.rootTimer) && entry.rootTimer <= ICE_ARROWS.duration)) &&
         ((value.version as number) < 12
@@ -839,7 +855,8 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
   if (value.version === 27) return snapshot(restore(value as unknown as SaveData));
   if (value.version === 28) return snapshot(restore(value as unknown as SaveData));
   if (value.version === 29) return snapshot(restore(value as unknown as SaveData));
-  if (value.version === 30) return snapshot(restore(value as unknown as SaveData));
+  if (value.version === 30 || value.version === 31)
+    return snapshot(restore(value as unknown as SaveData));
   return value as unknown as SaveData;
 }
 

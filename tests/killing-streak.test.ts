@@ -38,10 +38,10 @@ describe('agility dodge and breach effects', () => {
   it.each([
     [1, 0],
     [100, 0],
-    [101, 0.0003],
-    [200, 0.03],
-    [2599, 0.7497],
-    [2600, 0.75],
+    [101, 0.00015],
+    [200, 0.015],
+    [5099, 0.74985],
+    [5100, 0.75],
     [10000, 0.75],
   ])('%s agility grants %s dodge chance', (agility, chance) => {
     const session = arena();
@@ -54,8 +54,8 @@ describe('agility dodge and breach effects', () => {
     else expect(description).not.toContain('вероятности уклониться');
   });
   it.each([
-    [0.029999, true],
-    [0.03, false],
+    [0.014999, true],
+    [0.015, false],
     [0.999999, false],
   ])('checks dodge boundary %s', (roll, dodged) => {
     const session = arena([], roll);
@@ -75,7 +75,7 @@ describe('agility dodge and breach effects', () => {
       { stat: 'agility', kind: 'flat', value: 6 },
     ]);
     session.refreshStats();
-    expect(session.state.stats).toMatchObject({ agility: 130, dodgeChance: 0.009 });
+    expect(session.state.stats).toMatchObject({ agility: 130, dodgeChance: 0.0045 });
   });
   it('avoids energy burns but grants breach energy and gold, and fires an unlearned counter volley on dodge', () => {
     const session = arena(
@@ -100,7 +100,7 @@ describe('agility dodge and breach effects', () => {
       expect.objectContaining({ type: 'damage', hp: 0, energy: 0, dodged: true }),
     );
     expect(session.state.arrows.size).toBe(4);
-    expect(session.state.bestDefenseCooldown).toBe(3);
+    expect(session.state.bestDefenseCooldown).toBe(4);
     expect(session.state.getAbility('volley').remainingCooldown).toBeCloseTo(19.999);
     session.tick(0.4);
     expect(session.drainEvents()).toContainEqual(expect.objectContaining({ type: 'coinDrop' }));
@@ -202,7 +202,7 @@ describe('killing streak through gameplay time', () => {
     const session = arena(streak, 0);
     session.state.character.setModifiers('test:block', [
       { stat: 'blockChance', kind: 'flat', value: 1 },
-      { stat: 'blockPower', kind: 'flat', value: 4 },
+      { stat: 'blockPower', kind: 'flat', value: 4 - session.state.stats.blockPower },
     ]);
     session.refreshStats();
     session.tick(21);
@@ -238,7 +238,7 @@ describe('killing streak through gameplay time', () => {
     session.activateAbility('adrenaline');
     expect(session.shootLane(0)).toBe('shot');
     expect(session.state.killingStreakStacks).toBe(5);
-    expect(session.state.adrenalineShots).toBe(19);
+    expect(session.state.adrenalineShots).toBe(29);
   });
 });
 
@@ -272,7 +272,7 @@ describe('enthusiasm and improved streak', () => {
     'improvement rank %s raises the cap and advances the timer on kills',
     (rank) => {
       const session = arena([...streak, { id: 'improvedKillingStreak', rank }]);
-      session.state.character.setBase('agility', 149);
+      session.state.character.setBase('agility', 399);
       session.refreshStats();
       session.tick(10 * (5 + rank) + 7);
       expect(session.state.killingStreakStacks).toBe(5 + rank);
@@ -281,17 +281,27 @@ describe('enthusiasm and improved streak', () => {
       addSpider(session, 'normal', 0, 0.9);
       session.shootLane(0);
       session.tick(0.4);
-      expect(session.state.killingStreakProgress).toBeCloseTo(0.4 + 0.02 * rank);
+      expect(session.state.killingStreakProgress).toBeCloseTo(0.4 + 0.01 * rank);
     },
   );
-  it.each(['critical', 'volley', 'armageddon'] as const)(
-    'advances for every kill from %s, never from a breach',
-    (source) => {
+  it.each([
+    ['critical', 0.4, 0.2],
+    ['volley', 0.4, 0.2],
+    ['aimedFire', 1.4, 0.2],
+    ['armageddon', 3, 0],
+  ] as const)(
+    'treats %s as eligible only when an arrow killed the spider',
+    (source, dt, advance) => {
       const session = arena(
-        [...streak, { id: 'improvedKillingStreak', rank: 5 }, { id: 'criticalShot', rank: 5 }],
+        [
+          ...streak,
+          { id: 'improvedKillingStreak', rank: 5 },
+          { id: 'criticalShot', rank: 5 },
+          { id: 'aimedFire', rank: 1 },
+        ],
         0,
       );
-      session.state.character.setBase('agility', 100);
+      session.state.character.setBase('agility', 400);
       session.refreshStats();
       addSpider(session, 'normal', 0, 0.9);
       addSpider(session, 'normal', source === 'critical' ? 0 : 1, 0.7);
@@ -299,20 +309,21 @@ describe('enthusiasm and improved streak', () => {
       else {
         if (source === 'volley') session.state.level = 8;
         if (source === 'armageddon') session.state.level = 30;
-        session.activateAbility(source);
+        if (source === 'aimedFire') session.state.level = 60;
+        expect(session.activateAbility(source)).toBe('activated');
       }
-      const dt = source === 'armageddon' ? 3 : 0.4;
       session.tick(dt);
-      expect(session.state.killingStreakProgress).toBeCloseTo(dt + 0.2);
+      expect(session.drainEvents().filter(({ type }) => type === 'spiderKilled')).toHaveLength(2);
+      expect(session.state.killingStreakProgress).toBeCloseTo(dt + advance);
       session.state.armageddonPhase = 'none';
       addSpider(session, 'normal', 8, 1, 0);
       session.tick(0.4);
-      expect(session.state.killingStreakProgress).toBeCloseTo(dt + 0.6);
+      expect(session.state.killingStreakProgress).toBeCloseTo(dt + advance + 0.4);
     },
   );
   it('kill acceleration can complete a stack and retains the remainder', () => {
     const session = arena([...streak, { id: 'improvedKillingStreak', rank: 5 }]);
-    session.state.character.setBase('agility', 100);
+    session.state.character.setBase('agility', 400);
     session.refreshStats();
     session.tick(9.55);
     addSpider(session, 'normal', 0, 0.9);
@@ -320,6 +331,20 @@ describe('enthusiasm and improved streak', () => {
     session.tick(0.4);
     expect(session.state.killingStreakStacks).toBe(1);
     expect(session.state.killingStreakProgress).toBeCloseTo(0.05);
+  });
+
+  it('preserves an arrow kill pending collection across save and load', () => {
+    const session = arena([...streak, { id: 'improvedKillingStreak', rank: 5 }]);
+    session.state.character.setBase('agility', 200);
+    session.refreshStats();
+    const spider = addSpider(session, 'normal', 0, 0.9);
+    expect(session.shootLane(0)).toBe('shot');
+    session.tick(0.04);
+    expect(spider.dying).toBe(true);
+    const loaded = restore(parseSave(snapshot(session))!, () => 0.999999);
+    loaded.tick(0.3);
+    expect(loaded.state.killingStreakProgress).toBeCloseTo(0.39);
+    expect(loaded.drainEvents().filter(({ type }) => type === 'spiderKilled')).toHaveLength(1);
   });
 });
 
@@ -451,7 +476,7 @@ describe('shooting rebalance, tooltips and save compatibility', () => {
     session.refreshStats();
     expect(session.state.stats).toMatchObject({
       'volley.cost': 90,
-      'volley.cooldown': 14.69,
+      'volley.cooldown': 14.68,
       'volley.lanes': 9,
       shootCooldown: 1.53,
       arrowSpeed: 0.333333,
@@ -508,7 +533,7 @@ describe('shooting rebalance, tooltips and save compatibility', () => {
         },
       };
       const parsed = parseSave(previous)!;
-      expect(parsed.version).toBe(31);
+      expect(parsed.version).toBe(32);
       const session = restore(parsed, () => 0.999999);
       expect(session.state.killingStreakStacks).toBe(2);
       expect(session.state.killingStreakProgress).toBe((35 - 5 * Math.min(rank, 5)) / 2);

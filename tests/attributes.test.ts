@@ -3,9 +3,28 @@ import { GameSession } from '../src/domain/GameSession.js';
 import { ITEM_CATALOG } from '../src/content/items.js';
 import { TALENTS, TALENT_ORDER } from '../src/content/talents.js';
 import type { TalentId } from '../src/domain/types.js';
+import { parseSave, restore, snapshot } from '../src/domain/save.js';
 import { addSpider, game } from './helpers.js';
 
 describe('primary attributes through the session API', () => {
+  it('clamps all three primary attributes to one after penalties and on restoration', () => {
+    const session = game();
+    session.state.character.restoreBase({ endurance: 0, agility: 0, intellect: 0 });
+    session.refreshStats();
+    expect(session.state.stats).toMatchObject({ endurance: 1, agility: 1, intellect: 1 });
+    session.state.character.restoreBase({ endurance: 50, agility: 50, intellect: 50 });
+    session.state.character.setModifiers('test:primary-penalties', [
+      { stat: 'endurance', kind: 'percent', value: -100 },
+      { stat: 'agility', kind: 'flat', value: -300 },
+      { stat: 'intellect', kind: 'flat', value: -200 },
+    ]);
+    session.refreshStats();
+    const loaded = restore(parseSave(snapshot(session))!);
+    for (const state of [session.state, loaded.state]) {
+      expect(state.stats).toMatchObject({ endurance: 1, agility: 1, intellect: 1 });
+      expect(state.stats).toMatchObject({ blockPower: 40, maxEnergy: 100, 'heal.amount': 152 });
+    }
+  });
   it('ignores every arrow-speed modifier while retaining cooldown bonuses on all arrow sources', () => {
     const session = game(60);
     session.talents.loadFromSave([
@@ -96,6 +115,10 @@ describe('primary attributes through the session API', () => {
     [1, 'hpRegen', 5.84],
     [55, 'hpRegen', 8],
     [55, 'armor', 110],
+    [19, 'blockPower', 40],
+    [20, 'blockPower', 41],
+    [39, 'blockPower', 41],
+    [40, 'blockPower', 42],
   ] as const)('endurance %s resolves %s to %s at its threshold', (value, stat, expected) => {
     const session = new GameSession('normal');
     session.state.character.setBase('endurance', value);
@@ -130,10 +153,10 @@ describe('primary attributes through the session API', () => {
     [0, 'dodgeChance', 0],
     [99, 'dodgeChance', 0],
     [100, 'dodgeChance', 0],
-    [101, 'dodgeChance', 0.0003],
-    [102, 'dodgeChance', 0.0006],
-    [2599, 'dodgeChance', 0.7497],
-    [2600, 'dodgeChance', 0.75],
+    [101, 'dodgeChance', 0.00015],
+    [102, 'dodgeChance', 0.0003],
+    [5099, 'dodgeChance', 0.74985],
+    [5100, 'dodgeChance', 0.75],
     [10000, 'dodgeChance', 0.75],
   ] as const)('agility %s resolves %s to %s at its threshold', (value, stat, expected) => {
     const session = new GameSession('normal');
@@ -156,7 +179,7 @@ describe('primary attributes through the session API', () => {
     expect([...session.state.arrows.values()][0].speed).toBe(0.333333);
     session.state.energy = session.state.maxEnergy;
     expect(session.activateAbility('volley')).toBe('activated');
-    expect(session.state.getAbility('volley').duration).toBe(5.29);
+    expect(session.state.getAbility('volley').duration).toBe(5.34);
     expect([...session.state.arrows.values()].every((arrow) => arrow.speed === 0.333333)).toBe(
       true,
     );
@@ -165,8 +188,11 @@ describe('primary attributes through the session API', () => {
   it.each([
     [99, 100, 10.44, 348, 283],
     [100, 100, 10.45, 350, 283],
-    [101, 101, 10.46, 352, 283],
-    [250, 250, 11.95, 650, 333],
+    [101, 100, 10.46, 352, 283],
+    [199, 100, 11.44, 548, 316],
+    [200, 100, 11.45, 550, 316],
+    [201, 102, 11.46, 552, 317],
+    [250, 200, 11.95, 650, 333],
   ])(
     'intellect %s respects the energy threshold and strengthens both abilities',
     (intellect, maxEnergy, energyRegen, heal, prep) => {
@@ -312,9 +338,9 @@ describe('armor and talent branches', () => {
     expect(session.talents.branchPoints('defense')).toBe(34);
     expect(session.talents.branchPoints('magic')).toBe(21);
     expect(session.state.stats['heal.amount']).toBe(
-      Math.round(before['heal.amount'] + before.endurance * 0.4),
+      Math.round(before['heal.amount'] + before.endurance * 0.2),
     );
-    expect(session.state.stats.hpRegen).toBeCloseTo(before.hpRegen + 5);
+    expect(session.state.stats.hpRegen).toBeCloseTo(before.hpRegen + 3);
   });
 
   it('reduces spider damage by five percent per rank as one talent source', () => {
@@ -359,7 +385,7 @@ describe('armor and talent branches', () => {
     const session = game(level);
     session.state.character.setModifiers('test', [
       { stat: 'endurance', kind: 'percent', value: -100 },
-      { stat: 'armor', kind: 'flat', value: armor },
+      { stat: 'armor', kind: 'flat', value: armor - 2 },
       { stat: 'hpRegen', kind: 'percent', value: -100 },
     ]);
     session.refreshStats();
@@ -420,7 +446,7 @@ describe('armor and talent branches', () => {
         const session = new GameSession(difficulty, () => 0.999999);
         session.state.character.setBase('endurance', 0);
         session.state.character.setModifiers('test:armor', [
-          { stat: 'armor', kind: 'flat', value: armor },
+          { stat: 'armor', kind: 'flat', value: armor - 2 },
         ]);
         session.refreshStats();
         session.state.phase = 'playing';

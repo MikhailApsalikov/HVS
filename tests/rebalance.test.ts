@@ -14,7 +14,7 @@ describe('item rebalance through purchases', () => {
     expect(base['heal.cooldown']).toBe(17);
     expect(session.buyItem('l016')).toBe(true);
     expect(session.state.stats['heal.amount']).toBe(base['heal.amount'] + 650);
-    session.talents.loadFromSave([{ id: 'healBoost', rank: 5 }]);
+    session.talents.loadFromSave([{ id: 'healBoost', rank: 10 }]);
     session.refreshStats();
     expect(session.state.stats['heal.amount']).toBe(
       base['heal.amount'] + 650 + session.state.stats.endurance * 2,
@@ -120,7 +120,7 @@ describe('defense requirements and compatibility', () => {
       expect(session.talents.getTalent('spiderArmor').tier).toBe(3);
       expect(talentDescription('bestDefense', 1, session.state.stats)).toContain('0.6%');
       expect(talentDescription('bestDefense', 10, session.state.stats)).toContain('6%');
-      expect(talentDescription('bestDefense', 10, session.state.stats)).toContain('3 с');
+      expect(talentDescription('bestDefense', 10, session.state.stats)).toContain('4 с');
     },
   );
 
@@ -141,10 +141,10 @@ describe('defense requirements and compatibility', () => {
       ...current,
       version: 7,
       abilities: current.abilities.slice(0, 10),
-      state,
+      state: { ...state, adrenalineShots: 19 },
       archers: current.archers.map(() => ({ duration: 3, remainingCooldown: 1 })),
     })!;
-    expect(data.version).toBe(31);
+    expect(data.version).toBe(32);
     const loaded = restore(data, () => 0);
     expect(loaded.state.bestDefenseCooldown).toBe(0);
     expect(loaded.state.adrenalineTimer).toBe(18);
@@ -159,12 +159,12 @@ describe('defense requirements and compatibility', () => {
     expect(loaded.shootLane(0)).toBe('shot');
     addSpider(loaded, 'burner', 8, 1, 0);
     loaded.tick(0.001);
-    expect(loaded.state.bestDefenseCooldown).toBe(3);
+    expect(loaded.state.bestDefenseCooldown).toBe(4);
     const saved = snapshot(loaded);
     expect(snapshot(restore(parseSave(saved)!))).toEqual(saved);
   });
 
-  it.each([undefined, -1, 3.001, '3', NaN])(
+  it.each([undefined, -1, 4.001, '3', NaN])(
     'rejects an invalid response cooldown: %s',
     (bestDefenseCooldown) => {
       const saved = snapshot(game());

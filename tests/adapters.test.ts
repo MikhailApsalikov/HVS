@@ -106,6 +106,9 @@ describe('application orchestration', () => {
   it('forwards lightning impact and jump events to the field feedback callback', () => {
     const session = game(60);
     session.talents.loadFromSave([{ id: 'lightningArrows', rank: 1 }]);
+    session.state.character.setModifiers('test:energy', [
+      { stat: 'maxEnergy', kind: 'flat', value: 100 },
+    ]);
     session.refreshStats();
     session.state.energy = session.state.maxEnergy;
     session.activateAbility('lightningArrows');

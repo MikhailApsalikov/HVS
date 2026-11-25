@@ -50,9 +50,11 @@ describe('player effect tooltips through session commands', () => {
     expect(description('prep')).toContain('Восстановление энергии увеличено на 30 в секунду.');
     expect(description('prep')).not.toContain('Мгновенно');
     expect(description('stand')).toContain('Неуязвимость');
-    expect(description('lastHope')).toContain('Увеличивает шанс блока на 40% и его силу на');
+    expect(description('lastHope')).toContain(
+      'Увеличивает шанс блока на 40% и итоговую силу блока на 50%.',
+    );
     expect(description('adrenaline')).toContain(
-      'Выстрелы лучников бесплатны и без времени восстановления. Осталось — 20.',
+      'Выстрелы лучников бесплатны и без времени восстановления. Осталось — 30.',
     );
     expect(description('eagleEye')).toContain(
       'Выстрелы лучников гарантированно критические. Осталось — 5.',
@@ -153,6 +155,7 @@ describe('player effect tooltips through session commands', () => {
       { id: 'enthusiasm', rank: 3 },
       { id: 'improvedKillingStreak', rank: 2 },
     ]);
+    session.state.character.setBase('agility', 400);
     session.refreshStats();
     session.tick(session.state.stats['killingStreak.interval'] * 2);
     const html = killingStreakDescription(session.state);
@@ -160,7 +163,7 @@ describe('player effect tooltips through session commands', () => {
     expect(html).toContain('Стоимость выстрела снижена на 2 энергии.');
     expect(html).toContain('«Увлечённость»: 60% шанс избежать урона, расходуя один эффект.');
     expect(html).toContain(
-      `Каждое убийство приближает следующий эффект на ${formatStat('killingStreak.killAdvance', session.state.stats['killingStreak.killAdvance'])} с.`,
+      `Каждое убийство стрелой приближает следующий эффект на ${formatStat('killingStreak.killAdvance', session.state.stats['killingStreak.killAdvance'])} с.`,
     );
     expect(html).not.toMatch(/Эффектов:|Следующий эффект через|максимальное количество/);
     expect(html).not.toContain('Подготовки титана');

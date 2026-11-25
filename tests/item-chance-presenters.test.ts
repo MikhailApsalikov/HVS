@@ -44,7 +44,7 @@ describe('item chance tooltips through session commands', () => {
 
     learn(session, 'endurance', 7);
     learn(session, 'shieldBlock');
-    expect(resourceDescription(session.state, 'hp')).toContain('Общий шанс блока — 12%.');
+    expect(resourceDescription(session.state, 'hp')).toContain('Общий шанс блока — 13%.');
     shootingBase(session);
     learn(session, 'criticalShot');
     expect(shootDescription(session.state, 1)).toContain(
@@ -59,7 +59,7 @@ describe('item chance tooltips through session commands', () => {
   it('shows the complete block chance including items and the temporary ability, capped at 100%', () => {
     const session = arena();
     learn(session, 'endurance', 7);
-    learn(session, 'shieldBlock', 7);
+    learn(session, 'shieldBlock', 6);
     learn(session, 'lastHope');
     expect(session.buyItem('l021')).toBe(true);
     expect(session.buyItem('l010')).toBe(true);

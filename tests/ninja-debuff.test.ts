@@ -56,7 +56,7 @@ describe('jumping spider disorientation through the session API', () => {
       expect(session.state.stats).toMatchObject({ agility, shootCooldown, arrowSpeed });
       expect(session.state.stats.blockChance).toBeCloseTo(0.6 * (1 - blockPercent / 100));
       expect(session.state.stats.dodgeChance).toBeCloseTo(
-        (0.1 + 0.03 * (1 - dodgePercent / 100)) * 1.5,
+        (0.1 + 0.015 * (1 - dodgePercent / 100)) * 1.5,
         6,
       );
       expect(session.state.activeEffects).toContainEqual({
@@ -118,7 +118,7 @@ describe('jumping spider disorientation through the session API', () => {
     breach(session);
     expect(session.state.disorientationTimer).toBe(7.8);
     expect(session.state.stats.blockChance).toBe(0.564);
-    expect(session.state.stats.dodgeChance).toBe(0.1941);
+    expect(session.state.stats.dodgeChance).toBe(0.17205);
     session.tick(7.8);
     expect(session.state.disorientationTimer).toBe(0);
   });
@@ -203,7 +203,7 @@ describe('disorientation save compatibility', () => {
     const previous = { ...current, abilities: current.abilities.slice(0, 12), version: 22, state };
     const parsed = parseSave(previous)!;
     expect(parsed).not.toBeNull();
-    expect(parsed.version).toBe(31);
+    expect(parsed.version).toBe(32);
     expect(parsed.state.disorientationTimer).toBe(0);
     expect(snapshot(restore(parsed))).toEqual({
       ...current,

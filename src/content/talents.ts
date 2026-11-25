@@ -10,6 +10,7 @@ import {
   FIRE_EXPLOSION,
   MASOCHISM,
   ICE_ARROWS,
+  STATS,
 } from '../domain/rules/stats.js';
 import { ABILITY_ORDER } from './abilities.js';
 
@@ -81,8 +82,8 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     column: 3,
     name: 'Усиленное лечение',
     sprite: 'TalentHealBoost',
-    effects: [flat('heal.cooldown', -2), flat('hpRegen', 5)],
-    scaling: { attribute: 'endurance', step: 1, effect: flat('heal.amount', 0.4) },
+    effects: [flat('heal.cooldown', -1), flat('hpRegen', 3)],
+    scaling: { attribute: 'endurance', step: 1, effect: flat('heal.amount', 0.2) },
     description:
       '«Лечение» восстанавливает дополнительно {scaling.percent}% от выносливости и перезаряжается на {heal.cooldown} с быстрее.\nТакже вы восстанавливаете дополнительно {hpRegen} здоровья каждую секунду.',
   },
@@ -283,9 +284,9 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     sprite: 'TalentImprovedKillingStreak',
     prerequisite: { id: 'enthusiasm', rank: 5 },
     effects: [flat('killingStreak.maxStacks', 1)],
-    scaling: { attribute: 'agility', step: 50, effect: flat('killingStreak.killAdvance', 0.01) },
+    scaling: { attribute: 'agility', step: 200, effect: flat('killingStreak.killAdvance', 0.01) },
     description:
-      'Увеличивает максимум эффектов «Череды убийств» на {killingStreak.maxStacks}.\nКаждое убийство приближает следующий эффект на {scaling.value} с за каждые {scaling.step} ловкости.',
+      'Увеличивает максимум эффектов «Череды убийств» на {killingStreak.maxStacks}.\nКаждое убийство стрелой обычного выстрела, «Залпа» или «Прицельного огня» приближает следующий эффект на {scaling.value} с за каждые {scaling.step} ловкости.',
   },
   volleyMastery: {
     branch: 'shooting',
@@ -355,7 +356,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     column: 2,
     name: 'Быстрое чутьё',
     sprite: 'TalentQuickInstinct',
-    effects: ABILITY_ORDER.map((id) => percent(`${id}.cooldown`, -2)),
+    effects: ABILITY_ORDER.map((id) => percent(`${id}.cooldown`, -1.5)),
     description: 'Сокращает перезарядку всех способностей на {prep.cooldown}.',
   },
   iceArrows: {
@@ -453,15 +454,14 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     branch: 'defense',
     sprite: 'TalentShieldBlock',
     column: 2,
-    effects: [flat('blockChance', 0.06)],
-    fixedEffects: [flat('blockPower', 40)],
-    description: `Позволяет заблокировать атаку паука с вероятностью {blockChance}.\nПри блоке поглощает до {blockPower} + ${ATTRIBUTE_RULES.endurance.shieldBlockPerPoint * 100}% от выносливости урона.`,
+    effects: [flat('blockChance', 0.07)],
+    description: `Позволяет заблокировать атаку паука с вероятностью {blockChance}.\nБазовая сила блока — ${STATS.blockPower.base}, ещё 1 за каждые ${ATTRIBUTE_RULES.endurance.blockStep} выносливости.`,
   },
   lastHope: {
     name: 'Блок последней надежды',
     branch: 'defense',
     sprite: 'AbilityLastHope',
-    prerequisite: { id: 'shieldBlock', rank: 7 },
+    prerequisite: { id: 'shieldBlock', rank: 6 },
     column: 2,
     effects: [],
   },
@@ -471,15 +471,13 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     sprite: 'TalentImprovedLastHope',
     prerequisite: { id: 'lastHope', rank: 1 },
     column: 2,
-    effects: [flat('lastHope.cooldown', -5), flat('lastHope.cost', -4)],
-    scaling: {
-      attribute: 'endurance',
-      step: 1,
-      mode: 'continuous',
-      effect: flat('lastHope.blockPower', 0.01),
-    },
+    effects: [
+      flat('lastHope.cooldown', -5),
+      flat('lastHope.cost', -4),
+      flat('lastHope.blockPowerPercent', 10),
+    ],
     description:
-      '«Блок последней надежды» перезаряжается на {lastHope.cooldown} с быстрее и расходует на {lastHope.cost} энергии меньше.\nДополнительно увеличивает силу блока этой способности на {scaling.percent}% от выносливости.',
+      '«Блок последней надежды» перезаряжается на {lastHope.cooldown} с быстрее и расходует на {lastHope.cost} энергии меньше.\nБонус способности к силе блока увеличивается на {lastHope.blockPowerPercent} процентных пунктов.',
   },
   bestDefense: {
     name: 'Лучшая защита - это нападение',
@@ -502,9 +500,8 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     branch: 'defense',
     column: 1,
     sprite: 'TalentTitanArmor',
-    effects: [percent('armor', 75)],
-    description:
-      'Увеличивает броню на {armor}.\nЕсли на вас нет дебаффов от пауков, дополнительно снижает урон от пауков на {titanDamageReduction}%.',
+    effects: [percent('armor', 75), flat('blockPower', 10)],
+    description: 'Увеличивает броню на {armor} и силу блока на {blockPower}.',
   },
   learningFromMistakes: {
     name: 'Обучение на ошибках',
@@ -512,7 +509,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     column: 1,
     sprite: 'AbilityStand',
     effects: [],
-    description: `Получая от одного удара паука урон не меньше {learningDamageThreshold}% максимального здоровья после брони и блока, вы снимаете все дебаффы от пауков и становитесь неуязвимы на {learningShieldDuration} с. Срабатывает не чаще раза в ${LEARNING_FROM_MISTAKES.shieldCooldown} с.\nСмертельный удар оставляет вам 1 здоровья и даёт {learningFatalShieldDuration} с неуязвимости, даже если первый эффект ещё восстанавливается.\nПосле спасения вы получаете «Истощение» на ${LEARNING_FROM_MISTAKES.exhaustionDuration / 60} минут: ловкость снижена на ${LEARNING_FROM_MISTAKES.exhaustionAgilityPercent}%, талант и получение неуязвимости недоступны. «Истощение» нельзя снять.\nДлительность неуязвимости от таланта нельзя увеличить.`,
+    description: `Получая от одного удара паука урон не меньше {learningDamageThreshold}% максимального здоровья после брони и блока, вы снимаете все дебаффы от пауков и становитесь неуязвимы на {learningShieldDuration} с. Срабатывает не чаще раза в ${LEARNING_FROM_MISTAKES.shieldCooldown} с.\nСмертельный удар оставляет вам 1 здоровья и даёт {learningFatalShieldDuration} с неуязвимости, даже если первый эффект ещё восстанавливается.\nПосле спасения вы получаете неснимаемое «Истощение» на ${LEARNING_FROM_MISTAKES.exhaustionDuration / 60} минут. На это время ловкость снижается на ${LEARNING_FROM_MISTAKES.exhaustionAgilityPerSave} за каждое спасение с начала партии, а талант и получение неуязвимости становятся недоступны.\nДлительность неуязвимости от таланта нельзя увеличить.`,
   },
   willToWin: {
     name: 'Воля к победе',
@@ -528,8 +525,9 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     branch: 'defense',
     column: 3,
     sprite: 'TalentPoisonResistance',
-    effects: [percent('spiderDebuffDuration', -8)],
-    description: 'Сокращает длительность всех дебаффов от пауков на {spiderDebuffDuration}.',
+    effects: [percent('spiderDebuffDuration', -8), flat('poisonResistance.damageReduction', 7)],
+    description:
+      'Сокращает длительность всех дебаффов от пауков на {spiderDebuffDuration}.\nЕсли на вас нет дебаффов от пауков, дополнительно снижает урон от пауков на {poisonResistance.damageReduction}%.',
   },
   adrenaline: {
     name: 'Адреналин',

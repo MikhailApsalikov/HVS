@@ -80,10 +80,10 @@ describe('combat balance through session commands', () => {
         { id: 'endurance', rank: 7 },
         { id: 'improvedEndurance', rank: 5 },
         { id: 'spiderArmor', rank: 10 },
-        { id: 'shieldBlock', rank: 7 },
+        { id: 'shieldBlock', rank: 6 },
         { id: 'greed', rank: 5 },
         { id: 'hunterArsenal', rank: 5 },
-        { id: 'vampirism', rank: 4 },
+        { id: 'vampirism', rank: 5 },
         { id: 'magicArmor', rank: 2 },
       ]);
       session.refreshStats();
@@ -96,10 +96,12 @@ describe('combat balance through session commands', () => {
       session.state.coins = 10000;
       expect(session.buyItem('e-shield')).toBe(true);
       const flatArmor = baseArmor + 1250 + 10000;
+      const baseBlock = session.state.stats.blockPower;
       expect(session.state.stats.armor).toBe(flatArmor);
       for (let rank = 1; rank <= 10; rank++) {
         expect(session.upgradeTalent('titanArmor')).toBe(true);
         expect(session.state.stats.armor).toBe(Math.round(flatArmor * (1 + 0.75 * rank)));
+        expect(session.state.stats.blockPower).toBe(baseBlock + 10 * rank);
       }
       expect(session.upgradeTalent('titanArmor')).toBe(false);
       session.state.character.setModifiers('item:one', [

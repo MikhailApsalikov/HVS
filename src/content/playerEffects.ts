@@ -90,6 +90,14 @@ export const PLAYER_EFFECTS = {
     source: 'talent',
     removableByCleanser: true,
   },
+  poisonResistance: {
+    name: TALENTS.poisonResistance.name,
+    sprite: TALENTS.poisonResistance.sprite,
+    kind: 'buff',
+    source: 'talent',
+    removableByCleanser: false,
+    undispellable: true,
+  },
   goldLock: {
     name: DEBUFFS.goldLock.name,
     sprite: 'DebuffGoldLock',

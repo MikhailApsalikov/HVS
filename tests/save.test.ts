@@ -72,7 +72,7 @@ describe('saves and migration', () => {
     loaded.state.phase = 'levelUp';
     expect(loaded.upgradeTalent('magicArmor')).toBe(false);
     const saved = snapshot(loaded);
-    expect(saved.version).toBe(31);
+    expect(saved.version).toBe(32);
     expect(saved.talents.find(({ id }) => id === 'magicArmor')?.rank).toBe(5);
     expect(snapshot(restore(parseSave(saved)!, () => 0.999999))).toEqual(saved);
   });
@@ -99,7 +99,7 @@ describe('saves and migration', () => {
         },
       });
       expect(parsed).not.toBeNull();
-      expect(parsed!.version).toBe(31);
+      expect(parsed!.version).toBe(32);
       const loaded = restore(parsed!, () => 0.999999);
       expect(loaded.state).toMatchObject({
         hunterRewardTimer: 0,
@@ -189,7 +189,7 @@ describe('saves and migration', () => {
       };
       const parsed = parseSave(previous)!;
       expect(parsed).not.toBeNull();
-      expect(parsed.version).toBe(31);
+      expect(parsed.version).toBe(32);
       const loaded = restore(parsed, () => 0.999999);
       expect(loaded.talents.getRank('criticalShot')).toBe(5);
       expect(loaded.talents.getRank('killingStreak')).toBe(Math.min(rank, 5));
@@ -275,9 +275,9 @@ describe('saves and migration', () => {
       ],
     };
     const loaded = restore(parseSave(previous)!);
-    expect(loaded.talents.getRank('shieldBlock')).toBe(7);
-    expect(loaded.state.stats).toMatchObject({ blockChance: 0.42, blockPower: 54 });
-    expect(loaded.state.pendingTalentPoints).toBe(session.state.pendingTalentPoints + 5);
+    expect(loaded.talents.getRank('shieldBlock')).toBe(6);
+    expect(loaded.state.stats).toMatchObject({ blockChance: 0.42, blockPower: 47 });
+    expect(loaded.state.pendingTalentPoints).toBe(session.state.pendingTalentPoints + 6);
     expect(loaded.state.isAbilityUnlocked('lastHope')).toBe(true);
     expect(loaded.talents.getRank('hunterReward')).toBe(2);
     expect(loaded.talents.getRank('greed')).toBe(0);
@@ -302,7 +302,7 @@ describe('saves and migration', () => {
         inventory: ['c015', 'c015', 'missing', 'c009', 'c015', 'c009'],
         abilities: data.abilities.slice(0, version < 5 ? 8 : 9),
       })!;
-      expect(parsed.version).toBe(31);
+      expect(parsed.version).toBe(32);
       const loaded = restore(parsed);
       expect(loaded.items.inventory).toEqual(['c015', 'c009']);
       expect(loaded.state.coins).toBe(
@@ -354,7 +354,7 @@ describe('saves and migration', () => {
       },
     };
     const parsed = parseSave(previous)!;
-    expect(parsed.version).toBe(31);
+    expect(parsed.version).toBe(32);
     const loaded = restore(parsed);
     expect(loaded.state.stats).toMatchObject({
       endurance: 79,

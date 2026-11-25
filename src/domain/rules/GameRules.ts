@@ -91,7 +91,6 @@ export class GameRules {
         intellect: this.value('intellect'),
       },
       criticalShotLearned,
-      shieldBlockLearned,
       agilityDodgeModifiers,
     );
     for (const modifier of Object.values(this.attributeEffects).flat())

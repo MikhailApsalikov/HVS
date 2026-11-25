@@ -137,7 +137,7 @@ describe('actual combat resource gain events through session commands', () => {
     expect(session.shootLane(0)).toBe('shot');
     session.tick(0.01);
     expect(killed.dying).toBe(true);
-    addSpider(session, 'normal', 1, 1, session.state.maxHp);
+    addSpider(session, 'normal', 1, 1, session.state.maxHp * 2);
     session.tick(0.3);
     expect(session.state.hp).toBe(0);
     expect(session.state.phase).toBe('gameOver');

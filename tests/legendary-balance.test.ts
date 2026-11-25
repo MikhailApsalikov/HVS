@@ -34,7 +34,7 @@ describe('will to win in shooting', () => {
       { id: 'improvedEndurance', rank: 5 },
       { id: 'warriorArmor', rank: 5 },
       { id: 'spiderArmor', rank: 10 },
-      { id: 'shieldBlock', rank: 7 },
+      { id: 'shieldBlock', rank: 6 },
     ]);
     expect(session.upgradeTalent('willToWin')).toBe(false);
     session.talents.loadFromSave([
@@ -101,7 +101,7 @@ describe('updated legendary equipment through session purchases', () => {
       expect(after.intellect).toBe(before.intellect + intellect);
       expect(after.endurance).toBe(before.endurance + endurance);
       expect(after.agility).toBe(before.agility + agility);
-      expect(after.maxEnergy).toBe(before.maxEnergy + intellect + energy);
+      expect(after.maxEnergy).toBe(before.maxEnergy + (after.intellect - 200) * 2 + energy);
       expect(after.energyRegen).toBeCloseTo(before.energyRegen + intellect * 0.01 + regen);
       expect(after.hpRegen).toBeCloseTo(before.hpRegen + endurance * 0.04);
       expect(after.armor).toBe(before.armor + 2 * endurance);
@@ -135,7 +135,7 @@ describe('updated legendary equipment through session purchases', () => {
     ]);
     expect(session.buyItem('l009')).toBe(true);
     const agilityReduction = Math.min(70, (1 - 2 ** (-session.state.stats.agility / 1200)) * 100);
-    const cooldown = Math.round(36 * (1 - agilityReduction / 100) * 0.8 * 0.8 * 0.8 * 100) / 100;
+    const cooldown = Math.round(36 * (1 - agilityReduction / 100) * 0.8 * 0.8 * 0.85 * 100) / 100;
     play(session);
     expect(session.activateAbility('volley')).toBe('activated');
     expect(session.state.getAbility('volley').remainingCooldown).toBe(cooldown);
@@ -170,7 +170,7 @@ describe('six new legendary items', () => {
     expect(session.state.lastHopeTimer).toBe(0);
   });
 
-  it('uses both Adrenaline items together, with 35 free arrows and a 75-second cooldown', () => {
+  it('uses both Adrenaline items together, with 45 free arrows and a 75-second cooldown', () => {
     const session = shop();
     session.talents.loadFromSave([{ id: 'adrenaline', rank: 1 }]);
     expect(session.buyItem('l022')).toBe(true);
@@ -179,9 +179,9 @@ describe('six new legendary items', () => {
     session.state.energy = 0;
     expect(session.activateAbility('adrenaline')).toBe('activated');
     expect(session.state.getAbility('adrenaline').remainingCooldown).toBe(75);
-    expect(session.state.adrenalineShots).toBe(35);
+    expect(session.state.adrenalineShots).toBe(45);
     const loaded = restore(parseSave(snapshot(session))!);
-    for (let i = 0; i < 35; i++) expect(loaded.shootLane(i % 9)).toBe('shot');
+    for (let i = 0; i < 45; i++) expect(loaded.shootLane(i % 9)).toBe('shot');
     expect(loaded.state.energy).toBe(0);
     expect(loaded.state.adrenalineActive).toBe(false);
     expect(loaded.shootLane(0)).toBe('not_enough_energy');

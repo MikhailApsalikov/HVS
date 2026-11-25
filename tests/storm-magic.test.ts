@@ -347,7 +347,7 @@ describe('Lightning Shield through session commands', () => {
     session.state.character.setModifiers('test:protection', [
       { stat: 'incomingDamage', kind: 'percent', value: -50 },
       { stat: 'blockChance', kind: 'flat', value: 1 },
-      { stat: 'blockPower', kind: 'flat', value: 40 },
+      { stat: 'blockPower', kind: 'flat', value: 40 - session.state.stats.blockPower },
     ]);
     session.refreshStats();
     session.activateAbility('lightningShield');
@@ -613,7 +613,7 @@ describe('new legendary magic equipment', () => {
     expect(session.state.stats['lightningArrows.jumps']).toBe(11);
     expect(session.state.stats['lightningShield.procCooldown']).toBe(1.5);
     session.activateAbility('lightningShield');
-    expect(session.state.getAbility('lightningShield').remainingCooldown).toBe(210);
+    expect(session.state.getAbility('lightningShield').remainingCooldown).toBe(225);
     const target = addSpider(session, 'megaFat', 5, 0.1);
     target.hits = 100;
     breach(session);
@@ -664,7 +664,7 @@ describe('storm save compatibility', () => {
       },
     };
     const parsed = parseSave(previous);
-    expect(parsed?.version).toBe(31);
+    expect(parsed?.version).toBe(32);
     const loaded = restore(parsed!, () => 0.999999);
     expect(loaded.talents.getRank('killingStreak')).toBe(5);
     expect(loaded.state.pendingTalentPoints).toBe(saved.state.pendingTalentPoints + 3);

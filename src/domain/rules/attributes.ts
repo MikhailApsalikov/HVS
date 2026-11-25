@@ -11,7 +11,6 @@ import { calculate, type Modifier } from './numbers.js';
 export function attributeModifiers(
   values: Readonly<Record<PrimaryStatId, number>>,
   criticalShotLearned = false,
-  shieldBlockLearned = false,
   agilityDodgeModifiers: readonly Modifier[] = [],
 ): Readonly<Record<PrimaryStatId, readonly StatModifier[]>> {
   const { endurance: e, agility: a, intellect: i } = values;
@@ -33,10 +32,7 @@ export function attributeModifiers(
       effect('endurance', 'coinsPerKill', Math.floor(e / er.killCoinsStep)),
       effect('endurance', 'coinsPerSec', Math.floor(e / er.incomeStep) * er.incomePerStep),
       effect('endurance', 'armor', e * er.armorPerPoint),
-      effect('endurance', 'lastHope.blockPower', e * er.lastHopeBlockPerPoint),
-      ...(shieldBlockLearned
-        ? [effect('endurance', 'blockPower', e * er.shieldBlockPerPoint)]
-        : []),
+      effect('endurance', 'blockPower', Math.floor(e / er.blockStep)),
     ],
     agility: [
       effect(
