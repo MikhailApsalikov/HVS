@@ -40,6 +40,7 @@ export function nextBuffBoundary(state: GameState): number {
       state.masochismTimer,
       state.lightningShieldTimer,
       state.lightningShieldProcCooldown,
+      state.stunResistanceTimer,
     ].filter((timer) => timer > 0),
   );
 }
@@ -52,12 +53,14 @@ export function tickBuffs(state: GameState, dt: number): boolean {
     'masochismTimer',
     'lightningShieldTimer',
     'lightningShieldProcCooldown',
+    'stunResistanceTimer',
   ] as const) {
     if (state[field] === 0) continue;
     state[field] = state[field] - dt > 1e-9 ? state[field] - dt : 0;
     if (state[field] === 0) changed = true;
   }
   if (state.lightningShieldTimer === 0) state.lightningShieldAbsorption = 0;
+  if (state.stunResistanceTimer === 0) state.stunResistanceStacks = 0;
   return changed;
 }
 

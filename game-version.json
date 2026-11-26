@@ -32,6 +32,14 @@
     {
       "id": "defense-and-attribute-rebalance",
       "type": "balance"
+    },
+    {
+      "id": "stun-resistance-20261126",
+      "type": "balance"
+    },
+    {
+      "id": "stun-feedback-defense-growth-adrenaline-20261126",
+      "type": "balance"
     }
   ]
 }

@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { GameSession } from '../src/domain/GameSession.js';
 import { parseSave, restore, snapshot } from '../src/domain/save.js';
+import { PRIMARY_GROWTH } from '../src/domain/rules/stats.js';
 import { activeDebuffs, playerEffectDescription } from '../src/ui/presenters.js';
 import { addSpider } from './helpers.js';
 
 function arena(level = 55) {
   const session = new GameSession('normal', () => 0.999999);
   session.state.level = level; // Also exercise legacy formulas above the victory level.
-  session.state.character.setBase('agility', 200 - (level - 1));
+  session.state.character.setBase('agility', 200);
   session.state.character.setModifiers('test:arena', [
+    { stat: 'agility', kind: 'flat', value: -Math.round((level - 1) * PRIMARY_GROWTH.agility) },
     { stat: 'spawnProbability', kind: 'percent', value: -100 },
     { stat: 'maxHp', kind: 'flat', value: 100000 },
     { stat: 'hpRegen', kind: 'percent', value: -100 },
@@ -203,7 +205,7 @@ describe('disorientation save compatibility', () => {
     const previous = { ...current, abilities: current.abilities.slice(0, 12), version: 22, state };
     const parsed = parseSave(previous)!;
     expect(parsed).not.toBeNull();
-    expect(parsed.version).toBe(32);
+    expect(parsed.version).toBe(33);
     expect(parsed.state.disorientationTimer).toBe(0);
     expect(snapshot(restore(parsed))).toEqual({
       ...current,

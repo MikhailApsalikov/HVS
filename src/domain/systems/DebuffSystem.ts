@@ -1,4 +1,4 @@
-import { DEBUFFS } from '../../content/debuffs.js';
+import { DEBUFFS, STUN_RESISTANCE } from '../../content/debuffs.js';
 import type { GameState } from '../model/GameState.js';
 import { clearPlayerEffects } from '../model/PlayerEffect.js';
 import type { Spider } from '../model/Spider.js';
@@ -137,10 +137,18 @@ export function clearResistedSpiderDebuffs(state: GameState): void {
 }
 
 export function applyPiercingStun(state: GameState): void {
-  state.stunTimer = Math.max(
-    state.stunTimer,
-    state.rules.value('spiderDebuffDuration', stunDuration(state.level)),
-  );
+  if (state.stunResistanceStacks >= STUN_RESISTANCE.maxStacks) return;
+  const duration = state.rules.value('spiderDebuffDuration', stunDuration(state.level), [
+    {
+      source: 'effect:stunResistance',
+      kind: 'percent',
+      value: -state.stunDurationReductionPercent,
+    },
+  ]);
+  if (duration <= state.stunTimer + 1e-9) return;
+  state.stunTimer = duration;
+  state.stunResistanceStacks += 1;
+  state.stunResistanceTimer = STUN_RESISTANCE.duration;
 }
 
 export function clearDebuffs(state: GameState): void {

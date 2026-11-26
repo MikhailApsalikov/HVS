@@ -75,7 +75,7 @@ describe('agility dodge and breach effects', () => {
       { stat: 'agility', kind: 'flat', value: 6 },
     ]);
     session.refreshStats();
-    expect(session.state.stats).toMatchObject({ agility: 130, dodgeChance: 0.0045 });
+    expect(session.state.stats).toMatchObject({ agility: 133, dodgeChance: 0.00495 });
   });
   it('avoids energy burns but grants breach energy and gold, and fires an unlearned counter volley on dodge', () => {
     const session = arena(
@@ -533,7 +533,7 @@ describe('shooting rebalance, tooltips and save compatibility', () => {
         },
       };
       const parsed = parseSave(previous)!;
-      expect(parsed.version).toBe(32);
+      expect(parsed.version).toBe(33);
       const session = restore(parsed, () => 0.999999);
       expect(session.state.killingStreakStacks).toBe(2);
       expect(session.state.killingStreakProgress).toBe((35 - 5 * Math.min(rank, 5)) / 2);

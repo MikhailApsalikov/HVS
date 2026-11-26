@@ -31,7 +31,7 @@ import {
 } from './rules/stats.js';
 import { TALENTS } from '../content/talents.js';
 import { SPIDERS } from '../content/spiders.js';
-import { DEBUFFS } from '../content/debuffs.js';
+import { DEBUFFS, STUN_RESISTANCE } from '../content/debuffs.js';
 import { DIFFICULTIES } from '../content/difficulties.js';
 import { PIERCING_STRIKE, WORLD } from './rules/world.js';
 import type { RandomSource } from './rules/random.js';
@@ -65,6 +65,8 @@ const STATE_FIELDS = [
   'healingReductionTimer',
   'disorientationTimer',
   'stunTimer',
+  'stunResistanceTimer',
+  'stunResistanceStacks',
   'diseaseTimer',
   'curseTimer',
   'poisonTimer',
@@ -133,7 +135,7 @@ interface SavedCooldown {
   readonly remainingCooldown: number;
 }
 export interface SaveData {
-  readonly version: 32;
+  readonly version: 33;
   readonly difficulty: Difficulty;
   readonly state: SavedState;
   readonly talents: readonly { id: TalentId; rank: number }[];
@@ -151,7 +153,7 @@ export function snapshot(session: GameSession): SaveData {
   const fields = Object.fromEntries(STATE_FIELDS.map((key) => [key, state[key]])) as SavedState;
   fields.lightningCharges = [...state.lightningCharges];
   return {
-    version: 32,
+    version: 33,
     difficulty: state.difficulty,
     state: fields,
     talents: session.talents.toSaveData(),
@@ -211,6 +213,7 @@ export function restore(data: SaveData, random?: RandomSource): GameSession {
         key,
         (key === 'rechargeUses' && data.version < 29) ||
         (key === 'stunTimer' && data.version < 25) ||
+        (data.version < 33 && (key === 'stunResistanceTimer' || key === 'stunResistanceStacks')) ||
         (data.version < 30 && (key === 'diseaseTimer' || key === 'curseTimer')) ||
         (data.version < 28 &&
           [
@@ -399,12 +402,23 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
   if (
     ![
       3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
-      28, 29, 30, 31, 32,
+      28, 29, 30, 31, 32, 33,
     ].includes(value.version as number) ||
     !object(value.state)
   )
     return null;
   const state = value.state;
+  if (
+    (value.version as number) >= 33 &&
+    (!number(state.stunResistanceTimer) ||
+      state.stunResistanceTimer > STUN_RESISTANCE.duration ||
+      !integer(state.stunResistanceStacks) ||
+      state.stunResistanceStacks > STUN_RESISTANCE.maxStacks ||
+      state.stunResistanceTimer > 0 !== state.stunResistanceStacks > 0 ||
+      (state.stunResistanceStacks > 0 &&
+        (!number(state.level) || state.level < PIERCING_STRIKE.unlockLevel)))
+  )
+    return null;
   if ((value.version as number) >= 31 && typeof state.criticalHealthReached !== 'boolean')
     return null;
   if (
@@ -855,7 +869,7 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
   if (value.version === 27) return snapshot(restore(value as unknown as SaveData));
   if (value.version === 28) return snapshot(restore(value as unknown as SaveData));
   if (value.version === 29) return snapshot(restore(value as unknown as SaveData));
-  if (value.version === 30 || value.version === 31)
+  if (value.version === 30 || value.version === 31 || value.version === 32)
     return snapshot(restore(value as unknown as SaveData));
   return value as unknown as SaveData;
 }

@@ -46,10 +46,10 @@ describe('defense talent abilities through session commands', () => {
         { id: 'lastHope', rank: 1 },
         { id: 'improvedLastHope', rank },
       ]);
-      session.state.character.setBase('endurance', 283);
+      session.state.character.setBase('endurance', 310);
       session.refreshStats();
       expect(session.state.stats.endurance).toBe(400);
-      expect(session.state.stats.blockPower).toBe(60);
+      expect(session.state.stats.blockPower).toBe(70);
       expect(session.state.stats['lastHope.blockPowerPercent']).toBe(50 + rank * 10);
       expect(abilityDescription(session.state, 'lastHope')).toContain(
         `силу блока на ${50 + rank * 10}%`,
@@ -63,16 +63,16 @@ describe('defense talent abilities through session commands', () => {
       session.state.initialTalentPick = false;
       session.state.pendingTalentPoints = 0;
       expect(session.activateAbility('lastHope')).toBe('activated');
-      expect(session.state.stats.blockPower).toBe(90 + rank * 6);
+      expect(session.state.stats.blockPower).toBe(105 + rank * 7);
       expect(snapshot(restore(parseSave(snapshot(session))!))).toEqual(snapshot(session));
       session.tick(6);
-      expect(session.state.stats.blockPower).toBe(60);
+      expect(session.state.stats.blockPower).toBe(70);
     },
   );
 
   it('starts with block power but no chance and never grants talent abilities from level alone', () => {
     const session = new GameSession('normal');
-    expect(session.state.stats).toMatchObject({ blockChance: 0, blockPower: 41 });
+    expect(session.state.stats).toMatchObject({ blockChance: 0, blockPower: 51 });
     session.state.level = 100;
     session.state.phase = 'playing';
     session.refreshStats();
@@ -95,7 +95,7 @@ describe('defense talent abilities through session commands', () => {
     for (let rank = 1; rank <= 6; rank++) {
       buy(session, 'shieldBlock');
       expect(session.state.stats.blockChance).toBeCloseTo(rank * 0.07);
-      expect(session.state.stats.blockPower).toBe(42);
+      expect(session.state.stats.blockPower).toBe(52);
     }
     expect(session.upgradeTalent('shieldBlock')).toBe(false);
     expect(session.state.rules.explain('blockPower').modifiers).toEqual([
@@ -188,25 +188,25 @@ describe('defense talent abilities through session commands', () => {
       { stat: 'endurance', kind: 'flat', value: 10 },
     ]);
     session.refreshStats();
-    expect(session.state.stats.endurance).toBe(453); // (40 + 39 × (3 + 5) + 10) × 1.25
+    expect(session.state.stats.endurance).toBe(321); // (40 + 39 × (2.3 + 3) + 10) × 1.25
     session.state.phase = 'playing';
     expect(session.activateAbility('lastHope')).toBe('activated');
     expect(session.state.energy).toBe(55);
     expect(session.state.getAbility('lastHope').remainingCooldown).toBe(40);
-    expect(session.state.stats).toMatchObject({ blockChance: 0.82, blockPower: 93 });
+    expect(session.state.stats).toMatchObject({ blockChance: 0.82, blockPower: 99 });
     session.refreshStats();
-    expect(session.state.stats.blockPower).toBe(93);
+    expect(session.state.stats.blockPower).toBe(99);
     session.state.character.setModifiers('test:tuning', [
       { stat: 'blockPower', kind: 'flat', value: 10 },
     ]);
     session.refreshStats();
     session.tick(5.999);
-    expect(session.state.stats.blockPower).toBe(108);
+    expect(session.state.stats.blockPower).toBe(114);
     session.tick(0.0011);
     expect(session.state.lastHopeTimer).toBe(0);
     expect(session.state.stats).toMatchObject({
       blockChance: 0.42,
-      blockPower: 72,
+      blockPower: 76,
     });
   });
 
@@ -271,14 +271,14 @@ describe('damage blocking and counter volleys', () => {
     const before = session.state.hp;
     const spider = addSpider(session, 'normal', 0, 1, 201);
     session.tick(0.001);
-    const damage = blocked ? 38 : 99; // Block absorbs 61 after the damage reductions.
+    const damage = blocked ? 35 : 99; // Block absorbs 64 after the damage reductions.
     expect(session.state.hp).toBe(before - damage);
     expect(session.drainEvents()).toContainEqual({
       type: 'damage',
       spiderId: spider.id,
       hp: damage,
       energy: 0,
-      ...(blocked ? { blockedDamage: 61 } : {}),
+      ...(blocked ? { blockedDamage: 64 } : {}),
     });
   });
 
@@ -438,7 +438,7 @@ describe('defense save compatibility', () => {
       ),
     };
     const parsed = parseSave(previous)!;
-    expect(parsed.version).toBe(32);
+    expect(parsed.version).toBe(33);
     const loaded = restore(parsed);
     expect(loaded.state.getAbility('stand').remainingCooldown).toBe(41);
     expect(loaded.state.getAbility('recharge').remainingCooldown).toBe(123);
@@ -469,7 +469,7 @@ describe('defense save compatibility', () => {
     expect(loaded.state.lastHopeTimer).toBe(0);
     expect(loaded.state.stats).toMatchObject({
       blockChance: 0.42,
-      blockPower: 40 + Math.floor(session.state.stats.endurance / 20),
+      blockPower: 50 + Math.floor(session.state.stats.endurance / 20),
     });
     expect(
       parseSave({ ...snapshot(session), state: { ...snapshot(session).state, lastHopeTimer: -1 } }),

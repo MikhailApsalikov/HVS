@@ -7,6 +7,7 @@ const decimal = { digits: 2, min: 0 } as const;
 const duration = { digits: 2, min: 0 } as const;
 const speed = { digits: 6, min: 0 } as const;
 const probability = { digits: 6, min: 0, max: 1 } as const;
+const ADRENALINE_DURATION = 100;
 export const BEST_DEFENSE_COOLDOWN = 4;
 export const LEARNING_FROM_MISTAKES = {
   shieldDurationPerRank: 0.4,
@@ -123,7 +124,7 @@ export const STATS = {
     max: KILLING_STREAK.maxStacks,
   }),
   'killingStreak.killAdvance': stat('Ускорение за убийство: Череда убийств, с', 0, decimal),
-  blockPower: stat('Сила блока', 40, integer),
+  blockPower: stat('Сила блока', 50, integer),
   blockVolleyChance: stat('Шанс бесплатного «Залпа» при прорыве паука', 0, probability),
   armorReduction: stat('Снижение урона бронёй', 0, { ...probability, max: ARMOR_RULES.cap }),
   maxHp: stat('Максимальное HP', 100, integer),
@@ -249,7 +250,10 @@ export const STATS = {
   'eagleEye.duration': stat('Длительность: Зоркость, с', 20, { ...duration, max: 20 }),
   'eagleEye.shots': stat('Критические выстрелы: Зоркость', 5, { ...integer, max: 20 }),
   'adrenaline.cooldown': stat('Перезарядка: Адреналин, с', 120, duration),
-  'adrenaline.duration': stat('Длительность: Адреналин, с', 20, { ...duration, max: 20 }),
+  'adrenaline.duration': stat('Длительность: Адреналин, с', ADRENALINE_DURATION, {
+    ...duration,
+    max: ADRENALINE_DURATION,
+  }),
   'adrenaline.shots': stat('Бесплатные выстрелы: Адреналин', 30, { ...integer, max: 45 }),
   'adrenaline.shootCooldownReduction': stat('Сокращение перезарядки выстрела: Адреналин, %', 100, {
     ...integer,
@@ -261,9 +265,9 @@ export type StatId = keyof typeof STATS;
 export type PrimaryStatId = 'endurance' | 'agility' | 'intellect';
 export const PRIMARY_STATS: readonly PrimaryStatId[] = ['endurance', 'agility', 'intellect'];
 export const PRIMARY_GROWTH: Readonly<Record<PrimaryStatId, number>> = {
-  endurance: 3,
-  agility: 1,
-  intellect: 2,
+  endurance: 2.3,
+  agility: 1.7,
+  intellect: 1.9,
 };
 export const ATTRIBUTE_RULES = {
   endurance: {

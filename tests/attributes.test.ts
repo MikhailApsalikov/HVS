@@ -22,7 +22,7 @@ describe('primary attributes through the session API', () => {
     const loaded = restore(parseSave(snapshot(session))!);
     for (const state of [session.state, loaded.state]) {
       expect(state.stats).toMatchObject({ endurance: 1, agility: 1, intellect: 1 });
-      expect(state.stats).toMatchObject({ blockPower: 40, maxEnergy: 100, 'heal.amount': 152 });
+      expect(state.stats).toMatchObject({ blockPower: 50, maxEnergy: 100, 'heal.amount': 152 });
     }
   });
   it('ignores every arrow-speed modifier while retaining cooldown bonuses on all arrow sources', () => {
@@ -31,7 +31,7 @@ describe('primary attributes through the session API', () => {
       { id: 'rapidFire', rank: 7 },
       { id: 'aimedFire', rank: 1 },
     ]);
-    session.state.character.setBase('agility', 1541);
+    session.state.character.setBase('agility', 1500);
     session.state.character.setModifiers('item:speed', [
       { stat: 'arrowSpeed', kind: 'percent', value: 10000 },
       { stat: 'arrowSpeed', kind: 'flat', value: 100 },
@@ -69,19 +69,25 @@ describe('primary attributes through the session API', () => {
     });
     session.upgradeTalent('hunterMastery');
     session.confirmLevelUp();
-    for (let level = 2; level <= 6; level++) {
+    for (const [level, endurance, agility, intellect] of [
+      [2, 29, 25, 18],
+      [3, 32, 26, 20],
+      [4, 34, 28, 22],
+      [5, 36, 30, 24],
+      [6, 39, 32, 26],
+      [7, 41, 33, 27],
+    ]) {
       session.tick(session.state.levelTimerMax);
       expect(session.state.phase).toBe('levelUp');
       expect(session.upgradeTalent(level < 6 ? 'hunterMastery' : 'agility')).toBe(true);
       expect(session.confirmLevelUp()).toBe(true);
-      expect(session.state.stats.endurance).toBe(27 + (level - 1) * 3);
-      expect(session.state.stats.agility).toBe(23 + level - 1);
-      expect(session.state.stats.intellect).toBe(16 + (level - 1) * 2);
+      expect(session.state.stats).toMatchObject({ endurance, agility, intellect });
+      expect(session.state.stats.armor).toBe(2 * endurance);
     }
-    expect(session.state.maxHp).toBe(120);
-    expect(session.state.hp).toBe(120);
+    expect(session.state.maxHp).toBe(110);
+    expect(session.state.hp).toBe(110);
     session.refreshStats();
-    expect(session.state.stats.endurance).toBe(42);
+    expect(session.state.stats.endurance).toBe(41);
   });
 
   it.each([
@@ -115,10 +121,10 @@ describe('primary attributes through the session API', () => {
     [1, 'hpRegen', 5.84],
     [55, 'hpRegen', 8],
     [55, 'armor', 110],
-    [19, 'blockPower', 40],
-    [20, 'blockPower', 41],
-    [39, 'blockPower', 41],
-    [40, 'blockPower', 42],
+    [19, 'blockPower', 50],
+    [20, 'blockPower', 51],
+    [39, 'blockPower', 51],
+    [40, 'blockPower', 52],
   ] as const)('endurance %s resolves %s to %s at its threshold', (value, stat, expected) => {
     const session = new GameSession('normal');
     session.state.character.setBase('endurance', value);
@@ -167,7 +173,7 @@ describe('primary attributes through the session API', () => {
 
   it('keeps shots uncapped and caps ability reductions, applying rapid fire independently', () => {
     const session = game(20);
-    session.state.character.setBase('agility', 3200 - 19);
+    session.state.character.setBase('agility', 3200 - 32);
     session.talents.loadFromSave([
       { id: 'rapidFire', rank: 7 },
 
@@ -214,14 +220,14 @@ describe('primary attributes through the session API', () => {
       { stat: 'maxEnergy', kind: 'flat', value: 1000 },
       { stat: 'maxHp', kind: 'flat', value: 1000 },
     ]);
-    session.refreshStats(); // Intellect 54: +108 healing and +18 preparation.
+    session.refreshStats(); // Intellect 52: +104 healing and +17 preparation.
     session.state.hp = 10;
     session.state.energy = 100;
     expect(session.activateAbility('heal')).toBe('activated');
-    expect(session.state.hp).toBe(268);
+    expect(session.state.hp).toBe(264);
     expect(session.state.energy).toBe(0);
     expect(session.activateAbility('prep')).toBe('activated');
-    expect(session.state.energy).toBe(118);
+    expect(session.state.energy).toBe(117);
   });
 
   it('grants discrete income, breach energy and kill rewards in the simulation', () => {
@@ -250,7 +256,7 @@ describe('primary attributes through the session API', () => {
     session.tick(0.01);
     session.upgradeTalent('hunterMastery');
     session.confirmLevelUp();
-    expect(session.state.levelTimerMax).toBe(10); // Level 2: 19 − floor(243 / 25).
+    expect(session.state.levelTimerMax).toBe(10); // Level 2: 19 − floor(242 / 25).
   });
 
   it('converts all HP items to endurance, retains prices, and removes all derived effects on sale', () => {
@@ -404,12 +410,12 @@ describe('armor and talent branches', () => {
 
   it.each([
     [1, 54, 0.333333, 0.272727, 0.2],
-    [5, 78, 0.333247, 0.27265, 0.199938],
-    [10, 108, 0.331135, 0.270766, 0.198419],
-    [20, 168, 0.294498, 0.238427, 0.172675],
-    [30, 228, 0.194285, 0.153153, 0.107595],
-    [40, 288, 0.099772, 0.076743, 0.052505],
-    [50, 348, 0.04878, 0.037037, 0.025],
+    [5, 72, 0.315706, 0.257069, 0.187441],
+    [10, 96, 0.305585, 0.248147, 0.180349],
+    [20, 142, 0.260808, 0.209249, 0.149959],
+    [30, 188, 0.165853, 0.129771, 0.090425],
+    [40, 234, 0.08261, 0.063264, 0.043085],
+    [50, 280, 0.039626, 0.030017, 0.020214],
   ])(
     'level %s scales native armor %s inside the formula for each difficulty',
     (level, armor, easy, normal, hard) => {
@@ -592,23 +598,23 @@ describe('armor and talent branches', () => {
       { id: 'endurance', rank: 7 },
       { id: 'greed', rank: 5 },
     ]);
-    session.refreshStats(); // 94 intellect, 288 armor from endurance.
+    session.refreshStats(); // 90 intellect, 234 armor from endurance.
     for (let rank = 1; rank <= 5; rank++) {
       expect(session.upgradeTalent('magicArmor')).toBe(true);
-      expect(session.state.stats.armor).toBe(288 + 1410 * rank);
+      expect(session.state.stats.armor).toBe(234 + 1350 * rank);
     }
     expect(session.upgradeTalent('magicArmor')).toBe(false);
     session.state.character.setModifiers('intellect-item', [
       { stat: 'intellect', kind: 'flat', value: 1 },
     ]);
     session.refreshStats();
-    expect(session.state.stats.armor).toBe(7413); // 95 × 15 × 5 + 288.
+    expect(session.state.stats.armor).toBe(7059); // 91 × 15 × 5 + 234.
     session.state.pendingTalentPoints = 1;
     session.upgradeTalent('improvedIntellect');
-    expect(session.state.stats.intellect).toBe(141);
-    expect(session.state.stats.armor).toBe(10863); // 141 × 15 × 5 + 288.
+    expect(session.state.stats.intellect).toBe(120);
+    expect(session.state.stats.armor).toBe(9234); // 120 × 15 × 5 + 234.
     session.state.character.removeModifiers('intellect-item');
     session.refreshStats();
-    expect(session.state.stats.armor).toBe(10788); // 140 × 15 × 5 + 288.
+    expect(session.state.stats.armor).toBe(9159); // 119 × 15 × 5 + 234.
   });
 });

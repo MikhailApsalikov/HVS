@@ -164,7 +164,7 @@ describe('application orchestration', () => {
       level: 50,
       pendingTalentPoints: 50,
       coins: 1000,
-      levelTimerMax: 109,
+      levelTimerMax: 110,
       initialTalentPick: true,
       record: 50,
     });

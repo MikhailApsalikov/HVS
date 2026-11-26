@@ -18,6 +18,7 @@ export type PlayerEffectId =
   | 'eagleEye'
   | 'hunterReward'
   | 'poisonResistance'
+  | 'stunResistance'
   | 'goldLock'
   | 'healingReduction'
   | 'poison'
@@ -57,6 +58,7 @@ export interface PlayerEffectDetails {
   readonly nextTick: number;
   readonly damagePercent: number;
   readonly damageReductionPercent: number;
+  readonly stunDurationReductionPercent: number;
   readonly blockReductionPercent: number;
   readonly agilityDodgeReductionPercent: number;
 }
@@ -193,6 +195,14 @@ const LIFECYCLES: Readonly<Record<PlayerEffectId, EffectLifecycle>> = {
         details: { damageReductionPercent },
       };
     },
+    clear: () => {},
+  },
+  stunResistance: {
+    read: (state) => ({
+      remaining: state.stunResistanceTimer,
+      stacks: state.stunResistanceStacks,
+      details: { stunDurationReductionPercent: state.stunDurationReductionPercent },
+    }),
     clear: () => {},
   },
   goldLock: {

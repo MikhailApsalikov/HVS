@@ -41,6 +41,7 @@ export const TALENT_BRANCHES: Readonly<Record<TalentBranch, string>> = {
   magic: 'Магия',
 };
 export const TALENT_TIER_RULES = { totalPointsPerTier: 10, pointsPerTier: 7 } as const;
+const IMPROVED_ATTRIBUTE_GROWTH = 0.6;
 const flat = (stat: Effect['stat'], value: number): Effect => ({ stat, kind: 'flat', value });
 const percent = (stat: Effect['stat'], value: number): Effect => ({ stat, kind: 'percent', value });
 
@@ -403,9 +404,8 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     column: 2,
     sprite: 'TalentImprovedEndurance',
     effects: [percent('endurance', 5)],
-    growth: { stat: 'endurance', value: 1 },
-    description:
-      'Увеличивает выносливость на {endurance}.\nУвеличивает её прирост за уровень на 1 за ранг, включая уже полученные уровни.',
+    growth: { stat: 'endurance', value: IMPROVED_ATTRIBUTE_GROWTH },
+    description: `Увеличивает выносливость на {endurance}.\nУвеличивает её прирост за уровень на ${IMPROVED_ATTRIBUTE_GROWTH} за ранг, включая уже полученные уровни.`,
   },
   improvedAgility: {
     name: 'Улучшенная ловкость',
@@ -413,18 +413,16 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     column: 2,
     sprite: 'TalentImprovedAgility',
     effects: [percent('agility', 5)],
-    growth: { stat: 'agility', value: 1 },
-    description:
-      'Увеличивает ловкость на {agility}.\nУвеличивает её прирост за уровень на 1 за ранг, включая уже полученные уровни.',
+    growth: { stat: 'agility', value: IMPROVED_ATTRIBUTE_GROWTH },
+    description: `Увеличивает ловкость на {agility}.\nУвеличивает её прирост за уровень на ${IMPROVED_ATTRIBUTE_GROWTH} за ранг, включая уже полученные уровни.`,
   },
   improvedIntellect: {
     name: 'Улучшенный интеллект',
     branch: 'magic',
     sprite: 'TalentImprovedIntellect',
     effects: [percent('intellect', 5)],
-    growth: { stat: 'intellect', value: 1 },
-    description:
-      'Увеличивает интеллект на {intellect}.\nУвеличивает его прирост за уровень на 1 за ранг, включая уже полученные уровни.',
+    growth: { stat: 'intellect', value: IMPROVED_ATTRIBUTE_GROWTH },
+    description: `Увеличивает интеллект на {intellect}.\nУвеличивает его прирост за уровень на ${IMPROVED_ATTRIBUTE_GROWTH} за ранг, включая уже полученные уровни.`,
   },
   magicArmor: {
     name: 'Магическая броня',

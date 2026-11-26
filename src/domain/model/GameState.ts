@@ -10,6 +10,7 @@ import {
   masochismMinHpFraction,
 } from '../rules/stats.js';
 import { ABILITIES, ABILITY_ORDER } from '../../content/abilities.js';
+import { STUN_RESISTANCE } from '../../content/debuffs.js';
 import { WORLD } from '../rules/world.js';
 import { clamp } from '../rules/numbers.js';
 import { Cooldown } from './Cooldown.js';
@@ -64,6 +65,8 @@ export class GameState {
   healingReductionTimer = 0;
   disorientationTimer = 0;
   stunTimer = 0;
+  stunResistanceTimer = 0;
+  stunResistanceStacks = 0;
   diseaseTimer = 0;
   curseTimer = 0;
   poisonTimer = 0;
@@ -136,6 +139,9 @@ export class GameState {
   }
   get isStunned(): boolean {
     return this.stunTimer > 0;
+  }
+  get stunDurationReductionPercent(): number {
+    return this.stunResistanceStacks * STUN_RESISTANCE.durationReductionPerStack;
   }
   get exhaustionAgilityPenalty(): number {
     return this.exhaustionTimer > 0

@@ -120,7 +120,7 @@ describe('shooting and magic talent progression', () => {
     buy(session, 'greed', 3);
     session.state.level = 10;
     buy(session, 'tireless', 5);
-    expect(session.state.stats.energyRegen).toBe(14.34);
+    expect(session.state.stats.energyRegen).toBe(14.33);
     session.state.level = 30;
     buy(session, 'hunterMastery', 5);
     buy(session, 'improvedAgility', 5);
@@ -311,7 +311,7 @@ describe('agility contribution and tooltips', () => {
       { id: 'improvedAgility', rank: 1 },
     ]);
     session.refreshStats();
-    expect(session.state.stats.agility).toBe(130); // (100 + 9 + 9 + 6) × 1.05
+    expect(session.state.stats.agility).toBe(133); // (100 + 9 × (1.7 + 0.6) + 6) × 1.05
     expect(session.state.stats.criticalShotChance).toBe(0.04);
     session.state.character.removeModifiers('test:item');
     session.refreshStats();
@@ -366,7 +366,7 @@ describe('critical shot saves', () => {
       spiders: previousSpiders(saved),
     };
     const parsed = parseSave(previous)!;
-    expect(parsed.version).toBe(32);
+    expect(parsed.version).toBe(33);
     const loaded = restore(parsed);
     expect(loaded.talents.getRank('hunterMastery')).toBe(5);
     expect(loaded.state.stats.shootCost).toBe(25);

@@ -2,6 +2,7 @@ import type { GameState } from '../../domain/model/GameState.js';
 import type { SpriteRegistry } from '../SpriteRegistry.js';
 import type { Spider } from '../../domain/model/Spider.js';
 import type { HUD } from './GameHud.js';
+import { PLAYER_EFFECTS } from '../../content/playerEffects.js';
 import { WORLD } from '../../domain/rules/world.js';
 import { IMPROVED_CRITICAL_SHOT_POWER } from '../../domain/rules/stats.js';
 import { SPIDER_SPRITE_MAP } from '../spiderSprites.js';
@@ -9,11 +10,14 @@ import { TooltipManager } from './TooltipManager.js';
 import type { GameEvent } from '../../domain/events.js';
 import { chainLightningMarkup, electricWrap, fireExplosionMarkup } from '../magicEffects.js';
 
+const stunTimeFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
+
 export class GameField {
   private _container: HTMLElement;
   private _lanesArea: HTMLElement;
   private _archersRow: HTMLElement;
   private readonly _effects = document.createElement('div');
+  private readonly _stunTime = document.createElement('span');
   private _lanes: HTMLElement[] = [];
   private _spiderElements: Map<string, HTMLElement> = new Map();
   private _arrowElements: Map<string, HTMLElement> = new Map();
@@ -60,6 +64,18 @@ export class GameField {
     }
     this._effects.className = 'game-field__effects';
     this._lanesArea.appendChild(this._effects);
+
+    const stunIndicator = document.createElement('div');
+    stunIndicator.className = 'stun-indicator';
+    const stunIcon = document.createElement('span');
+    stunIcon.className = 'stun-indicator__icon';
+    stunIcon.setAttribute('aria-hidden', 'true');
+    stunIcon.innerHTML = this._spriteRegistry.get(PLAYER_EFFECTS.stun.sprite);
+    const stunName = document.createElement('strong');
+    stunName.textContent = PLAYER_EFFECTS.stun.name;
+    this._stunTime.className = 'stun-indicator__time';
+    stunIndicator.append(stunIcon, stunName, this._stunTime);
+    this._lanesArea.appendChild(stunIndicator);
     this._container.appendChild(this._lanesArea);
 
     this._archersRow.className = 'game-field__archers';
@@ -99,6 +115,10 @@ export class GameField {
   public render(state: GameState): void {
     this._container.classList.toggle('game-field--paused', state.phase !== 'playing');
     this._container.classList.toggle('game-field--stunned', state.isStunned);
+    const stunTime = state.isStunned
+      ? `${stunTimeFormat.format(Math.max(1, Math.ceil(state.stunTimer * 10 - 1e-9)) / 10)} с`
+      : '';
+    if (this._stunTime.textContent !== stunTime) this._stunTime.textContent = stunTime;
     this._renderSpiders(state);
     this._renderArrows(state);
     this._renderArchers(state);
@@ -214,6 +234,7 @@ export class GameField {
 
   public reset(): void {
     this._container.classList.remove('game-field--stunned');
+    this._stunTime.textContent = '';
     for (const lane of this._lanes) lane.replaceChildren();
     this._spiderElements.clear();
     this._arrowElements.clear();

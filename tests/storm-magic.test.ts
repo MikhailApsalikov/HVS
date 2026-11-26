@@ -302,7 +302,7 @@ describe('Lightning Shield through session commands', () => {
   });
 
   it('applies piercing stun even when the shield absorbs the entire hit', () => {
-    const session = arena(shield, 0);
+    const session = arena(shield, 0.005);
     session.state.level = 61;
     session.refreshStats();
     expect(session.activateAbility('lightningShield')).toBe('activated');
@@ -343,7 +343,7 @@ describe('Lightning Shield through session commands', () => {
   );
 
   it('uses damage remaining after armor and partial block', () => {
-    const session = arena(shield, 0);
+    const session = arena(shield, 0.5);
     session.state.character.setModifiers('test:protection', [
       { stat: 'incomingDamage', kind: 'percent', value: -50 },
       { stat: 'blockChance', kind: 'flat', value: 1 },
@@ -664,7 +664,7 @@ describe('storm save compatibility', () => {
       },
     };
     const parsed = parseSave(previous);
-    expect(parsed?.version).toBe(32);
+    expect(parsed?.version).toBe(33);
     const loaded = restore(parsed!, () => 0.999999);
     expect(loaded.talents.getRank('killingStreak')).toBe(5);
     expect(loaded.state.pendingTalentPoints).toBe(saved.state.pendingTalentPoints + 3);

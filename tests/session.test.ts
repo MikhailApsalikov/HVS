@@ -23,7 +23,7 @@ describe('progression and player commands', () => {
       expect(state.phase).toBe('levelUp');
       expect(state.initialTalentPick).toBe(true);
       expect(state.coins).toBe(1000);
-      expect(state.stats).toMatchObject({ endurance: 174, agility: 72, intellect: 114 });
+      expect(state.stats).toMatchObject({ endurance: 140, agility: 106, intellect: 109 });
       expect(state.hp).toBe(state.maxHp);
       expect(state.energy).toBe(state.maxEnergy);
       expect(state.levelTimer).toBe(state.rules.levelDuration(50));
@@ -269,12 +269,12 @@ describe('all abilities', () => {
     expect(session.state.energy).toBe(100);
     session.state.hp = 100;
     session.activateAbility('heal');
-    expect(session.state.hp).toBe(358);
+    expect(session.state.hp).toBe(354);
     session.state.getAbility('heal').start(0);
     session.state.energy = 100;
-    session.state.hp = 539;
+    session.state.hp = session.state.maxHp - 1;
     session.activateAbility('heal');
-    expect(session.state.hp).toBe(540);
+    expect(session.state.hp).toBe(410);
   });
   it('fires a volley on four distinct lanes, capped at nine with bonuses', () => {
     const session = game(20);
@@ -290,7 +290,7 @@ describe('all abilities', () => {
     session.activateAbility('stand');
     addSpider(session, 'burner', 0, 1);
     advance(session, 1 / 60);
-    expect(session.state.hp).toBe(840);
+    expect(session.state.hp).toBe(640);
     expect(session.drainEvents()).toContainEqual({ type: 'absorb' });
     advance(session, 7);
     expect(session.state.isInvulnerable).toBe(false);

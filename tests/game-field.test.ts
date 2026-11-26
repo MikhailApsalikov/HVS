@@ -129,6 +129,7 @@ describe('combat feedback without a browser', () => {
     const session = new GameSession('normal', () => 0, { level: 61 });
     session.state.character.setModifiers('test:quiet', [
       { stat: 'spawnProbability', kind: 'percent', value: -100 },
+      { stat: 'dodgeChance', kind: 'percent', value: -100 },
     ]);
     session.refreshStats();
     session.state.phase = 'playing';
@@ -138,16 +139,26 @@ describe('combat feedback without a browser', () => {
     session.tick(0.001);
     field.render(session.state);
     expect(container.classList.contains('game-field--stunned')).toBe(true);
+    const indicator = container.children[0].children.find(
+      (element) => element.className === 'stun-indicator',
+    )!;
+    expect(indicator.children[1].textContent).toBe('Оглушение');
+    expect(indicator.children[2].textContent).toBe('1 с');
+    session.tick(0.6);
+    field.render(session.state);
+    expect(indicator.children[2].textContent).toBe('0,4 с');
     expect(session.activateAbility('freeze')).toBe('activated');
     session.tick(10);
     field.render(session.state);
     expect(container.classList.contains('game-field--stunned')).toBe(true);
     expect(container.classList.contains('game-field--paused')).toBe(true);
+    expect(indicator.children[2].textContent).toBe('0,4 с');
     expect(session.activateAbility('freeze')).toBe('deactivated');
     session.tick(1);
     field.render(session.state);
     expect(container.classList.contains('game-field--stunned')).toBe(false);
     expect(container.classList.contains('game-field--paused')).toBe(false);
+    expect(indicator.children[2].textContent).toBe('');
   });
 
   it.each(['diseased', 'cursing'] as const)(
@@ -404,7 +415,8 @@ describe('combat feedback without a browser', () => {
     const lanesArea = container.children[0];
     const archersRow = field.getArchersRow() as unknown as ElementDouble;
     const fieldChildren = [...container.children];
-    const laneElements = lanesArea.children.filter((element) => element.className === 'lane');
+    const laneChildren = [...lanesArea.children];
+    const laneElements = laneChildren.filter((element) => element.className === 'lane');
     const sprites = { get: () => '<svg></svg>' } as unknown as SpriteRegistry;
     const shield = new StandShieldOverlay(effects as unknown as HTMLElement, sprites);
     const block = new StandShieldOverlay(effects as unknown as HTMLElement, sprites, 'lastHope');
@@ -431,7 +443,7 @@ describe('combat feedback without a browser', () => {
     block.hide();
     shield.hide();
     block.show();
-    expect(lanesArea.children).toEqual([...laneElements, effects]);
+    expect(lanesArea.children).toEqual(laneChildren);
     expect(container.children).toEqual(fieldChildren);
     expect(container.children).toEqual([lanesArea, archersRow]);
     field.reset();

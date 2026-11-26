@@ -107,6 +107,8 @@ describe('player effect entities through session commands', () => {
       expect(effect.remaining).toBe(active[index].remaining! - 1);
     });
     session.tick(19);
+    expect(state.activeEffects).toMatchObject([{ id: 'adrenaline', remaining: 80 }]);
+    session.tick(80);
     expect(state.activeEffects).toEqual([]);
   });
 
@@ -258,7 +260,7 @@ describe('player effect entities through session commands', () => {
       session.tick(0.001);
     }
     const saved = snapshot(session);
-    expect(saved.version).toBe(32);
+    expect(saved.version).toBe(33);
     expect(saved.state).not.toHaveProperty('activeEffects');
     const loaded = restore(parseSave(JSON.parse(JSON.stringify(saved)))!, () => 0.999999);
     expect(loaded.state.activeEffects).toEqual(session.state.activeEffects);

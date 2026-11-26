@@ -1,5 +1,5 @@
 import { ABILITIES } from './abilities.js';
-import { DEBUFFS } from './debuffs.js';
+import { DEBUFFS, STUN_RESISTANCE } from './debuffs.js';
 import { TALENTS } from './talents.js';
 import type { PlayerEffectId, PlayerEffectMetadata } from '../domain/model/PlayerEffect.js';
 
@@ -95,6 +95,14 @@ export const PLAYER_EFFECTS = {
     sprite: TALENTS.poisonResistance.sprite,
     kind: 'buff',
     source: 'talent',
+    removableByCleanser: false,
+    undispellable: true,
+  },
+  stunResistance: {
+    name: STUN_RESISTANCE.name,
+    sprite: 'Shield',
+    kind: 'buff',
+    source: 'spider',
     removableByCleanser: false,
     undispellable: true,
   },

@@ -72,7 +72,7 @@ describe('saves and migration', () => {
     loaded.state.phase = 'levelUp';
     expect(loaded.upgradeTalent('magicArmor')).toBe(false);
     const saved = snapshot(loaded);
-    expect(saved.version).toBe(32);
+    expect(saved.version).toBe(33);
     expect(saved.talents.find(({ id }) => id === 'magicArmor')?.rank).toBe(5);
     expect(snapshot(restore(parseSave(saved)!, () => 0.999999))).toEqual(saved);
   });
@@ -99,7 +99,7 @@ describe('saves and migration', () => {
         },
       });
       expect(parsed).not.toBeNull();
-      expect(parsed!.version).toBe(32);
+      expect(parsed!.version).toBe(33);
       const loaded = restore(parsed!, () => 0.999999);
       expect(loaded.state).toMatchObject({
         hunterRewardTimer: 0,
@@ -189,7 +189,7 @@ describe('saves and migration', () => {
       };
       const parsed = parseSave(previous)!;
       expect(parsed).not.toBeNull();
-      expect(parsed.version).toBe(32);
+      expect(parsed.version).toBe(33);
       const loaded = restore(parsed, () => 0.999999);
       expect(loaded.talents.getRank('criticalShot')).toBe(5);
       expect(loaded.talents.getRank('killingStreak')).toBe(Math.min(rank, 5));
@@ -276,7 +276,7 @@ describe('saves and migration', () => {
     };
     const loaded = restore(parseSave(previous)!);
     expect(loaded.talents.getRank('shieldBlock')).toBe(6);
-    expect(loaded.state.stats).toMatchObject({ blockChance: 0.42, blockPower: 47 });
+    expect(loaded.state.stats).toMatchObject({ blockChance: 0.42, blockPower: 55 });
     expect(loaded.state.pendingTalentPoints).toBe(session.state.pendingTalentPoints + 6);
     expect(loaded.state.isAbilityUnlocked('lastHope')).toBe(true);
     expect(loaded.talents.getRank('hunterReward')).toBe(2);
@@ -302,7 +302,7 @@ describe('saves and migration', () => {
         inventory: ['c015', 'c015', 'missing', 'c009', 'c015', 'c009'],
         abilities: data.abilities.slice(0, version < 5 ? 8 : 9),
       })!;
-      expect(parsed.version).toBe(32);
+      expect(parsed.version).toBe(33);
       const loaded = restore(parsed);
       expect(loaded.items.inventory).toEqual(['c015', 'c009']);
       expect(loaded.state.coins).toBe(
@@ -354,20 +354,20 @@ describe('saves and migration', () => {
       },
     };
     const parsed = parseSave(previous)!;
-    expect(parsed.version).toBe(32);
+    expect(parsed.version).toBe(33);
     const loaded = restore(parsed);
     expect(loaded.state.stats).toMatchObject({
-      endurance: 79,
-      agility: 32,
-      intellect: 34,
-      maxHp: 490,
-      armor: 158,
+      endurance: 73,
+      agility: 38,
+      intellect: 33,
+      maxHp: 430,
+      armor: 146,
     });
     expect(loaded.state.hp).toBe(400);
     expect(loaded.state.coins).toBe(123);
     expect(loaded.state.energy).toBe(90);
-    expect(loaded.state.levelTimerMax).toBe(32);
-    expect(loaded.state.levelTimer).toBe(16);
+    expect(loaded.state.levelTimerMax).toBe(33);
+    expect(loaded.state.levelTimer).toBe(16.5);
     expect(loaded.talents.getRank('rapidFire')).toBe(2);
     expect(loaded.talents.canUpgrade('rapidFire')).toBe(false);
     expect(loaded.items.toSaveData()).toEqual(['c009']);
@@ -440,9 +440,9 @@ describe('saves and migration', () => {
     expect(data).not.toBeNull();
     const loaded = restore(data!);
     expect(loaded.state.coins).toBe(123);
-    expect(loaded.state.stats.energyRegen).toBe(11.04);
+    expect(loaded.state.stats.energyRegen).toBe(11.02);
     expect(loaded.state.phase).toBe('levelUp');
-    expect(loaded.state.maxHp).toBe(790);
+    expect(loaded.state.maxHp).toBe(660);
     loaded.upgradeTalent('agility');
     loaded.confirmLevelUp();
     expect(loaded.state.level).toBe(21);

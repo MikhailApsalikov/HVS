@@ -68,11 +68,11 @@ describe('item combat balance through session commands', () => {
   it('opens item block with the first shield rank and removes it when the item is sold', () => {
     const session = arena(() => 0.1);
     expect(session.buyItem('l021')).toBe(true);
-    expect(session.state.stats).toMatchObject({ blockChance: 0, blockPower: 61 });
+    expect(session.state.stats).toMatchObject({ blockChance: 0, blockPower: 69 });
     learn(session, 'endurance', 7);
     learn(session, 'shieldBlock');
     expect(session.state.stats.blockChance).toBe(0.13);
-    expect(session.state.stats.blockPower).toBeGreaterThan(40);
+    expect(session.state.stats.blockPower).toBeGreaterThan(50);
     play(session);
     addSpider(session, 'normal', 0, 1, 100);
     session.tick(0.01);
@@ -153,15 +153,15 @@ describe('item combat balance through session commands', () => {
   it('adds the item bonus to talent strength and the active eagle eye chance', () => {
     const session = arena();
     criticalTalents(session, 1);
-    expect(session.state.currentImprovedCriticalShotChance).toBe(0.041);
+    expect(session.state.currentImprovedCriticalShotChance).toBe(0.042);
     expect(session.buyItem('l027')).toBe(true);
-    expect(session.state.currentImprovedCriticalShotChance).toBe(0.406);
+    expect(session.state.currentImprovedCriticalShotChance).toBe(0.407);
     play(session);
     expect(session.activateAbility('eagleEye')).toBe('activated');
     expect(session.state.currentCriticalShotChance).toBe(1);
-    expect(session.state.currentImprovedCriticalShotChance).toBe(0.4405);
+    expect(session.state.currentImprovedCriticalShotChance).toBe(0.44225);
     session.tick(20);
-    expect(session.state.currentImprovedCriticalShotChance).toBe(0.406);
+    expect(session.state.currentImprovedCriticalShotChance).toBe(0.407);
     expect(session.state.currentCriticalShotChance).toBe(session.state.stats.criticalShotChance);
   });
 
@@ -245,7 +245,7 @@ describe('version 20 shield rank migration through session restoration', () => {
       ),
     });
     expect(parsed).not.toBeNull();
-    expect(parsed!.version).toBe(32);
+    expect(parsed!.version).toBe(33);
     const loaded = restore(parsed!, () => 0.999999);
     expect(loaded.talents.getRank('shieldBlock')).toBe(6);
     expect(loaded.talents.getRank('improvedLastHope')).toBe(3);

@@ -206,15 +206,15 @@ describe('shooting progression and scaling', () => {
     ]);
     session.refreshStats();
     expect(session.state.stats).toMatchObject({
-      agility: 130,
-      criticalShotChance: 0.1815,
-      hpPerKill: 41,
+      agility: 133,
+      criticalShotChance: 0.182,
+      hpPerKill: 42,
     });
     session.state.character.removeModifiers('test:item');
     session.refreshStats();
     expect(session.state.stats).toMatchObject({
-      agility: 124,
-      criticalShotChance: 0.1705,
+      agility: 127,
+      criticalShotChance: 0.171,
       hpPerKill: 41,
     });
     expect(attributeDescription(session.state, 'agility')).toContain(
@@ -225,10 +225,10 @@ describe('shooting progression and scaling', () => {
     expect(talentDescription('improvedCriticalShot', 8, session.state.stats)).toContain(
       'до 3 пауков вместо 2',
     );
-    session.state.character.setBase('agility', 76);
+    session.state.character.setBase('agility', 74);
     session.refreshStats();
     expect(session.state.stats).toMatchObject({ agility: 99, hpPerKill: 37 });
-    session.state.character.setBase('agility', 77);
+    session.state.character.setBase('agility', 75);
     session.refreshStats();
     expect(session.state.stats).toMatchObject({ agility: 100, hpPerKill: 38 });
   });
@@ -513,7 +513,7 @@ describe('version eleven saves', () => {
         talents: [...current.talents, { id: 'volleyMastery', rank: 3 }],
       };
       const parsed = parseSave(old)!;
-      expect(parsed.version).toBe(32);
+      expect(parsed.version).toBe(33);
       const loaded = restore(parsed, () => 0);
       expect(loaded.state.eagleEyeActive).toBe(false);
       expect(loaded.state.getAbility('eagleEye').isReady).toBe(true);

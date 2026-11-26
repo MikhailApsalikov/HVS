@@ -278,7 +278,7 @@ describe('spider debuffs through session commands', () => {
     (agility, rank, normalHealing, reducedHealing) => {
       const session = arena(39);
       session.talents.loadFromSave([{ id: 'vampirism', rank }]);
-      session.state.character.setBase('agility', agility - 38);
+      session.state.character.setBase('agility', agility - 65);
       session.refreshStats();
       expect(session.state.stats.agility).toBe(agility);
       expect(session.state.stats.hpPerKill).toBe(normalHealing);
@@ -586,7 +586,7 @@ describe('debuff save compatibility', () => {
       };
       const parsed = parseSave(previous)!;
       expect(parsed).not.toBeNull();
-      expect(parsed.version).toBe(32);
+      expect(parsed.version).toBe(33);
       expect(parsed.state).toEqual({ ...previous.state, poisonTimer: expectedTimer });
       const loaded = restore(parsed, () => 0.999999);
       expect(loaded.state.stats['poison.tickDamage']).toBe(180);

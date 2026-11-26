@@ -149,7 +149,7 @@ describe('aimed fire through session commands', () => {
       { id: 'rapidFire', rank: 7 },
       { id: 'quickInstinct', rank: 2 },
     ]);
-    session.state.character.setBase('agility', 121); // 180 after level growth.
+    session.state.character.setBase('agility', 80); // 180 after level growth.
     session.refreshStats();
     expect(session.state.stats['aimedFire.cooldown']).toBe(35.67); // 100 × 2^(-180/1200) × .8 × .51 × .97
     expect(session.state.stats['aimedFire.cost']).toBe(100);
@@ -343,7 +343,7 @@ describe('progression and compatibility', () => {
     expect(loaded.state.getAbility('aimedFire').isReady).toBe(true);
     expect(loaded.state.aimedFireWaves).toEqual([]);
     const current = snapshot(loaded);
-    expect(current.version).toBe(32);
+    expect(current.version).toBe(33);
     expect(snapshot(restore(parseSave(current)!))).toEqual(current);
   });
 });

@@ -360,6 +360,12 @@ function playerEffectDetail(effect: PlayerEffect): string {
       return `Шанс блока уменьшен на ${formatPercent(effect.details!.blockReductionPercent!)}. Шанс уклонения от ловкости уменьшен на ${formatPercent(effect.details!.agilityDodgeReductionPercent!)}.`;
     case 'stun':
       return 'Нельзя стрелять, блокировать атаки и получать энергию за убийства и прорывы. Доступны «Заморозка времени» и способности, снимающие дебаффы от пауков. «Магическая броня» не защищает от оглушения.';
+    case 'stunResistance': {
+      const reduction = effect.details!.stunDurationReductionPercent!;
+      return reduction === 100
+        ? 'Иммунитет к следующим оглушениям.'
+        : `Длительность следующего оглушения сокращается на ${formatPercent(reduction)}.`;
+    }
     case 'antiAfk':
       return `Входящий урон увеличен на ${formatStat('incomingDamage', effect.details!.damagePercent!)}%.\nПосле расходования энергии штраф снимается через ${formatSeconds(ANTI_AFK.recoveryDuration)} с, если бездействие не повторится.`;
   }

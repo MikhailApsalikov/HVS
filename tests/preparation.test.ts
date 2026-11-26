@@ -113,16 +113,16 @@ describe('preparation through session commands', () => {
     expect(session.buyItem('l013')).toBe(true);
     session.state.phase = 'playing';
     session.state.energy = 0;
-    expect(session.state.stats.intellect).toBe(154);
+    expect(session.state.stats.intellect).toBe(152);
     // The pendant multiplies (250 + floor(intellect / 3)) by 1.5.
-    expect(session.state.stats['prep.restore']).toBe(452);
+    expect(session.state.stats['prep.restore']).toBe(450);
     expect(session.activateAbility('prep')).toBe('activated');
-    expect(session.state.energy).toBe(302);
+    expect(session.state.energy).toBe(300);
     expect(abilityDescription(session.state, 'prep')).toContain(
-      'Восстанавливает 302 энергии и 150 в течение 5 секунд.',
+      'Восстанавливает 300 энергии и 150 в течение 5 секунд.',
     );
     session.tick(5);
-    expect(session.state.energy).toBeCloseTo(452 + session.state.stats.energyRegen * 5);
+    expect(session.state.energy).toBeCloseTo(450 + session.state.stats.energyRegen * 5);
   });
 
   it('respects the energy cap and resumes recovery when energy is spent', () => {
@@ -242,7 +242,7 @@ describe('preparation saves', () => {
     const { prepTimer: _timer, ...state } = saved.state;
     const previous = { ...saved, version: 14, abilities: saved.abilities.slice(0, 11), state };
     const parsed = parseSave(previous)!;
-    expect(parsed.version).toBe(32);
+    expect(parsed.version).toBe(33);
     const loaded = restore(parsed, () => 0.999999);
     expect(loaded.state.prepTimer).toBe(0);
     expect(loaded.state.energy).toBe(saved.state.energy);

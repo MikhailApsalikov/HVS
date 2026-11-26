@@ -120,7 +120,7 @@ describe('golden spider rewards through session commands', () => {
   it.each([
     ['easy', 40, 253],
     ['normal', 50, 303],
-    ['hard', 90, 504],
+    ['hard', 90, 503],
   ] as const)(
     'adds the level bonus to one normal-arrow kill on %s at level %i',
     (difficulty, level, coins) => {
@@ -162,9 +162,9 @@ describe('golden spider rewards through session commands', () => {
       shoot(session, 0);
       shoot(session, 1);
       session.tick(0.31);
-      // Base roll + greed (5) + wallet (1) + endurance (1); only that sum receives +25%.
-      const normalCoins = jackpot ? 30 : 13;
-      const goldenCoins = jackpot ? 1530 : 1538;
+      // Base roll + greed (5) + wallet (1); only that sum receives +25%.
+      const normalCoins = jackpot ? 26 : 11;
+      const goldenCoins = jackpot ? 1526 : 1534;
       expect(rewards(session)).toEqual([
         { type: 'coinDrop', spiderId: normal.id, coins: normalCoins, jackpot },
         { type: 'coinDrop', spiderId: golden.id, coins: goldenCoins, jackpot: true },

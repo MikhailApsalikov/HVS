@@ -482,55 +482,115 @@ body {
   position: absolute;
   inset: auto 0 0;
   z-index: 55;
-  height: min(24%, 110px);
+  height: 30px;
   pointer-events: none;
-  background: linear-gradient(0deg, #502284c9, #6942aa59 45%, transparent);
-  box-shadow: inset 0 -3px #d5adffcc;
+  background: radial-gradient(ellipse at 50% 100%, #ffcf7daa, transparent 70%);
+  border-bottom: 2px solid #ffd492;
+  animation: stun-impact 0.45s ease-out both;
 }
 
 .game-field--stunned .game-field__archers {
-  border-top-color: #ab76db;
+  border-top-color: #a77946;
 }
 
-.game-field--stunned .archer-btn-lane {
-  position: relative;
+.game-field--stunned .archer-btn:disabled {
+  border-color: #795b3e;
+  background: #302720;
+  filter: none;
 }
 
-.game-field--stunned .archer-btn-lane::before {
-  content: '';
+.game-field--stunned .archer-btn__icon {
+  filter: saturate(0.25);
+  animation: archer-stun-recoil 0.32s ease-out;
+}
+
+.stun-indicator {
+  display: none;
   position: absolute;
+  bottom: min(136px, 40%);
+  left: 50%;
+  translate: -50% 0;
   z-index: 61;
-  top: -17px;
-  left: calc(50% - 7px);
-  width: 14px;
-  height: 14px;
+  max-width: calc(100% - 12px);
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 5px;
+  border: 1px solid #a77946;
+  border-radius: 6px;
+  background: linear-gradient(150deg, #34271c, #1e1712);
+  box-shadow:
+    0 4px 12px #110b0899,
+    inset 0 1px #ffe0ac26;
+  color: #f7e0ba;
+  font-size: 0.85rem;
+  line-height: 1.2;
   pointer-events: none;
-  background: #f2ddff;
-  clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%);
-  animation: stun-star 0.9s ease-in-out infinite alternate;
 }
 
-.game-field--stunned .archer-btn-lane:nth-child(even)::before {
-  animation-delay: -0.9s;
+.game-field--stunned .stun-indicator {
+  display: flex;
+  animation: stun-indicator-in 0.18s ease-out both;
 }
 
-.game-field--paused .archer-btn-lane::before {
+.stun-indicator__icon,
+.stun-indicator__icon svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+
+.stun-indicator__time {
+  padding-left: 8px;
+  border-left: 1px solid #a7794666;
+  color: #ffc984;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.game-field--paused .game-field__lanes::after,
+.game-field--paused .archer-btn__icon,
+.game-field--paused .stun-indicator {
   animation-play-state: paused;
 }
 
-@keyframes stun-star {
+@keyframes stun-impact {
   from {
-    transform: translateY(1px) scale(0.75);
-    opacity: 0.65;
+    opacity: 0.9;
+    transform: scaleX(0.35);
   }
   to {
-    transform: translateY(-4px);
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes archer-stun-recoil {
+  30% {
+    transform: translateY(4px) rotate(-8deg);
+  }
+  65% {
+    transform: translateY(1px) rotate(3deg);
+  }
+}
+
+@keyframes stun-indicator-in {
+  from {
+    opacity: 0.55;
+    transform: translateY(5px);
+  }
+  to {
     opacity: 1;
+    transform: translateY(0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .game-field--stunned .archer-btn-lane::before {
+  .game-field--stunned .game-field__lanes::after {
+    display: none;
+  }
+
+  .game-field--stunned .archer-btn__icon,
+  .game-field--stunned .stun-indicator {
     animation: none;
   }
 }

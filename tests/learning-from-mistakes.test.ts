@@ -264,7 +264,7 @@ describe('learning from mistakes through session commands', () => {
 describe('learning from mistakes saves', () => {
   it('remembers each fatal save after exhaustion expires and caps the next penalty at one agility', () => {
     let session = arena();
-    session.state.character.setBase('agility', 81);
+    session.state.character.setBase('agility', 43);
     session.refreshStats();
     for (const penalty of [50, 100, 150]) {
       session.state.hp = 10;
@@ -430,7 +430,7 @@ describe('poison resistance conditional damage reduction through session command
 
   it('awards Titan Armor block power without granting the conditional buff', () => {
     const session = arena(0, [{ id: 'titanArmor', rank: 3 }]);
-    expect(session.state.stats.blockPower).toBe(79);
+    expect(session.state.stats.blockPower).toBe(87);
     expect(session.state.rules.value('incomingDamage', 100)).toBe(100);
     expect(session.state.activeEffects.some(({ id }) => id === 'poisonResistance')).toBe(false);
   });

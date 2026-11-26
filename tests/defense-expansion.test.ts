@@ -197,22 +197,26 @@ describe('new defense talents through session commands', () => {
     expect(session.shootLane(0)).toBe('blocked');
   });
 
-  it('expires at twenty seconds, freezes with the game and recharges without replenishing shots', () => {
+  it('expires at 100 seconds, freezes with the game and recharges without replenishing shots', () => {
     const session = adrenaline();
+    session.state.levelTimer = session.state.levelTimerMax = 101;
     session.activateAbility('adrenaline');
+    expect(session.state.abilityActiveTimer('adrenaline')).toBe(100);
+    expect(abilityDescription(session.state, 'adrenaline')).toContain('не более 100 с');
     session.shootLane(0);
     session.tick(1);
-    expect(session.state.abilityActiveTimer('adrenaline')).toBe(19);
+    expect(session.state.abilityActiveTimer('adrenaline')).toBe(99);
+    expect(restore(parseSave(snapshot(session))!).state.adrenalineTimer).toBe(99);
     session.state.energy = session.state.maxEnergy;
     expect(session.activateAbility('freeze')).toBe('activated');
     session.tick(100);
     expect(session.shootLane(1)).toBe('blocked');
-    expect(session.state.adrenalineTimer).toBe(19);
+    expect(session.state.adrenalineTimer).toBe(99);
     expect(session.state.adrenalineShots).toBe(29);
     session.activateAbility('freeze');
     session.state.phase = 'levelUp';
     session.tick(100);
-    expect(session.state.adrenalineTimer).toBe(19);
+    expect(session.state.adrenalineTimer).toBe(99);
     session.state.phase = 'playing';
     session.state.energy = session.state.maxEnergy;
     session.talents.loadFromSave([...session.talents.toSaveData(), { id: 'recharge', rank: 1 }]);
@@ -220,7 +224,7 @@ describe('new defense talents through session commands', () => {
     expect(session.activateAbility('recharge')).toBe('activated');
     expect(session.state.getAbility('adrenaline').isReady).toBe(true);
     expect(session.state.adrenalineShots).toBe(29);
-    session.tick(18.99);
+    session.tick(98.99);
     expect(session.state.adrenalineActive).toBe(true);
     session.tick(0.02);
     expect(session.state.adrenalineTimer).toBe(0);
@@ -268,9 +272,9 @@ describe('new defense talents through session commands', () => {
     (rank, jackpot, expected) => {
       let roll = jackpot ? 0 : 0.999999;
       const session = defense(30, () => roll);
-      // Base roll is 1 (jackpot) or 5 (normal); endurance adds one, so flat reward is 11 or 13.
+      // Base roll is 1 (jackpot) or 5 (normal). The flat bonus keeps total rewards at 11 or 13.
       session.state.character.setModifiers('reward', [
-        { stat: 'coinsPerKill', kind: 'flat', value: jackpot ? 4 : 2 },
+        { stat: 'coinsPerKill', kind: 'flat', value: jackpot ? 5 : 3 },
         { stat: 'energyPerKill', kind: 'flat', value: 50 },
       ]);
       buy(session, 'hunterReward', 5);
@@ -341,13 +345,14 @@ describe('new defense talents through session commands', () => {
     const loaded = restore(parseSave(saved)!, () => 0.999999);
     expect(snapshot(loaded)).toEqual(saved);
     expect(loaded.state.adrenalineShots).toBe(29);
-    expect(loaded.state.abilityActiveTimer('adrenaline')).toBe(18);
+    expect(loaded.state.abilityActiveTimer('adrenaline')).toBe(98);
     expect(abilityDescription(loaded.state, 'adrenaline')).toContain('Бесплатных выстрелов: 29');
     expect(shootDescription(loaded.state, 2)).toContain('29 бесплатных выстрелов');
     expect(shootDescription(loaded.state, 2)).not.toContain('Недостаточно энергии');
     expect(loaded.shootLane(1)).toBe('shot');
     expect(loaded.state.adrenalineShots).toBe(28);
-    loaded.tick(18);
+    loaded.state.levelTimer = loaded.state.levelTimerMax = 99;
+    loaded.tick(98.01);
     expect(loaded.state.adrenalineActive).toBe(false);
     expect(loaded.state.abilityActiveTimer('heal')).toBe(0);
     expect(loaded.state.abilityActiveTimer('stand')).toBe(0);
@@ -382,12 +387,12 @@ describe('new defense talents through session commands', () => {
     expect(loaded.state.adrenalineShots).toBe(0);
     expect(loaded.state.adrenalineTimer).toBe(0);
     const current = snapshot(loaded);
-    expect(current.version).toBe(32);
+    expect(current.version).toBe(33);
     expect(snapshot(restore(parseSave(current)!))).toEqual(current);
   });
 
   it.each([
-    { adrenalineTimer: 21, adrenalineShots: 20 },
+    { adrenalineTimer: 100.01, adrenalineShots: 20 },
     { adrenalineTimer: -1, adrenalineShots: 20 },
     { adrenalineTimer: 20, adrenalineShots: 46 },
     { adrenalineTimer: 20, adrenalineShots: 1.5 },

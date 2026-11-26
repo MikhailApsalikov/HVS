@@ -232,6 +232,7 @@ export function resolveBreaches(
       });
     }
     if (
+      !state.isStunned &&
       state.bestDefenseCooldown === 0 &&
       state.stats.blockVolleyChance > 0 &&
       random() < state.stats.blockVolleyChance

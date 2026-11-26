@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GameSession } from '../src/domain/GameSession.js';
 import { parseSave, restore, snapshot } from '../src/domain/save.js';
+import { PRIMARY_GROWTH } from '../src/domain/rules/stats.js';
 import { activeDebuffs, coinsDescription, playerEffectDescription } from '../src/ui/presenters.js';
 import { addSpider } from './helpers.js';
 
@@ -11,9 +12,14 @@ function arena(level = 60, intellect = 1000, rank = 5) {
   const session = new GameSession('normal', () => 0.999999);
   session.state.level = level; // Also exercise legacy formulas above the victory level.
   session.talents.loadFromSave([{ id: 'magicArmor', rank }]);
-  session.state.character.setBase('intellect', intellect - (level - 1) * 2);
-  session.state.character.setBase('agility', 200 - (level - 1));
+  const levelsGained = level - 1;
+  session.state.character.setBase(
+    'intellect',
+    intellect - Math.round(levelsGained * PRIMARY_GROWTH.intellect),
+  );
+  session.state.character.setBase('agility', 200);
   session.state.character.setModifiers('test:arena', [
+    { stat: 'agility', kind: 'flat', value: -Math.round(levelsGained * PRIMARY_GROWTH.agility) },
     { stat: 'spawnProbability', kind: 'percent', value: -100 },
     { stat: 'maxHp', kind: 'flat', value: 100000 },
     { stat: 'hpRegen', kind: 'percent', value: -100 },
@@ -64,12 +70,12 @@ describe('magic armor through session commands', () => {
       session.state.level = 40;
       expect(session.upgradeTalent('magicArmor')).toBe(false);
       expect(session.upgradeTalent('hunterArsenal')).toBe(true);
-      expect(session.state.stats.intellect).toBe(361);
+      expect(session.state.stats.intellect).toBe(259);
       const armor = session.state.stats.armor;
       for (let rank = 1; rank <= 5; rank++) {
         expect(session.upgradeTalent('magicArmor')).toBe(true);
-        expect(session.state.stats.armor).toBe(armor + 5415 * rank);
-        expect(session.state.stats.spiderDebuffResistance).toBeCloseTo(0.0361 * rank);
+        expect(session.state.stats.armor).toBe(armor + 3885 * rank);
+        expect(session.state.stats.spiderDebuffResistance).toBeCloseTo(0.0259 * rank);
         expect(session.state.rules.explain('spiderDebuffResistance').modifiers).toEqual([
           expect.objectContaining({ source: 'talent:magicArmor' }),
         ]);
@@ -80,13 +86,13 @@ describe('magic armor through session commands', () => {
         { stat: 'intellect', kind: 'flat', value: 20 },
       ]);
       session.refreshStats();
-      expect(session.state.stats.intellect).toBe(386);
-      expect(session.state.stats.armor).toBe(armor + 28950);
-      expect(session.state.stats.spiderDebuffResistance).toBe(0.193);
+      expect(session.state.stats.intellect).toBe(284);
+      expect(session.state.stats.armor).toBe(armor + 21300);
+      expect(session.state.stats.spiderDebuffResistance).toBe(0.142);
       session.state.character.removeModifiers('test:intellect-item');
       session.refreshStats();
-      expect(session.state.stats.armor).toBe(armor + 27075);
-      expect(session.state.stats.spiderDebuffResistance).toBe(0.1805);
+      expect(session.state.stats.armor).toBe(armor + 19425);
+      expect(session.state.stats.spiderDebuffResistance).toBe(0.1295);
     },
   );
 
@@ -117,7 +123,7 @@ describe('magic armor through session commands', () => {
       const effect = session.state.activeEffects.find((effect) => effect.source === 'spider')!;
       if (type === 'golden') {
         expect(session.state.goldLockTimer).toBe(40);
-        expect(session.state.stats.coinsPerSec).toBe(3.08);
+        expect(session.state.stats.coinsPerSec).toBe(3.01);
         expect(effect.details).toMatchObject({ incomePercent: -31.5 });
       } else if (type === 'fast') {
         expect(session.state.healingReductionTimer).toBe(40);
@@ -212,7 +218,7 @@ describe('magic armor through session commands', () => {
     session.refreshStats();
     expect(session.state).toMatchObject(timers);
     expect(session.state.stats.spiderDebuffResistance).toBe(0.75);
-    expect(session.state.stats.coinsPerSec).toBe(3.79);
+    expect(session.state.stats.coinsPerSec).toBe(3.71);
     expect(session.state.stats.healingReceived).toBe(0.8975);
     expect(session.state.stats.blockChance).toBe(0.573);
     expect(session.state.stats['poison.tickDamage']).toBe(3.03);
@@ -233,7 +239,7 @@ describe('magic armor through session commands', () => {
       antiAfkRecoveryTimer: 9,
     });
     expect(session.state.stats).toMatchObject({
-      coinsPerSec: 4.5,
+      coinsPerSec: 4.4,
       healingReceived: 1,
       blockChance: 0.6,
       dodgeChance: 0.1725,

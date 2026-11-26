@@ -47,6 +47,10 @@ function hit(session: GameSession, damage = 100, type: SpiderType = 'normal') {
   session.tick(0.001);
 }
 
+function stunResistance(session: GameSession) {
+  return session.state.activeEffects.find(({ id }) => id === 'stunResistance');
+}
+
 describe('piercing stun through session commands', () => {
   it.each([false, true])(
     'allows time freeze during stun, pauses its timer and resumes without a second charge (crown=%s)',
@@ -76,6 +80,7 @@ describe('piercing stun through session commands', () => {
       expect(session.state.energy).toBe(0);
       session.tick(100);
       expect(session.state.stunTimer).toBe(1);
+      expect(stunResistance(session)?.remaining).toBe(18);
       const saved = snapshot(session);
       const loaded = restore(parseSave(saved)!, () => 0.999999);
       expect(snapshot(loaded)).toEqual(saved);
@@ -84,6 +89,7 @@ describe('piercing stun through session commands', () => {
       expect(loaded.shootLane(0)).toBe('blocked');
       loaded.tick(1);
       expect(loaded.state.isStunned).toBe(false);
+      expect(stunResistance(loaded)?.remaining).toBe(17);
     },
   );
 
@@ -111,6 +117,7 @@ describe('piercing stun through session commands', () => {
     session.state.phase = 'levelUp';
     session.tick(100);
     expect(session.state.stunTimer).toBe(duration);
+    expect(stunResistance(session)?.remaining).toBe(18);
     session.state.phase = 'playing';
     session.tick(duration - 0.001);
     expect(session.state.isStunned).toBe(true);
@@ -120,13 +127,73 @@ describe('piercing stun through session commands', () => {
     expect(session.shootLane(0)).toBe('shot');
   });
 
-  it('refreshes one stun without adding durations', () => {
+  it('grants another stack only if the incoming stun extends the remaining time', () => {
+    const { session } = arena(111);
+    addSpider(session, 'normal', 0, 1, 100);
+    addSpider(session, 'normal', 1, 1, 100);
+    session.tick(0.001);
+    expect(session.state.stunTimer).toBe(6);
+    const resistance = stunResistance(session)!;
+    expect(resistance).toMatchObject({ kind: 'buff', remaining: 18, stacks: 1 });
+    expect(playerEffectDescription(resistance)).toContain('сокращается на 25%');
+
+    session.tick(1.499);
+    hit(session);
+    expect(session.state.stunTimer).toBeCloseTo(4.5);
+    expect(stunResistance(session)?.stacks).toBe(1);
+    expect(stunResistance(session)?.remaining).toBeCloseTo(16.5);
+
+    hit(session);
+    expect(session.state.stunTimer).toBe(4.5);
+    expect(stunResistance(session)).toMatchObject({ remaining: 18, stacks: 2 });
+    expect(session.state.activeEffects.filter(({ id }) => id === 'stun')).toHaveLength(1);
+  });
+
+  it('shortens chained stuns and grants immunity for 18 seconds from the fourth stack', () => {
+    const { session } = arena(111);
+    for (const [index, duration] of [6, 4.5, 3, 1.5].entries()) {
+      if (index > 0) session.tick(2);
+      hit(session);
+      expect(session.state.stunTimer).toBe(duration);
+      expect(stunResistance(session)).toMatchObject({ remaining: 18, stacks: index + 1 });
+    }
+    expect(playerEffectDescription(stunResistance(session)!)).toContain(
+      'Иммунитет к следующим оглушениям',
+    );
+
+    hit(session);
+    expect(session.state.stunTimer).toBeCloseTo(1.499);
+    expect(stunResistance(session)?.remaining).toBeCloseTo(17.999);
+    session.tick(2);
+    const hpBefore = session.state.hp;
+    hit(session, 100, 'fast');
+    expect(session.state.hp).toBeLessThan(hpBefore);
+    expect(session.state.healingReductionTimer).toBeGreaterThan(0);
+    expect(session.state.isStunned).toBe(false);
+    expect(stunResistance(session)?.stacks).toBe(4);
+    expect(stunResistance(session)?.remaining).toBeCloseTo(15.998);
+
+    session.tick(stunResistance(session)!.remaining! - 0.001);
+    expect(stunResistance(session)?.stacks).toBe(4);
+    hit(session);
+    expect(session.state.stunTimer).toBeCloseTo(6, 10);
+    expect(stunResistance(session)).toMatchObject({ remaining: 18, stacks: 1 });
+  });
+
+  it('loses all partial resistance stacks together when their shared timer expires', () => {
     const { session } = arena();
     hit(session);
-    session.tick(0.4);
+    session.tick(1);
+    hit(session);
+    expect(stunResistance(session)).toMatchObject({ remaining: 18, stacks: 2 });
+
+    session.tick(17.999);
+    expect(stunResistance(session)?.stacks).toBe(2);
+    session.tick(0.001);
+    expect(stunResistance(session)).toBeUndefined();
     hit(session);
     expect(session.state.stunTimer).toBe(1);
-    expect(session.state.activeEffects.filter(({ id }) => id === 'stun')).toHaveLength(1);
+    expect(stunResistance(session)?.stacks).toBe(1);
   });
 
   it.each(['dodge', 'invulnerability', 'full block', 'zero damage'] as const)(
@@ -149,6 +216,7 @@ describe('piercing stun through session commands', () => {
       session.refreshStats();
       hit(session, protection === 'zero damage' ? 0 : 100);
       expect(session.state.stunTimer).toBe(0);
+      expect(stunResistance(session)).toBeUndefined();
     },
   );
 
@@ -174,6 +242,26 @@ describe('piercing stun through session commands', () => {
     session.tick(1);
     expect(session.state.stats.blockChance).toBe(blockChance);
     expect(session.state.lastHopeTimer).toBeGreaterThan(0);
+  });
+
+  it('prevents the Best Defense volley on the stunning breach and until stun expires', () => {
+    const { session, setRoll } = arena(61, [{ id: 'bestDefense', rank: 10 }]);
+    hit(session);
+    expect(session.state.isStunned).toBe(true);
+    expect(session.state.arrows.size).toBe(0);
+    expect(session.state.bestDefenseCooldown).toBe(0);
+
+    hit(session, 0);
+    expect(session.state.isStunned).toBe(true);
+    expect(session.state.arrows.size).toBe(0);
+    expect(session.state.bestDefenseCooldown).toBe(0);
+
+    session.tick(session.state.stunTimer);
+    setRoll(0.055);
+    hit(session, 0);
+    expect(session.state.isStunned).toBe(false);
+    expect(session.state.arrows.size).toBe(session.state.stats['volley.lanes']);
+    expect(session.state.bestDefenseCooldown).toBe(4);
   });
 
   it('suppresses energy from the triggering breach, later breaches and kills while keeping health and gold rewards', () => {
@@ -251,6 +339,7 @@ describe('piercing stun through session commands', () => {
       });
       expect(session.activateAbility(id)).toBe('activated');
       expect(session.state.isStunned).toBe(false);
+      expect(stunResistance(session)).toMatchObject({ remaining: 18, stacks: 1 });
       expect(session.state.stats.energyPerKill).toBe(7);
       expect(session.shootLane(0)).toBe('shot');
     },
@@ -303,6 +392,19 @@ describe('piercing stun through session commands', () => {
     const { session } = arena(61, [{ id: 'poisonResistance', rank: 5 }]);
     hit(session);
     expect(session.state.stunTimer).toBe(0.6);
+    session.tick(0.6);
+    hit(session);
+    expect(session.state.stunTimer).toBe(0.45);
+  });
+
+  it('retains stun resistance when a cleanser removes other buffs', () => {
+    const { session } = arena();
+    expect(session.activateAbility('prep')).toBe('activated');
+    hit(session);
+    hit(session, 100, 'cleanser');
+    expect(session.state.prepTimer).toBe(0);
+    expect(stunResistance(session)?.stacks).toBe(1);
+    expect(stunResistance(session)?.remaining).toBeCloseTo(17.999);
   });
 
   it.each([false, true])(
@@ -312,6 +414,7 @@ describe('piercing stun through session commands', () => {
       if (fatal) session.state.hp = 10;
       hit(session, 3200);
       expect(session.state.isStunned).toBe(false);
+      expect(stunResistance(session)?.stacks).toBe(1);
       expect(session.state.isInvulnerable).toBe(true);
       expect(session.state.stats.energyPerKill).toBe(7);
     },
@@ -319,6 +422,23 @@ describe('piercing stun through session commands', () => {
 });
 
 describe('stun save compatibility', () => {
+  it('migrates version 32 with its original stun timer and initializes the resistance buff', () => {
+    const { session } = arena();
+    hit(session);
+    session.tick(0.4);
+    const saved = snapshot(session);
+    const { stunResistanceStacks: _stacks, stunResistanceTimer: _timer, ...state } = saved.state;
+    const parsed = parseSave({ ...saved, version: 32, state })!;
+    expect(parsed).toEqual({
+      ...saved,
+      state: { ...state, stunResistanceStacks: 0, stunResistanceTimer: 0 },
+    });
+    const loaded = restore(parsed);
+    expect(loaded.state.stunTimer).toBe(0.6);
+    expect(stunResistance(loaded)).toBeUndefined();
+    expect(parseSave(snapshot(loaded))).toEqual(parsed);
+  });
+
   it('migrates version 24 without granting a stun and preserves other active effects', () => {
     const { session } = arena(61, [{ id: 'eagleEye', rank: 1 }]);
     session.activateAbility('eagleEye');
@@ -331,14 +451,14 @@ describe('stun save compatibility', () => {
       state,
     })!;
     expect(parsed).not.toBeNull();
-    expect(parsed.version).toBe(32);
+    expect(parsed.version).toBe(33);
     const loaded = restore(parsed);
     expect(loaded.state.stunTimer).toBe(0);
     expect(loaded.state.eagleEyeShots).toBe(5);
     expect(snapshot(loaded)).toEqual(saved);
   });
 
-  it('round-trips a partially elapsed stun and resumes its exact expiry', () => {
+  it('round-trips partially elapsed stun and resistance timers and resumes their expiry', () => {
     const { session } = arena();
     hit(session);
     session.tick(0.4);
@@ -348,6 +468,10 @@ describe('stun save compatibility', () => {
     loaded.tick(0.6);
     expect(loaded.state.isStunned).toBe(false);
     expect(loaded.state.stats.energyPerKill).toBe(7);
+    expect(stunResistance(loaded)?.stacks).toBe(1);
+    expect(stunResistance(loaded)?.remaining).toBeCloseTo(17);
+    loaded.tick(17);
+    expect(stunResistance(loaded)).toBeUndefined();
   });
 
   it.each([-1, 1.01, NaN, Infinity, '1', null, undefined])(
@@ -359,9 +483,35 @@ describe('stun save compatibility', () => {
     },
   );
 
-  it('rejects active stun before piercing strikes unlock', () => {
+  it.each([
+    [undefined, 1],
+    [0, 1],
+    [18.01, 1],
+    [NaN, 1],
+    [18, undefined],
+    [18, 0],
+    [18, 1.5],
+    [18, 5],
+  ])('rejects invalid resistance timer %s and stacks %s', (stunResistanceTimer, stacks) => {
+    const { session } = arena();
+    const saved = snapshot(session);
+    expect(
+      parseSave({
+        ...saved,
+        state: { ...saved.state, stunResistanceTimer, stunResistanceStacks: stacks },
+      }),
+    ).toBeNull();
+  });
+
+  it('rejects active stun and resistance before piercing strikes unlock', () => {
     const { session } = arena(60);
     const saved = snapshot(session);
     expect(parseSave({ ...saved, state: { ...saved.state, stunTimer: 1 } })).toBeNull();
+    expect(
+      parseSave({
+        ...saved,
+        state: { ...saved.state, stunResistanceTimer: 18, stunResistanceStacks: 1 },
+      }),
+    ).toBeNull();
   });
 });

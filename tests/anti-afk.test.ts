@@ -55,7 +55,8 @@ describe('anti-AFK through player commands and gameplay time', () => {
     session.refreshStats();
     for (const ability of ['stand', 'lastHope', 'adrenaline'] as const)
       expect(session.activateAbility(ability)).toBe('activated');
-    session.tick(22);
+    session.state.levelTimer = session.state.levelTimerMax = 104;
+    session.tick(102);
     expect(session.state.antiAfkIdleTimer).toBeCloseTo(2);
     expect(session.state.antiAfkStacks).toBe(0);
     session.tick(1);
@@ -233,10 +234,10 @@ describe('anti-AFK through player commands and gameplay time', () => {
     const first = breach(session, 100);
     expect(session.state.antiAfkDamagePercent).toBe(20);
     expect(first).toMatchObject({ hp: session.state.rules.value('incomingDamage', 100) });
-    expect(first?.hp).toBe(88); // Includes level-ten armor after the 20% penalty.
+    expect(first?.hp).toBe(90); // Includes level-ten armor after the 20% penalty.
     const second = breach(session, 100);
     expect(session.state.antiAfkDamagePercent).toBe(30);
-    expect(second?.hp).toBe(95);
+    expect(second?.hp).toBe(98);
     session.tick(0.1);
     expect(session.state.antiAfkStacks).toBe(3);
   });
@@ -247,8 +248,8 @@ describe('anti-AFK through player commands and gameplay time', () => {
     for (let i = 0; i < 50; i++) addSpider(session, 'normal', i % 9, 1, 0);
     session.tick(0.01);
     expect(session.state.antiAfkDamagePercent).toBe(510);
-    expect(session.state.stats.damageFactor).toBeCloseTo(4.448326);
-    expect(resourceDescription(session.state, 'hp')).toContain('Общее увеличение урона - 344.8%');
+    expect(session.state.stats.damageFactor).toBeCloseTo(4.586306);
+    expect(resourceDescription(session.state, 'hp')).toContain('Общее увеличение урона - 358.6%');
   });
 
   it('stops stacking immediately on spending, retains damage for ten seconds and does not restart the timer', () => {
@@ -262,7 +263,7 @@ describe('anti-AFK through player commands and gameplay time', () => {
     session.tick(1);
     session.shootLane(1);
     expect(session.state.antiAfkRecoveryTimer).toBe(9);
-    expect(breach(session, 100)?.hp).toBe(88);
+    expect(breach(session, 100)?.hp).toBe(90);
     expect(session.state.antiAfkStacks).toBe(2);
     session.state.energy = 0;
     advance(session, 9 - 2 / 60);
@@ -375,7 +376,7 @@ describe('anti-AFK through player commands and gameplay time', () => {
       { stat: 'blockPower', kind: 'flat', value: 10 },
     ]);
     session.refreshStats();
-    expect(breach(session, 100)).toMatchObject({ hp: 43, blockedDamage: 52 });
+    expect(breach(session, 100)).toMatchObject({ hp: 36, blockedDamage: 62 });
   });
 
   it('freezes detection in menus and recovery on pause, then allows a fresh idle cycle', () => {
@@ -455,7 +456,7 @@ describe('anti-AFK through player commands and gameplay time', () => {
       abilities: current.abilities.slice(0, 10),
       state: previousState,
     })!;
-    expect(migrated.version).toBe(32);
+    expect(migrated.version).toBe(33);
     expect(migrated.state).toMatchObject({
       antiAfkIdleTimer: 0,
       antiAfkStacks: 0,

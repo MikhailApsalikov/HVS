@@ -114,7 +114,7 @@ describe('magic talent update through session commands', () => {
         { id: 'hunterMastery', rank: 3 },
       ]);
       session.refreshStats();
-      expect(session.state.stats.intellect).toBe(449);
+      expect(session.state.stats.intellect).toBe(320);
       for (let rank = 1; rank <= 10; rank++) {
         expect(session.upgradeTalent('permafrost')).toBe(true);
         expect(session.state.stats.permafrostSlow).toBeCloseTo(0.04 * rank);
@@ -125,7 +125,7 @@ describe('magic talent update through session commands', () => {
         { stat: 'intellect', kind: 'flat', value: 20 },
       ]);
       session.refreshStats();
-      expect(session.state.stats.intellect).toBe(474);
+      expect(session.state.stats.intellect).toBe(345);
       expect(session.state.stats.permafrostSlow).toBe(0.4);
       session.state.character.removeModifiers('test:intellect');
       session.refreshStats();
@@ -171,7 +171,7 @@ describe('magic talent update through session commands', () => {
       const session = game(20);
       const spider = addSpider(session, type, 0, 0, 0, 0.1);
       session.talents.loadFromSave([{ id: 'permafrost', rank: 5 }]);
-      session.state.character.setBase('intellect', 162);
+      session.state.character.setBase('intellect', 164);
       session.refreshStats();
       expect(session.state.stats.intellect).toBe(200);
       session.tick(0.5);
@@ -181,7 +181,7 @@ describe('magic talent update through session commands', () => {
       session.tick(0.5);
       expect(spider.y).toBeCloseTo(0.064);
       expect(newcomer.y).toBeCloseTo(0.04);
-      session.state.character.setBase('intellect', 362);
+      session.state.character.setBase('intellect', 364);
       session.refreshStats();
       session.tick(0.5);
       expect(spider.y).toBeCloseTo(0.088);

@@ -165,12 +165,12 @@ describe('magic costs and item effectiveness through the session API', () => {
         { id: 'fireExplosion', rank: 1 },
         { id: 'lightningShield', rank: 1 },
       ]);
-      const baseIntellect = session.state.stats.intellect;
+      const baseIntellect = session.state.rules.explain('intellect').afterFlatPenalties;
       session.state.phase = 'levelUp';
       for (const id of ['l001', 'l002', 'l028', 'l032']) expect(session.buyItem(id)).toBe(true);
       const factor = 1 + 0.06 * rank;
       expect(session.state.stats.intellect).toBe(
-        baseIntellect + Math.round((830 * (100 + 6 * rank)) / 100),
+        Math.round(baseIntellect + (830 * (100 + 6 * rank)) / 100),
       );
       expect(session.state.stats['armageddon.cooldown']).toBe(180 - 30 * factor);
       expect(session.state.stats['armageddon.duration']).toBeCloseTo(3 + factor);
@@ -271,7 +271,7 @@ describe('permanent Recharge growth and save migration', () => {
     const saved = snapshot(session);
     const { rechargeUses: _uses, ...oldState } = saved.state;
     const migrated = parseSave({ ...saved, version: 28, state: oldState })!;
-    expect(migrated.version).toBe(32);
+    expect(migrated.version).toBe(33);
     const loaded = restore(migrated);
     expect(loaded.state.rechargeUses).toBe(0);
     expect(loaded.state.getAbility('recharge').remainingCooldown).toBe(240);

@@ -49,3 +49,10 @@ export const DEBUFFS = {
     maxReductionPercent: 100,
   },
 } as const;
+
+export const STUN_RESISTANCE = {
+  name: 'Устойчивость к оглушению',
+  duration: 18,
+  durationReductionPerStack: 25,
+  maxStacks: 4,
+} as const;

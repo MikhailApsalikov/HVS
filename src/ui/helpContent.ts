@@ -15,7 +15,7 @@ import { DIFFICULTIES } from '../content/difficulties.js';
 import { ABILITIES, ABILITY_ORDER } from '../content/abilities.js';
 import { TALENTS, TALENT_ORDER, TALENT_TIER_RULES } from '../content/talents.js';
 import { SPIDERS, SPECIAL_SPIDER_ORDER, spiderName } from '../content/spiders.js';
-import { DEBUFFS } from '../content/debuffs.js';
+import { DEBUFFS, STUN_RESISTANCE } from '../content/debuffs.js';
 import { ITEM_CATALOG } from '../content/items.js';
 import type { SpiderType } from '../domain/types.js';
 import {
@@ -143,6 +143,7 @@ export function helpContent(): string {
       'Дебафф паука накладывается, если его удар нанёс урон здоровью или поглощающему щиту. Полный блок, уклонение и неуязвимость защищают от наложения. Повторное наложение обычно обновляет время, а «Яд» дополнительно сохраняет стаки. Длительность рассчитывается по текущему уровню в момент прорыва.',
       '«Божественный щит», «Зоркость» и «Обучение на ошибках» снимают дебаффы согласно описаниям. «Устойчивость к ядам» сокращает их длительность. «Магическая броня» ослабляет эффекты и при полном сопротивлении делает невосприимчивым к ним, кроме «Оглушения». «Истощение» не снимается.',
       `«Оглушение» запрещает стрелять и блокировать, обнуляет энергию за убийства и прорывы. Длится ${DEBUFFS.stun.duration} с + ${DEBUFFS.stun.durationPerLevel} с за каждый уровень после ${PIERCING_STRIKE.unlockLevel}. Во время него доступны заморозка времени и способности, снимающие дебаффы пауков.`,
+      `«${STUN_RESISTANCE.name}» сокращает длительность следующих оглушений на ${STUN_RESISTANCE.durationReductionPerStack}% за стак. Стак даётся, когда оглушение накладывается или продлевает оставшееся время. Каждый новый стак обновляет общий таймер до ${STUN_RESISTANCE.duration} с. При ${STUN_RESISTANCE.maxStacks} стаках действует иммунитет к новым оглушениям до конца общего таймера.`,
       'Остальные дебаффы описаны у соответствующих пауков, баффы — у способностей и талантов ниже. Все таймеры останавливаются на паузе и при выборе талантов.',
     ),
     abilities:
