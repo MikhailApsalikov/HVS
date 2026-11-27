@@ -15,6 +15,7 @@ import { StandShieldOverlay } from './overlays/StandShieldOverlay.js';
 import { AdrenalineOverlay } from './overlays/AdrenalineOverlay.js';
 import { AntiAfkOverlay } from './overlays/AntiAfkOverlay.js';
 import { PreparationOverlay } from './overlays/PreparationOverlay.js';
+import { TooltipManager } from './components/TooltipManager.js';
 
 export interface MenuActions {
   start(difficulty: Difficulty): void;
@@ -100,6 +101,7 @@ export class GameApp {
     this.showMenu();
   }
   private show(screen: string): void {
+    TooltipManager.getInstance().hide();
     for (const element of this.root.querySelectorAll<HTMLElement>('[data-screen]'))
       element.classList.toggle('screen--active', element.dataset.screen === screen);
   }
@@ -115,6 +117,7 @@ export class GameApp {
     items: ItemSystem,
     actions: LevelUpActions,
   ): void {
+    TooltipManager.getInstance().hide();
     this.progression.show(state, talents, items, actions);
   }
   showGameOver(state: GameState): void {

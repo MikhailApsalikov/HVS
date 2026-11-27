@@ -54,6 +54,7 @@ export class ShopPanel {
               }
             },
             `Продажа: ${coinAmount(salePrice(item.price))}`,
+            state.stats.itemEffectiveness > 1,
           )
         : document.createElement('button');
       if (!item) {
@@ -156,6 +157,7 @@ export class ShopPanel {
               }
             },
             `Цена: ${coinAmount(price)}<br><span class="${canBuy ? '' : 'action-unavailable'}">${reason}</span>`,
+            state.stats.itemEffectiveness > 1,
           ),
         );
       }
@@ -177,6 +179,7 @@ export class ShopPanel {
     enabled: boolean,
     action: () => void,
     footer: string,
+    rationalityActive: boolean,
   ): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
@@ -193,7 +196,9 @@ export class ShopPanel {
       const ability = itemAbilityDescription(item);
       this.tooltip.show(
         button,
-        `<div class="tooltip__title">${escapeHtml(item.name)}</div>${itemStatLines(item)
+        `<div class="tooltip__title">${escapeHtml(item.name)}</div>${rationalityActive ? '<p class="tooltip__effect">Значения до усиления «Рациональностью».</p>' : ''}${itemStatLines(
+          item,
+        )
           .map((line) => `<div class="tooltip__stat">${escapeHtml(line)}</div>`)
           .join(
             '',

@@ -44,6 +44,10 @@
     {
       "id": "reset-cosmetic-version-on-balance",
       "type": "none"
+    },
+    {
+      "id": "tooltip-help-accuracy-audit",
+      "type": "cosmetic"
     }
   ]
 }

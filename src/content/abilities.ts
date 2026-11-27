@@ -23,7 +23,7 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     sprite: 'AbilityFreeze',
     unlockLevel: 4,
     usableWhileStunned: true,
-    description: 'Останавливает время. Повторное нажатие возобновляет игру.',
+    description: 'Останавливает время. Повторное нажатие возобновляет игру бесплатно.',
   },
   blizzard: {
     name: 'Вьюга',
@@ -31,7 +31,7 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     sprite: 'AbilityBlizzard',
     unlockLevel: 20,
     description:
-      'Снижает скорость всех пауков на поле на {blizzard.slow} на {blizzard.duration} с.',
+      'На {blizzard.duration} с замедляет на {blizzard.slow} пауков, уже находящихся на поле в момент применения.',
     effectStat: 'blizzard.duration',
     effectKind: 'flat',
   },
@@ -59,7 +59,7 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     key: 'W',
     sprite: 'AbilityVolley',
     unlockLevel: 8,
-    description: 'Выпускает {volley.lanes} стрел из случайных разных линий.',
+    description: 'Выпускает {volley.lanes} обычных стрел из случайных разных линий.',
     effectStat: 'volley.lanes',
     effectKind: 'flat',
   },
@@ -71,7 +71,7 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     talent: 'divineShield',
     clearsSpiderDebuffs: true,
     description:
-      'Снимает все дебаффы, включая штраф за бездействие, и делает вас неуязвимым на {stand.duration} секунд.',
+      'Снимает дебаффы от пауков и штраф за бездействие. Даёт неуязвимость на {stand.duration} с. Во время «Истощения» способность недоступна.',
     effectStat: 'stand.duration',
     effectKind: 'flat',
   },
@@ -81,7 +81,7 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     sprite: 'AbilityArmageddon',
     unlockLevel: 30,
     description:
-      'Сжигает всех пауков на поле.\nТребует {armageddon.charge} с подготовки.\nДействует {armageddon.duration} с и уничтожает также пауков, появляющихся в это время.',
+      'Через {armageddon.charge} с после применения сжигает всех пауков на поле.\nДействует {armageddon.duration} с и уничтожает также пауков, появляющихся в это время.',
     effectStat: 'armageddon.duration',
     effectKind: 'flat',
   },
@@ -101,7 +101,7 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     unlockLevel: 20,
     talent: 'lastHope',
     description:
-      'На {lastHope.duration} секунд повышает вероятность блока на {lastHope.blockChance}.\nПовышает итоговую силу блока на {lastHope.blockPowerPercent}%.',
+      'На {lastHope.duration} с добавляет {lastHope.blockChance} к шансу блока и повышает итоговую силу блока на {lastHope.blockPowerPercent}%.',
     effectStat: 'lastHope.duration',
     effectKind: 'flat',
   },
@@ -113,7 +113,7 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     unlockLevel: 60,
     talent: 'adrenaline',
     description:
-      'Даёт {adrenaline.shots} выстрелов без расхода энергии и снижает перезарядку лучников на {adrenaline.shootCooldownReduction}%.\nДействует не более {adrenaline.duration} с и заканчивается при расходовании всех выстрелов.',
+      'Сбрасывает перезарядку лучников и даёт {adrenaline.shots} обычных выстрелов без расхода энергии. Сокращает их перезарядку на {adrenaline.shootCooldownReduction}%.\nДействует не более {adrenaline.duration} с или до расходования всех зарядов. Способности вроде «Залпа» заряды не тратят.',
     effectStat: 'adrenaline.shots',
     effectKind: 'flat',
   },
@@ -125,7 +125,7 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     talent: 'eagleEye',
     clearsSpiderDebuffs: true,
     description:
-      'Следующие {eagleEye.shots} выстрелов лучников будут критическими со 100% вероятностью.\nСнимает все дебаффы от пауков.\nДействует не более {eagleEye.duration} с и заканчивается при расходовании всех выстрелов.',
+      'Даёт {eagleEye.shots} зарядов для обычных выстрелов. Каждая вылетевшая за заряд стрела гарантированно критическая.\nСнимает все дебаффы от пауков.\nДействует не более {eagleEye.duration} с или до расходования всех зарядов. «Залп» и «Прицельный огонь» заряды не тратят.',
     effectStat: 'eagleEye.shots',
     effectKind: 'flat',
   },
@@ -146,7 +146,7 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     unlockLevel: 10,
     talent: 'lightningArrows',
     description:
-      'Заряжает всех лучников молнией. Следующая атака каждого лучника становится электрической и при попадании в паука запускает цепную молнию, атакующую до {lightningArrows.jumps} пауков. Паук выбирается случайно среди тех, кто находится на одной из соседних линий.',
+      'Заряжает всех лучников молнией. Число зарядов на лучника — {lightningArrows.charges}. Очередная выпущенная с линии стрела расходует заряд. При первом попадании такой стрелы молния совершает до {lightningArrows.jumps} дополнительных перескоков, выбирая случайную цель на соседней линии от текущей цели.',
   },
   lightningShield: {
     name: 'Щит молний',
@@ -154,7 +154,7 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     sprite: 'AbilityLightningShield',
     unlockLevel: 30,
     talent: 'lightningShield',
-    description: `Окружает вас щитом молний на {lightningShield.duration} с, поглощающим до {lightningShield.absorption} урона.\nЕсли изучены «Стрелы молний» и у вас больше ${LIGHTNING_SHIELD.energyThreshold} энергии, поглощение урона выпускает в пауков ответную цепную молнию не чаще раза в {lightningShield.procCooldown} с. Ответная молния расходует {lightningShield.procCost} энергии, только если атакует хотя бы одного паука.`,
+    description: `На {lightningShield.duration} с даёт щит, поглощающий до {lightningShield.absorption} урона. Поглощённый удар всё равно может наложить дебафф. Щит поглощает и урон яда.\nЕсли изучены «Стрелы молний» и у вас больше ${LIGHTNING_SHIELD.energyThreshold} энергии, поглощение урона может выпустить ответную молнию. Она выбирает цель на соседней линии, а при поглощении яда — среди всех живых пауков. Срабатывает не чаще раза в {lightningShield.procCooldown} с. Ответная молния расходует {lightningShield.procCost} энергии, только если найдена цель.`,
   },
 };
 /** Stable storage order; the HUD has its own order by level, then keyboard position. */

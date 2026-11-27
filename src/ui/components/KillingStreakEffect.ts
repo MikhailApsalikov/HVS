@@ -22,14 +22,9 @@ export class KillingStreakEffect {
     this.status = document.createElement('div');
     this.status.className = 'killing-streak__status';
     this.pips.after(this.status);
-    const tooltip = TooltipManager.getInstance();
-    const show = () => {
-      if (this.state) tooltip.show(this.container, killingStreakDescription(this.state));
-    };
-    this.container.addEventListener('mouseenter', show);
-    this.container.addEventListener('focus', show);
-    this.container.addEventListener('mouseleave', () => tooltip.hide());
-    this.container.addEventListener('blur', () => tooltip.hide());
+    TooltipManager.getInstance().bindLive(this.container, () =>
+      this.state ? killingStreakDescription(this.state) : '',
+    );
   }
 
   render(state: GameState): void {

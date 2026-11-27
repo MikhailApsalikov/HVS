@@ -2,6 +2,8 @@ export class TooltipManager {
   private static _instance: TooltipManager | null = null;
   private readonly _el: HTMLElement;
   private currentAnchor: HTMLElement | null = null;
+  private currentHtml = '';
+  private liveContent: (() => string) | null = null;
 
   private constructor() {
     this._el = document.createElement('div');
@@ -17,7 +19,33 @@ export class TooltipManager {
   }
 
   public show(anchor: HTMLElement, html: string): void {
+    this.liveContent = null;
+    this.render(anchor, html);
+  }
+
+  public bindLive(anchor: HTMLElement, content: () => string): void {
+    const show = () => {
+      const html = content();
+      if (!html) return;
+      this.show(anchor, html);
+      this.liveContent = content;
+    };
+    anchor.addEventListener('mouseenter', show);
+    anchor.addEventListener('focus', show);
+    anchor.addEventListener('mouseleave', () => this.hide(anchor));
+    anchor.addEventListener('blur', () => this.hide(anchor));
+  }
+
+  public refresh(): void {
+    if (!this.currentAnchor || !this.liveContent) return;
+    const html = this.currentAnchor.hidden ? '' : this.liveContent();
+    if (!html) this.hide();
+    else if (html !== this.currentHtml) this.render(this.currentAnchor, html);
+  }
+
+  private render(anchor: HTMLElement, html: string): void {
     this.currentAnchor = anchor;
+    this.currentHtml = html;
     this._el.innerHTML = html;
     this._el.classList.add('game-tooltip--visible');
 
@@ -52,5 +80,6 @@ export class TooltipManager {
     if (anchor && !this.isShowing(anchor)) return;
     this._el.classList.remove('game-tooltip--visible');
     this.currentAnchor = null;
+    this.liveContent = null;
   }
 }

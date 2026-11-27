@@ -453,7 +453,9 @@ describe('spider debuffs through session commands', () => {
     const hp = session.state.hp;
     session.tick(5);
     expect(session.state.hp).toBe(hp);
-    expect(abilityDescription(session.state, 'stand')).toContain('Снимает все дебаффы');
+    expect(abilityDescription(session.state, 'stand')).toContain(
+      'Снимает дебаффы от пауков и штраф за бездействие',
+    );
   });
 
   it('leaves one health after a poison tick and allows the level to complete', () => {

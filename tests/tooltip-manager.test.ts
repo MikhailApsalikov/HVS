@@ -71,4 +71,21 @@ describe('shared tooltip ownership', () => {
     expect(tooltip.isShowing(resource)).toBe(false);
     expect(visible.has('game-tooltip--visible')).toBe(false);
   });
+
+  it('refreshes the hovered content without replacing a tooltip opened by another control', () => {
+    const archer = Object.assign(new EventTarget(), anchor()) as EventTarget & HTMLElement;
+    let charges = 5;
+    tooltip.bindLive(archer, () => `Зарядов — ${charges}`);
+    archer.dispatchEvent(new Event('mouseenter'));
+    expect(element.innerHTML).toBe('Зарядов — 5');
+    charges = 4;
+    tooltip.refresh();
+    expect(element.innerHTML).toBe('Зарядов — 4');
+
+    tooltip.show(anchor(), 'Effect');
+    archer.dispatchEvent(new Event('mouseleave'));
+    tooltip.refresh();
+    expect(element.innerHTML).toBe('Effect');
+    expect(visible.has('game-tooltip--visible')).toBe(true);
+  });
 });

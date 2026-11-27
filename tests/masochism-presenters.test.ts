@@ -29,7 +29,7 @@ describe('masochism presentation through session commands', () => {
       const session = arena(rank);
       const description = talentDescription('masochism', rank, session.state.stats);
       expect(description).toContain(`${healthCost} за единицу энергии`);
-      expect(description).toContain(`не опускается ниже ${minHpPercent}% максимума`);
+      expect(description).toContain(`останется хотя бы ${minHpPercent}% максимального здоровья`);
       expect(description).toContain('«Залп»');
       expect(description).toContain('«Прицельный огонь»');
       expect(description).not.toContain('{');

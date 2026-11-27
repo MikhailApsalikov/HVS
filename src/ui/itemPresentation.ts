@@ -3,6 +3,7 @@ import { itemModifiers } from '../domain/rules/itemModifiers.js';
 import { ABILITIES } from '../content/abilities.js';
 import { TALENTS } from '../content/talents.js';
 import { formatStat } from './presenters.js';
+import type { StatModifier } from '../domain/rules/stats.js';
 
 export interface ItemFilters {
   readonly name: string;
@@ -65,12 +66,7 @@ export function itemStatLines(item: ItemDefinition): string[] {
   });
 }
 
-export function itemAbilityDescription(item: ItemDefinition): string | null {
-  if (item.abilityMod?.effects) return item.abilityMod.description;
-  const effect = itemModifiers(item, 'preview')[item.stats.length];
-  if (!effect || !item.abilityMod) return null;
-  const id = item.abilityMod.abilityId;
-  const name = `«${id === 'killingStreak' || id === 'improvedCriticalShot' || id === 'fireExplosion' || id === 'permafrost' ? TALENTS[id].name : ABILITIES[id].name}»`;
+function describeAbilityModifier(effect: StatModifier, name: string): string | null {
   const value = Math.abs(effect.value);
   const amount = (effect.kind === 'percent' ? `${value}%` : formatStat(effect.stat, value)).replace(
     '.',
@@ -83,12 +79,14 @@ export function itemAbilityDescription(item: ItemDefinition): string | null {
     return `Снижает расход энергии способности ${name} на ${amount}.`;
   if (effect.stat.endsWith('.duration'))
     return `Увеличивает длительность способности ${name} на ${seconds}.`;
-  if (
-    effect.stat === 'volley.lanes' ||
-    effect.stat === 'eagleEye.shots' ||
-    effect.stat === 'adrenaline.shots'
-  )
+  if (effect.stat === 'volley.lanes')
     return `Увеличивает количество стрел, выпускаемых способностью ${name}, на ${amount}.`;
+  if (effect.stat === 'eagleEye.shots')
+    return `Увеличивает число зарядов «Зоркости» для обычных выстрелов на ${amount}.`;
+  if (effect.stat === 'adrenaline.shots')
+    return `Увеличивает число бесплатных обычных выстрелов от «Адреналина» на ${amount}.`;
+  if (effect.stat === 'aimedFire.waves')
+    return `Увеличивает число выстрелов каждого лучника за одно применение «Прицельного огня» на ${amount}.`;
   if (effect.stat === 'killingStreak.maxStacks')
     return `Увеличивает максимальное количество эффектов «Череды убийств» на ${amount}.`;
   if (effect.stat === 'heal.amount')
@@ -97,5 +95,30 @@ export function itemAbilityDescription(item: ItemDefinition): string | null {
     return `Увеличивает количество энергии, восстанавливаемой способностью ${name}, на ${amount}.`;
   if (effect.stat === 'improvedCriticalShotChance')
     return `Увеличивает шанс тройного крита среди критических выстрелов на ${amount}.`;
-  return item.abilityMod.description;
+  if (effect.stat === 'fireExplosion.chance')
+    return `Добавляет ${amount} к шансу «Огненного взрыва».`;
+  if (effect.stat === 'lightningArrows.charges')
+    return `«Стрелы молний» дают каждому лучнику дополнительные заряды. Прибавка — ${amount}.`;
+  if (effect.stat === 'lightningArrows.sameLane')
+    return 'Если на соседних линиях нет целей, цепная молния может выбрать паука текущей линии.';
+  if (effect.stat === 'globalSpiderSlow')
+    return `Постоянно замедляет всех пауков на поле на ${amount}.`;
+  if (effect.stat === 'lightningArrows.jumps')
+    return `Увеличивает число перескоков цепной молнии на ${amount}.`;
+  if (effect.stat === 'lightningShield.procCooldown')
+    return `Сокращает интервал ответных молний «Щита молний» на ${seconds}.`;
+  return null;
+}
+
+export function itemAbilityDescription(item: ItemDefinition): string | null {
+  if (!item.abilityMod) return null;
+  const id = item.abilityMod.abilityId;
+  const name = `«${id === 'killingStreak' || id === 'improvedCriticalShot' || id === 'fireExplosion' || id === 'permafrost' ? TALENTS[id].name : ABILITIES[id].name}»`;
+  return (
+    itemModifiers(item, 'preview')
+      .slice(item.stats.length)
+      .map((effect) => describeAbilityModifier(effect, name))
+      .filter(Boolean)
+      .join(' ') || item.abilityMod.description
+  );
 }

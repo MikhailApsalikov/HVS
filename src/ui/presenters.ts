@@ -31,14 +31,6 @@ function formatPercent(value: number): string {
   return `${Number(value.toFixed(4))}%`;
 }
 export function formatStat(id: StatId, value: number): string {
-  if (
-    id.endsWith('.cooldown') ||
-    id.endsWith('.duration') ||
-    id === 'armageddon.charge' ||
-    id === 'levelDuration' ||
-    id === 'spawnInterval'
-  )
-    return value < 0 ? `-${formatSeconds(-value)}` : formatSeconds(value);
   if (id === 'damageFactor' || id === 'armorReduction')
     return `${Number((value * 100).toFixed(1))}%`;
   if (
@@ -106,11 +98,12 @@ export function talentDescription(id: TalentId, rank: number, stats: ResolvedSta
       if (key === 'learningFatalShieldDuration') return String(learningFatalShieldDuration(rank));
       if (key === 'masochismHealthPerEnergy') return String(masochismHealthPerEnergy(rank));
       if (key === 'masochismAgility') return String(MASOCHISM.agilityPerRank * rank);
-      if (key === 'explosionChance')
-        return formatStat(
-          'fireExplosion.chance',
-          stats['fireExplosion.chance'] || talentEffectValue(id, rank, 'fireExplosion.chance'),
-        );
+      if (key === 'explosionChance') {
+        const chance = stats['fireExplosion.chance'];
+        return chance > 0
+          ? formatStat('fireExplosion.chance', chance)
+          : `${formatStat('fireExplosion.chance', talentEffectValue(id, rank, 'fireExplosion.chance'))} до бонусов предметов`;
+      }
       if (key === 'masochismMinHpPercent') return String(masochismMinHpFraction(rank) * 100);
       if (key === 'streakInterval')
         return formatSeconds(talentEffectValue(id, rank, 'killingStreak.interval'));
@@ -132,8 +125,6 @@ export function talentDescription(id: TalentId, rank: number, stats: ResolvedSta
       const amount = Math.abs(effect.value);
       if (effect.kind === 'percent') return `${Number(amount.toFixed(4))}%`;
       if (effect.stat === 'blizzard.slow') return percentagePoints(amount);
-      if (effect.stat.endsWith('.duration'))
-        return String(Number(amount.toFixed(STATS[effect.stat].policy.digits)));
       return formatStat(effect.stat, amount);
     });
   const abilityId = ABILITY_ORDER.find((abilityId) => ABILITIES[abilityId].talent === id)!;
@@ -150,7 +141,7 @@ const ATTRIBUTE_EFFECT_TEXT: Partial<Record<StatId, string>> = {
   coinsPerSec: 'Приносит дополнительно {value} монет каждую секунду.',
   blockPower: 'Увеличивает силу блока на {value} единиц.',
   hpPerKill: 'Каждое убийство восстанавливает {value} здоровья.',
-  dodgeChance: 'Дает {value} вероятности уклониться от урона.',
+  dodgeChance: 'Даёт {value} вероятности уклониться от удара.',
   'killingStreak.killAdvance':
     'Каждое убийство стрелой приближает следующий эффект «Череды убийств» на {value} с.',
   armor: 'Увеличивает броню на {value} единиц.',
@@ -164,7 +155,7 @@ const ATTRIBUTE_EFFECT_TEXT: Partial<Record<StatId, string>> = {
   maxEnergy: 'Увеличивает максимальный запас энергии на {value} единиц.',
   energyRegen: 'Восстанавливает дополнительно {value} энергии каждую секунду.',
   'heal.amount': '«Лечение» восстанавливает на {value} здоровья больше.',
-  'prep.restore': '«Подготовка» восстанавливает на {value} энергии больше.',
+  'prep.restore': '«Подготовка» мгновенно восстанавливает на {value} энергии больше.',
   spiderDebuffResistance: 'Снижает эффективность дебаффов пауков, кроме «Оглушения», на {value}.',
 };
 function attributeEffectDescription(effect: StatModifier): string {
@@ -214,20 +205,18 @@ function abilityEffectDescription(id: AbilityId, stats: ResolvedStats): string {
       [...line.matchAll(/\{([\w.]+)\}/g)].every(([, key]) => stats[key as StatId] !== 0),
     )
     .join('\n');
-  let result = fillDescription(description, (key) =>
-    key.endsWith('.duration')
-      ? String(Number(stats[key as StatId].toFixed(STATS[key as StatId].policy.digits)))
+  const result = fillDescription(description, (key) =>
+    key === 'lastHope.blockChance'
+      ? percentagePoints(stats[key])
       : formatStat(key as StatId, stats[key as StatId]),
   );
-  if (id === 'lightningArrows') {
-    if (stats['lightningArrows.charges'] > 1)
-      result = result.replace(
-        'Следующая атака каждого лучника становится электрической',
-        'Следующие две атаки каждого лучника становятся электрическими',
-      );
-    if (stats['lightningArrows.sameLane'] > 0)
-      result += ' Если на соседних линиях нет целей, молния перескакивает на паука текущей линии.';
-  }
+  if (
+    (id === 'lightningArrows' || id === 'lightningShield') &&
+    stats['lightningArrows.sameLane'] > 0
+  )
+    return (
+      result + '\nЕсли на соседних линиях нет целей, молния может выбрать паука текущей линии.'
+    );
   return result;
 }
 function abilityUsageDescription(id: AbilityId, stats: ResolvedStats): string {
@@ -242,28 +231,45 @@ function abilityUsageDescription(id: AbilityId, stats: ResolvedStats): string {
     .filter(Boolean)
     .join('\n');
 }
-export function abilityDescription(state: GameState, id: AbilityId): string {
+function abilityUnlockDescription(id: AbilityId): string {
   const ability = ABILITIES[id];
-  const unlock = ability.talent
+  return ability.talent
     ? `Требуется талант «${TALENTS[ability.talent].name}»`
     : `Требуется уровень ${ability.unlockLevel}`;
+}
+export function abilityReferenceDescription(id: AbilityId, stats: ResolvedStats): string {
+  return descriptionParagraphs(
+    [
+      abilityEffectDescription(id, stats),
+      abilityUsageDescription(id, stats),
+      abilityUnlockDescription(id),
+    ].join('\n'),
+  );
+}
+export function abilityDescription(state: GameState, id: AbilityId): string {
+  const ability = ABILITIES[id];
   const cooldown = state.getAbility(id);
+  const resuming = id === 'freeze' && state.freezeActive;
   const reasons = [
     ...(state.isAbilityBlockedByStun(id) ? ['Недоступно во время «Оглушения».'] : []),
     ...(id === 'stand' && state.exhaustionTimer > 0
       ? ['Нельзя получить эффекты неуязвимости во время «Истощения».']
       : []),
-    ...(!state.isAbilityUnlocked(id) ? [unlock] : []),
+    ...(!state.isAbilityUnlocked(id) ? [abilityUnlockDescription(id)] : []),
     ...(cooldown.isOnCooldown
       ? [`Будет готово через ${formatSeconds(cooldown.remainingCooldown)} с`]
       : []),
-    ...(!state.canSpendEnergy(state.stats[`${id}.cost`], id) &&
-    !(id === 'freeze' && state.freezeActive)
+    ...(!resuming && !state.canSpendEnergy(state.stats[`${id}.cost`], id)
       ? ['Недостаточно энергии']
       : []),
   ];
   const activeTimer = state.abilityActiveTimer(id);
-  return `<div class="tooltip__title">${ability.name} · ${ability.key}</div>${descriptionParagraphs(abilityEffectDescription(id, state.stats))}${descriptionParagraphs(abilityUsageDescription(id, state.stats))}${activeTimer > 0 ? `<div>Действует ещё ${formatSeconds(activeTimer)} с</div>${id === 'adrenaline' ? `<div>Бесплатных выстрелов: ${state.adrenalineShots}</div>` : id === 'eagleEye' ? `<div>Критических выстрелов: ${state.eagleEyeShots}</div>` : ''}` : ''}${reasons.map((reason) => `<div class="action-unavailable">${reason}</div>`).join('')}`;
+  const description = resuming
+    ? 'Возобновляет игру без расхода энергии.'
+    : [abilityEffectDescription(id, state.stats), abilityUsageDescription(id, state.stats)].join(
+        '\n',
+      );
+  return `<div class="tooltip__title">${ability.name} · ${ability.key}</div>${descriptionParagraphs(description)}${activeTimer > 0 ? `<div>Действует ещё ${formatSeconds(activeTimer)} с</div>${id === 'adrenaline' ? `<div>Бесплатных выстрелов: ${state.adrenalineShots}</div>` : id === 'eagleEye' ? `<div>Критических выстрелов: ${state.eagleEyeShots}</div>` : ''}` : ''}${reasons.map((reason) => `<div class="action-unavailable">${reason}</div>`).join('')}`;
 }
 export function resourceDescription(state: GameState, id: string): string {
   const value = (stat: StatId) => formatStat(stat, state.stats[stat]);
@@ -314,15 +320,18 @@ export function coinsDescription(state: GameState): string {
         ? `Вероятность тройной награды за золотого паука — ${value('goldenJackpotChance')}.`
         : '',
       state.stats.breachRewardFraction > 0
-        ? `Дошедший паук приносит ${value('breachRewardFraction')} награды за его убийство.`
+        ? `Дошедший паук приносит ${value('breachRewardFraction')} обычной награды за его убийство. Бонусное золото золотого паука выдаётся только за убийство.`
         : '',
     ].join('\n'),
   )}`;
 }
+export function curseDescription(chance: number): string {
+  return `Каждая попытка выпустить стрелу с вероятностью ${formatPercent(chance * 100)} срывается, включая стрелы способностей и ответного «Залпа». Расход энергии и запуск перезарядки работают как обычно. При обычном выстреле заряды «Зоркости» и «Адреналина» тратятся даже при срыве. Электрический заряд сохраняется, пока стрела не вылетит.`;
+}
 function playerEffectDetail(effect: PlayerEffect): string {
   switch (effect.id) {
     case 'initialAssistance':
-      return `Восстановление здоровья увеличено на ${formatStat('hpRegen', effect.details!.hpRegen!)} в секунду, энергии — на ${formatStat('energyRegen', effect.details!.energyRegen!)} в секунду. Бонус уменьшается с каждым уровнем и исчезает на ${INITIAL_ASSISTANCE.endLevel}-м уровне. Нельзя рассеять.`;
+      return `Базовое восстановление здоровья увеличено на ${formatStat('hpRegen', effect.details!.hpRegen!)} в секунду, энергии — на ${Number(effect.details!.energyRegen!.toFixed(4))} в секунду. Бонус уменьшается с каждым уровнем и исчезает на ${INITIAL_ASSISTANCE.endLevel}-м уровне. Нельзя рассеять.`;
     case 'prep':
       return `Восстановление энергии увеличено на ${formatStat('energyRegen', effect.details!.energyRegen!)} в секунду.`;
     case 'lastHope':
@@ -337,11 +346,11 @@ function playerEffectDetail(effect: PlayerEffect): string {
     case 'fatalShield':
       return 'Неуязвимость. Фиксированная длительность, нельзя продлить.';
     case 'exhaustion':
-      return `Нельзя получить эффекты неуязвимости. Штраф к ловкости — ${effect.details!.agility} ед.`;
+      return `Нельзя получить новую неуязвимость или снова спастись с помощью «Обучения на ошибках». Штраф к ловкости — ${effect.details!.agility} ед.`;
     case 'adrenaline':
-      return `Выстрелы лучников бесплатны и без времени восстановления. Осталось — ${effect.stacks}.`;
+      return `Обычные выстрелы лучников бесплатны и без времени восстановления. Осталось — ${effect.stacks}.`;
     case 'eagleEye':
-      return `Выстрелы лучников гарантированно критические. Осталось — ${effect.stacks}.`;
+      return `Вылетевшие стрелы обычных выстрелов гарантированно критические. Осталось — ${effect.stacks}.`;
     case 'hunterReward':
       return `Пассивный доход увеличен на ${effect.details!.incomePercent}% и броня увеличена на ${effect.details!.armorPercent}%.`;
     case 'poisonResistance':
@@ -355,11 +364,11 @@ function playerEffectDetail(effect: PlayerEffect): string {
     case 'disease':
       return `Восстановление энергии в секунду, энергия за убийство и за прорыв уменьшены на ${effect.details!.energyPenalty}.`;
     case 'curse':
-      return `С вероятностью ${formatPercent(effect.details!.failureChance! * 100)} каждая стрела, включая стрелы способностей, не вылетает. Энергия расходуется и перезарядка запускается.`;
+      return curseDescription(effect.details!.failureChance!);
     case 'disorientation':
       return `Шанс блока уменьшен на ${formatPercent(effect.details!.blockReductionPercent!)}. Шанс уклонения от ловкости уменьшен на ${formatPercent(effect.details!.agilityDodgeReductionPercent!)}.`;
     case 'stun':
-      return 'Нельзя стрелять, блокировать атаки и получать энергию за убийства и прорывы. Доступны «Заморозка времени» и способности, снимающие дебаффы от пауков. «Магическая броня» не защищает от оглушения.';
+      return 'Нельзя делать новые выстрелы, блокировать атаки и получать энергию за убийства и прорывы. Уже выпущенные стрелы и запущенные волны «Прицельного огня» продолжают действовать. Доступны «Заморозка времени» и способности, снимающие дебаффы от пауков. «Магическая броня» не защищает от оглушения.';
     case 'stunResistance': {
       const reduction = effect.details!.stunDurationReductionPercent!;
       return reduction === 100
@@ -389,11 +398,11 @@ export function activeDebuffs(state: GameState) {
 export function shootDescription(state: GameState, lane: number): string {
   return `<div class="tooltip__title">Лучник ${lane}</div>${descriptionParagraphs(
     [
-      'Выпускает стрелу, которая поражает первого паука на этой линии.',
+      'Выпускает стрелу по этой линии. Критическая стрела может поразить нескольких пауков, пока у неё остаётся сила.',
       ...(state.isStunned ? ['Нельзя стрелять во время «Оглушения».'] : []),
       state.currentShootCost > 0
         ? `Выстрел расходует ${formatStat('shootCost', state.currentShootCost)} энергии.`
-        : '',
+        : 'Выстрел не расходует энергию.',
       (state.rules.criticalShotLearned || state.eagleEyeActive) &&
       state.currentCriticalShotChance > 0
         ? `Общий шанс критического выстрела — ${formatStat('criticalShotChance', state.currentCriticalShotChance)}.`
@@ -416,10 +425,13 @@ export function shootDescription(state: GameState, lane: number): string {
 }
 
 export function killingStreakDescription(state: GameState): string {
+  const discount = state.stats.shootCost - state.currentShootCost;
   return `<div class="tooltip__title">Череда убийств</div>${descriptionParagraphs(
     [
-      'Эффекты накапливаются, пока пауки не наносят урон.',
-      `Стоимость выстрела снижена на ${state.killingStreakStacks} энергии.`,
+      state.killingStreakLearned ? 'Эффекты накапливаются без потери здоровья от прорывов.' : '',
+      !state.adrenalineActive && discount > 0
+        ? `Стоимость выстрела снижена на ${discount} энергии.`
+        : '',
       state.killingStreakStacks > 0 && state.stats.enthusiasmChance > 0
         ? `«Увлечённость»: ${formatStat('enthusiasmChance', state.stats.enthusiasmChance)} шанс избежать урона, расходуя один эффект.`
         : '',
@@ -429,7 +441,7 @@ export function killingStreakDescription(state: GameState): string {
       state.killingStreakExcess > 0
         ? 'Избыток временных эффектов «Подготовки титана» постепенно исчезает.'
         : '',
-      'Урон от паука снимает один эффект.',
+      'Потеря здоровья от удара паука снимает один эффект и сбрасывает отсчёт следующего.',
     ].join('\n'),
   )}`;
 }

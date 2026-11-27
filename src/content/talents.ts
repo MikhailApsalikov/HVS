@@ -110,7 +110,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     name: 'Критический выстрел',
     sprite: 'TalentCriticalShot',
     effects: [flat('criticalShotChance', 0.03)],
-    description: `Каждый выстрел, кроме стрел «Залпа», с вероятностью {criticalShotChance} становится критическим.\nКритическая стрела убивает до ${CRITICAL_SHOT_POWER} пауков. Энергия даётся только за первого паука в цепочке.`,
+    description: `Добавляет {criticalShotChance} к шансу критического выстрела. Стрелы «Залпа» не бывают критическими.\nКритическая стрела имеет ${CRITICAL_SHOT_POWER} единицы силы и может убить нескольких пауков на одной линии. Энергия за убийство начисляется за каждого убитого паука.`,
   },
   eagleEye: {
     branch: 'shooting',
@@ -136,7 +136,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
         { ...flat('eagleEye.improvedCriticalShotChance', 0.00075), basePerRank: 0.03 },
       ],
     },
-    description: `С вероятностью {scaling.base} критическая стрела убивает до ${IMPROVED_CRITICAL_SHOT_POWER} пауков вместо ${CRITICAL_SHOT_POWER}.\nШанс дополнительно повышается на {scaling.value} за каждые {scaling.step} полных единиц ловкости. Во время «Зоркости» весь бонус этого таланта увеличен на 75%.`,
+    description: `Даёт {scaling.base} шанса усилить уже критическую стрелу до ${IMPROVED_CRITICAL_SHOT_POWER} единиц силы.\n+{scaling.value} к этому шансу за каждые {scaling.step} полных единиц ловкости. Во время «Зоркости» весь бонус этого таланта увеличен на 75%.`,
   },
   agileCriticalShot: {
     branch: 'shooting',
@@ -171,7 +171,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     name: 'Мазохизм',
     sprite: 'TalentMasochism',
     effects: [],
-    description: `При нехватке энергии выстрелы, «Залп» и «Прицельный огонь» расходуют здоровье: {masochismHealthPerEnergy} за единицу энергии.\nЗдоровье при этом не опускается ниже {masochismMinHpPercent}% максимума.\nЕсли удар паука оставляет вам меньше ${MASOCHISM.triggerHpFraction * 100}% здоровья, вы получаете +{masochismAgility} ловкости на ${MASOCHISM.duration} секунд.`,
+    description: `При обычном выстреле или применении способностей «Залп» и «Прицельный огонь» недостающую энергию можно покрыть здоровьем: {masochismHealthPerEnergy} за единицу энергии.\nОплата возможна, если после неё останется хотя бы {masochismMinHpPercent}% максимального здоровья.\nЕсли удар паука отнимает здоровье и оставляет вам меньше ${MASOCHISM.triggerHpFraction * 100}% максимума, вы получаете +{masochismAgility} ловкости на ${MASOCHISM.duration} с.`,
   },
   improvedPrep: {
     branch: 'magic',
@@ -215,7 +215,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
       percent('lightningArrows.cost', 40),
     ],
     description:
-      'Увеличивает число перескоков «Стрел молний» на {lightningArrows.jumps} и незначительно ускоряет цепь молний. Повышает стоимость способности на {lightningArrows.cost}.',
+      'Добавляет {lightningArrows.jumps} к числу перескоков цепной молнии и уменьшает задержку между ними на {lightningArrows.delay} с. Повышает стоимость «Стрел молний» на {lightningArrows.cost}.',
   },
   fireExplosion: {
     branch: 'magic',
@@ -224,7 +224,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     sprite: 'TalentFireExplosion',
     effects: [flat('fireExplosion.radius', 0.12 * 1.3)],
     fixedEffects: [flat('fireExplosion.chance', FIRE_EXPLOSION.chance)],
-    description: `Убийство паука стрелой с вероятностью {explosionChance} вызывает огненный взрыв, поражающий пауков рядом. Каждый ранг увеличивает область взрыва, а с ${FIRE_EXPLOSION.adjacentRank}-го ранга он задевает и соседние линии. Не расходует энергию.`,
+    description: `Прямое убийство стрелой может вызвать огненный взрыв, поражающий пауков рядом. Шанс взрыва — {explosionChance}. Каждый ранг увеличивает область взрыва, а с ${FIRE_EXPLOSION.adjacentRank}-го ранга он задевает и соседние линии. Не расходует энергию.`,
   },
   improvedArmageddon: {
     branch: 'magic',
@@ -249,7 +249,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     sprite: 'TalentTitanPreparation',
     effects: [flat('prep.stacks', 2)],
     description:
-      '«Подготовка» доводит число эффектов «Череды убийств» до {prep.stacks}, даже если этот талант не изучен.',
+      '«Подготовка» доводит число эффектов «Череды убийств» как минимум до {prep.stacks}, даже без изученной «Череды убийств».',
   },
   aimedFire: {
     branch: 'shooting',
@@ -266,7 +266,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     sprite: 'TalentKillingStreak',
     effects: [flat('killingStreak.interval', -5)],
     description:
-      'Каждые {streakInterval} с без урона получаете эффект «Череда убийств»: выстрелы стоят на 1 энергию меньше.\nЭффект складывается до {streakBaseStacks} раз. Урон от паука снимает один эффект.',
+      'Каждые {streakInterval} с без потери здоровья от прорывов получаете эффект «Череды убийств». Каждый эффект снижает стоимость обычного выстрела на 1 энергию.\nБазовый максимум — {streakBaseStacks} эффектов. Если удар паука отнимает здоровье, он снимает один эффект и сбрасывает отсчёт следующего.',
   },
   enthusiasm: {
     branch: 'shooting',
@@ -276,7 +276,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     prerequisite: { id: 'killingStreak', rank: 5 },
     effects: [flat('enthusiasmChance', 0.2)],
     description:
-      'Дает {enthusiasmChance} вероятности уклониться от урона.\nТребует активной «Череды убийств» и расходует один эффект.',
+      'Если после брони, блока и обычного уклонения от удара ещё остаётся урон и есть эффект «Череды убийств», даёт {enthusiasmChance} шанса уклониться. Успешное уклонение расходует один эффект.',
   },
   improvedKillingStreak: {
     branch: 'shooting',
@@ -483,7 +483,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     column: 2,
     sprite: 'TalentBestDefense',
     effects: [flat('blockVolleyChance', 0.006)],
-    description: `Когда паук доходит до вас, с вероятностью {blockVolleyChance} выпускает бесплатный «Залп» со всеми улучшениями.\nСрабатывает не чаще одного раза в ${BEST_DEFENSE_COOLDOWN} с и не мешает обычным выстрелам и способностям.`,
+    description: `Когда паук доходит до вас, с вероятностью {blockVolleyChance} выпускает бесплатный «Залп» со всеми улучшениями, даже если удар предотвращён.\nСрабатывает не чаще одного раза в ${BEST_DEFENSE_COOLDOWN} с. Во время «Оглушения» ответный залп недоступен.`,
   },
   warriorArmor: {
     name: 'Броня воина',
@@ -507,7 +507,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     column: 1,
     sprite: 'AbilityStand',
     effects: [],
-    description: `Получая от одного удара паука урон не меньше {learningDamageThreshold}% максимального здоровья после брони и блока, вы снимаете все дебаффы от пауков и становитесь неуязвимы на {learningShieldDuration} с. Срабатывает не чаще раза в ${LEARNING_FROM_MISTAKES.shieldCooldown} с.\nСмертельный удар оставляет вам 1 здоровья и даёт {learningFatalShieldDuration} с неуязвимости, даже если первый эффект ещё восстанавливается.\nПосле спасения вы получаете неснимаемое «Истощение» на ${LEARNING_FROM_MISTAKES.exhaustionDuration / 60} минут. На это время ловкость снижается на ${LEARNING_FROM_MISTAKES.exhaustionAgilityPerSave} за каждое спасение с начала партии, а талант и получение неуязвимости становятся недоступны.\nДлительность неуязвимости от таланта нельзя увеличить.`,
+    description: `Если один удар дошедшего паука отнимает хотя бы {learningDamageThreshold}% максимального здоровья, талант снимает дебаффы от пауков и даёт {learningShieldDuration} с неуязвимости. Срабатывает не чаще раза в ${LEARNING_FROM_MISTAKES.shieldCooldown} с.\nСмертельный удар оставляет вам 1 здоровья. Талант снимает дебаффы от пауков и даёт {learningFatalShieldDuration} с неуязвимости, даже если первый эффект ещё восстанавливается.\nПосле спасения вы получаете неснимаемое «Истощение» на ${LEARNING_FROM_MISTAKES.exhaustionDuration / 60} минут. На это время ловкость снижается на ${LEARNING_FROM_MISTAKES.exhaustionAgilityPerSave} за каждое спасение с начала партии, а талант и получение новой неуязвимости становятся недоступны. Уже выданный щит остаётся.\nДлительность неуязвимости от таланта нельзя увеличить.`,
   },
   willToWin: {
     name: 'Воля к победе',

@@ -223,7 +223,7 @@ describe('shooting progression and scaling', () => {
     expect(talentDescription('agileCriticalShot', 5, session.state.stats)).toContain('0.05%');
     expect(talentDescription('improvedCriticalShot', 8, session.state.stats)).toContain('32%');
     expect(talentDescription('improvedCriticalShot', 8, session.state.stats)).toContain(
-      'до 3 пауков вместо 2',
+      'до 3 единиц силы',
     );
     session.state.character.setBase('agility', 74);
     session.refreshStats();

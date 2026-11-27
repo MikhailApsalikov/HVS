@@ -147,7 +147,7 @@ describe.each([
       expect(description).toContain('Начальная помощь');
       expect(description).toContain(`на ${6 * multiplier} в секунду`);
       expect(description).toContain(
-        `на ${{ easy: 1.5, normal: 0.75, hard: 0.38 }[difficulty]} в секунду`,
+        `на ${{ easy: 1.5, normal: 0.75, hard: 0.375 }[difficulty]} в секунду`,
       );
       expect(description).toContain('30-м уровне');
       expect(description).toContain('Нельзя рассеять');

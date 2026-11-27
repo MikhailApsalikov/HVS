@@ -53,19 +53,12 @@ export class HUD {
         fill: bar.children[0] as HTMLElement,
         text: bar.children[1] as HTMLElement,
       });
-      bar.addEventListener('mouseenter', () => {
-        if (!this.state) return;
-        this.tooltip.show(bar, resourceDescription(this.state, id));
-      });
-      bar.addEventListener('mouseleave', () => this.tooltip.hide());
+      this.tooltip.bindLive(bar, () => (this.state ? resourceDescription(this.state, id) : ''));
       resources.append(bar);
     }
     this.coins.className = 'coins-display';
     this.coins.innerHTML = `<span class="coins-display__icon">${sprites.get('Coin')}</span><span class="coins-display__text"></span>`;
-    this.coins.addEventListener('mouseenter', () => {
-      if (this.state) this.tooltip.show(this.coins, coinsDescription(this.state));
-    });
-    this.coins.addEventListener('mouseleave', () => this.tooltip.hide());
+    this.tooltip.bindLive(this.coins, () => (this.state ? coinsDescription(this.state) : ''));
     this.level.className = 'level-number';
     this.attributes.className = 'character-attributes';
     for (const id of [...PRIMARY_STATS, 'armor'] as const) {
@@ -73,13 +66,7 @@ export class HUD {
       row.className = 'character-attribute';
       row.dataset.stat = id;
       row.tabIndex = 0;
-      const show = () => {
-        if (this.state) this.tooltip.show(row, attributeDescription(this.state, id));
-      };
-      row.addEventListener('mouseenter', show);
-      row.addEventListener('focus', show);
-      row.addEventListener('mouseleave', () => this.tooltip.hide());
-      row.addEventListener('blur', () => this.tooltip.hide());
+      this.tooltip.bindLive(row, () => (this.state ? attributeDescription(this.state, id) : ''));
       this.attributes.append(row);
     }
     this.abilities.className = 'ability-buttons';
@@ -96,10 +83,7 @@ export class HUD {
       button.innerHTML = `<span class="ability-btn__icon">${sprites.get(definition.sprite)}</span><span class="ability-btn__info"><span class="ability-btn__name">${definition.name}</span><kbd class="ability-btn__hotkey">${definition.key}</kbd><span class="ability-btn__effect-text"></span></span><span class="ability-btn__cd-text"></span><span class="ability-btn__lock">${sprites.get('Lock')}</span>`;
       wrapper.append(button);
       this.buttons.set(id, button);
-      wrapper.addEventListener('mouseenter', () => {
-        if (this.state) this.tooltip.show(wrapper, abilityDescription(this.state, id));
-      });
-      wrapper.addEventListener('mouseleave', () => this.tooltip.hide());
+      this.tooltip.bindLive(wrapper, () => (this.state ? abilityDescription(this.state, id) : ''));
       this.abilities.append(wrapper);
     }
     const content = document.createElement('div');
@@ -155,7 +139,8 @@ export class HUD {
       button.classList.toggle('ability-btn--cooldown', cooldown.isOnCooldown);
       button.classList.toggle(
         'ability-btn--no-energy',
-        !state.canSpendEnergy(state.stats[`${id}.cost`], id),
+        !(id === 'freeze' && state.freezeActive) &&
+          !state.canSpendEnergy(state.stats[`${id}.cost`], id),
       );
       button.style.setProperty('--cd-pct', `${cooldown.cooldownFraction * 100}%`);
       (button.querySelector('.ability-btn__lock') as HTMLElement).hidden = !locked;

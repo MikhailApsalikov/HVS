@@ -376,7 +376,7 @@ describe('fire explosion through session commands', () => {
     );
     expect(talentDescription('fireExplosion', 10, session.state.stats)).toContain('с 6-го ранга');
     expect(talentDescription('improvedLightning', 5, session.state.stats)).toContain(
-      'незначительно ускоряет цепь молний',
+      'уменьшает задержку между ними на 0.25 с',
     );
     expect(talentDescription('improvedArmageddon', 1, session.state.stats)).toContain('0.5 с');
   });

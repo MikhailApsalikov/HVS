@@ -100,11 +100,7 @@ export class GameField {
       electricity.innerHTML = electricWrap('archer');
       btn.appendChild(electricity);
       const laneNum = i + 1;
-      btn.addEventListener('mouseenter', () => {
-        const html = this._hud?.getShootTooltipHtml(laneNum);
-        if (html) this._tooltip.show(btn, html);
-      });
-      btn.addEventListener('mouseleave', () => this._tooltip.hide());
+      this._tooltip.bindLive(btn, () => this._hud?.getShootTooltipHtml(laneNum) ?? '');
       this._archerButtons.push(btn);
       laneWrapper.appendChild(btn);
       this._archersRow.appendChild(laneWrapper);

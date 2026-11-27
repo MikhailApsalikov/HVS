@@ -557,7 +557,9 @@ describe('new legendary magic equipment', () => {
     loaded.state.getAbility('lightningArrows').start(0);
     loaded.activateAbility('lightningArrows');
     expect(loaded.state.lightningCharges).toEqual(Array(9).fill(2));
-    expect(abilityDescription(loaded.state, 'lightningArrows')).toContain('Следующие две атаки');
+    expect(abilityDescription(loaded.state, 'lightningArrows')).toContain(
+      'Число зарядов на лучника — 2',
+    );
   });
 
   it('prefers adjacent lanes and only falls back to a different spider on the current lane', () => {

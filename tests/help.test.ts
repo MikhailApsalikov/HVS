@@ -5,6 +5,9 @@ import { TALENTS } from '../src/content/talents.js';
 import { SPIDERS } from '../src/content/spiders.js';
 import { escapeHtml } from '../src/ui/presenters.js';
 import { SPIDER_SPRITE_MAP, spiderImageUrl } from '../src/ui/spiderSprites.js';
+import { ABILITIES } from '../src/content/abilities.js';
+import { GameSession } from '../src/domain/GameSession.js';
+import { poisonDuration } from '../src/domain/rules/debuffs.js';
 
 describe('first-time player handbook', () => {
   it('renders every reference section with all catalog entries and no unresolved values', () => {
@@ -23,5 +26,27 @@ describe('first-time player handbook', () => {
     expect(help.match(/class="help__spider"/g)).toHaveLength(Object.keys(SPIDERS).length);
     expect(help).toContain('Очки своей ветки входят в общую сумму');
     expect(help).toContain('Требования к уровню нет');
+  });
+
+  it('shows the real unlock conditions and no battle-state warnings in the ability reference', () => {
+    const help = helpContent();
+    const abilities = help.split('id="help-abilities"')[1].split('id="help-talents"')[0];
+    const session = new GameSession('normal', () => 0.5, {
+      level: ABILITIES.freeze.unlockLevel - 1,
+    });
+    expect(session.state.isAbilityUnlocked('freeze')).toBe(false);
+    expect(abilities).toContain(`Требуется уровень ${ABILITIES.freeze.unlockLevel}`);
+    expect(abilities).toContain('Требуется талант «Божественный щит»');
+    expect(abilities).not.toMatch(
+      /action-unavailable|Недостаточно энергии|Заморозка открыта сразу/,
+    );
+  });
+
+  it('explains the poison at unlock, inactivity exemptions and critical kill rewards', () => {
+    const help = helpContent();
+    const poisonLevel = SPIDERS.poisonous.unlockLevel;
+    expect(help).toContain(`Яд длится ${poisonDuration(poisonLevel)} с на уровне ${poisonLevel}`);
+    expect(help).toContain('во время «Адреналина», «Блока последней надежды» и неуязвимости');
+    expect(help).toContain('Энергия за убийство начисляется за каждого убитого паука.');
   });
 });

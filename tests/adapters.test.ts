@@ -10,6 +10,7 @@ import {
   escapeHtml,
   describeModifier,
   formatSeconds,
+  shootDescription,
 } from '../src/ui/presenters.js';
 import { game } from './helpers.js';
 import { ABILITY_ORDER } from '../src/content/abilities.js';
@@ -280,11 +281,13 @@ describe('application orchestration', () => {
 });
 
 describe('presentation uses the actual resolved stats', () => {
-  it('uses whole seconds for timers and retains negative item cooldown bonuses', () => {
+  it('rounds countdowns up and keeps the precision of duration modifiers', () => {
     expect(formatSeconds(5.01)).toBe('6');
     expect(formatSeconds(0)).toBe('0');
     expect(describeModifier({ stat: 'prep.cooldown', kind: 'flat', value: -8 })).toContain('-8');
-    expect(describeModifier({ stat: 'stand.duration', kind: 'flat', value: 1.5 })).toContain('+2');
+    expect(describeModifier({ stat: 'stand.duration', kind: 'flat', value: 1.5 })).toContain(
+      '+1.5',
+    );
   });
   it('shows armor as a percentage and includes magical armor in intellect contributions', () => {
     const session = game();
@@ -314,14 +317,24 @@ describe('presentation uses the actual resolved stats', () => {
     const html = abilityDescription(session.state, id);
     for (const field of ['cooldown', 'cost'] as const) {
       if (session.state.stats[`${id}.${field}`] > 0)
-        expect(html).toContain(
-          String(
-            field === 'cooldown'
-              ? Math.ceil(session.state.stats[`${id}.${field}`])
-              : session.state.stats[`${id}.${field}`],
-          ),
-        );
+        expect(html).toContain(String(session.state.stats[`${id}.${field}`]));
     }
+  });
+  it('shows fractional timings and the free action while time is frozen', () => {
+    const session = game(30);
+    session.state.character.setBase('agility', 175);
+    session.refreshStats();
+    const { state } = session;
+    expect(state.stats.shootCooldown % 1).not.toBe(0);
+    expect(shootDescription(state, 1)).toContain(
+      `Перезарядка выстрела — ${state.stats.shootCooldown} с.`,
+    );
+    expect(abilityDescription(state, 'armageddon')).toContain('Через 2.5 с');
+    state.energy = state.stats['freeze.cost'];
+    expect(session.activateAbility('freeze')).toBe('activated');
+    expect(abilityDescription(state, 'freeze')).toContain('Возобновляет игру без расхода энергии.');
+    expect(abilityDescription(state, 'freeze')).not.toContain('Недостаточно энергии');
+    expect(session.activateAbility('freeze')).toBe('deactivated');
   });
   it('describes talent ranks from their definitions', () => {
     const { stats } = game().state;

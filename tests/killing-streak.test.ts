@@ -50,7 +50,7 @@ describe('agility dodge and breach effects', () => {
     expect(session.state.stats.dodgeChance).toBe(chance);
     const description = attributeDescription(session.state, 'agility');
     if (chance > 0)
-      expect(description).toContain(`Дает ${chance * 100}% вероятности уклониться от урона.`);
+      expect(description).toContain(`Даёт ${chance * 100}% вероятности уклониться от удара.`);
     else expect(description).not.toContain('вероятности уклониться');
   });
   it.each([
