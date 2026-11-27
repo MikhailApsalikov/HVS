@@ -128,14 +128,22 @@ export function markVersionChange(directory: string, type: string, id: string): 
   );
 }
 
-/** Flags supply X/Y; Git supplies Z independently of AI, commit authors and hooks. */
+/** Flags supply X/Y in journal order. Git supplies Z independently. */
 export function gameVersion(directory: string): string {
   const release = versionChanges(directory);
   if (git(directory, 'rev-parse', '--is-shallow-repository').trim() === 'true')
     throw new Error('Game build number needs full Git history. Run git fetch --unshallow.');
   const build = git(directory, 'rev-list', '--count', 'HEAD').trim();
   if (!/^\d+$/.test(build)) throw new Error('Invalid Git commit count.');
-  const balance = release.changes.filter((change) => change.type === 'balance').length;
-  const cosmetic = release.changes.filter((change) => change.type === 'cosmetic').length;
+  let balance = 0;
+  let cosmetic = 0;
+  for (const change of release.changes) {
+    if (change.type === 'balance') {
+      balance++;
+      cosmetic = 0;
+    } else if (change.type === 'cosmetic') {
+      cosmetic++;
+    }
+  }
   return `${release.generation}.${balance}.${cosmetic}.${build}`;
 }

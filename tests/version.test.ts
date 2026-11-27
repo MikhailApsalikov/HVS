@@ -82,7 +82,7 @@ describe('game version from AI flags and Git', { timeout: 20_000 }, () => {
     expect(() => checkVersionFlags(directory)).toThrow('missing a new AI version flag');
     markVersionChange(directory, 'balance', 'increase-starting-health');
     expect(() => checkVersionFlags(directory)).not.toThrow();
-    expect(gameVersion(directory)).toBe('3.1.1.2');
+    expect(gameVersion(directory)).toBe('3.1.0.2');
   });
   it('detects the omitted music flag after commit and accepts one retrospective flag', () => {
     const { directory, git } = repository();
@@ -152,8 +152,8 @@ describe('game version from AI flags and Git', { timeout: 20_000 }, () => {
     markVersionChange(directory, 'cosmetic', 'correct-music-version');
     expect(check()).toContain('AI version flags match game changes');
   });
-  it('generates independent X/Y counters from flags without editing numeric versions', () => {
-    const { directory } = repository();
+  it('resets Y on a balance flag and counts subsequent cosmetic flags from zero', () => {
+    const { directory, git } = repository();
     expect(gameVersion(directory)).toBe('3.0.0.1');
     markVersionChange(directory, 'balance', 'rebalance-talents');
     expect(gameVersion(directory)).toBe('3.1.0.1');
@@ -162,7 +162,12 @@ describe('game version from AI flags and Git', { timeout: 20_000 }, () => {
     markVersionChange(directory, 'cosmetic', 'redraw-spiders');
     expect(gameVersion(directory)).toBe('3.1.2.1');
     markVersionChange(directory, 'balance', 'rebalance-items');
-    expect(gameVersion(directory)).toBe('3.2.2.1');
+    expect(gameVersion(directory)).toBe('3.2.0.1');
+    git('add', 'game-version.json');
+    git('commit', '--quiet', '-m', 'Rebalance items');
+    expect(gameVersion(directory)).toBe('3.2.0.2');
+    markVersionChange(directory, 'cosmetic', 'replace-menu-music');
+    expect(gameVersion(directory)).toBe('3.2.1.2');
     expect(JSON.parse(readFileSync(join(directory, 'game-version.json'), 'utf8'))).toEqual({
       generation: 3,
       changes: [
@@ -170,6 +175,7 @@ describe('game version from AI flags and Git', { timeout: 20_000 }, () => {
         { id: 'replace-shot-sounds', type: 'cosmetic' },
         { id: 'redraw-spiders', type: 'cosmetic' },
         { id: 'rebalance-items', type: 'balance' },
+        { id: 'replace-menu-music', type: 'cosmetic' },
       ],
     });
   });

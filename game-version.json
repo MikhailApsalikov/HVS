@@ -40,6 +40,10 @@
     {
       "id": "stun-feedback-defense-growth-adrenaline-20261126",
       "type": "balance"
+    },
+    {
+      "id": "reset-cosmetic-version-on-balance",
+      "type": "none"
     }
   ]
 }
