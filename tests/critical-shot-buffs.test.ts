@@ -48,7 +48,9 @@ describe('agile critical shot', () => {
     expect(effect(session, 'agileCriticalShot')?.remaining).toBe(rank * 12);
     expect(session.state.stats.criticalShotChance).toBeCloseTo(criticalShotChance + 0.2);
     expect(session.state.stats.dodgeChance).toBeCloseTo(dodgeChance + 0.15);
-    expect(playerEffectDescription(effect(session, 'agileCriticalShot')!)).toContain('15 п. п.');
+    expect(playerEffectDescription(effect(session, 'agileCriticalShot')!)).toContain(
+      'Добавляет 20% к шансу критического выстрела и 15% к шансу уклонения.',
+    );
 
     setRoll(criticalShotChance + 0.1);
     shoot(session, 1);
@@ -106,6 +108,9 @@ describe('fully used triple arrows', () => {
       remaining: 12,
       details: { improvedCriticalShotChance: chance },
     });
+    expect(playerEffectDescription(effect(session, 'improvedCriticalShot')!)).toContain(
+      `Добавляет ${Number((chance * 100).toFixed(1))}% к шансу тройной стрелы.`,
+    );
     expect(session.state.currentImprovedCriticalShotChance).toBeCloseTo(initialChance + chance);
   });
 

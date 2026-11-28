@@ -52,12 +52,12 @@ describe('defense talent abilities through session commands', () => {
       expect(session.state.stats.blockPower).toBe(70);
       expect(session.state.stats['lastHope.blockPowerPercent']).toBe(50 + rank * 10);
       expect(abilityDescription(session.state, 'lastHope')).toContain(
-        `силу блока на ${50 + rank * 10}%`,
+        `добавляет 40% к шансу блока и повышает итоговую силу блока на ${50 + rank * 10}%`,
       );
       expect(attributeDescription(session.state, 'endurance')).not.toContain('undefined');
       if (rank > 0)
         expect(talentDescription('improvedLastHope', rank, session.state.stats)).toContain(
-          `${10 * rank} процентных пунктов`,
+          `добавляет ${10 * rank}% к бонусу силы блока`,
         );
       session.state.phase = 'playing';
       session.state.initialTalentPick = false;

@@ -62,26 +62,11 @@ export function formatStat(id: StatId, value: number): string {
 export function describeModifier(modifier: Omit<StatModifier, 'source'>): string {
   const { stat, kind, value } = modifier;
   const sign = value > 0 ? '+' : '';
-  const amount = kind === 'percent' ? `${Number(value.toFixed(4))}%` : formatStat(stat, value);
-  const points =
-    kind === 'flat' &&
-    (stat === 'jackpotChance' ||
-      stat === 'goldenJackpotChance' ||
-      stat === 'blizzard.slow' ||
-      stat === 'blockChance' ||
-      stat === 'blockVolleyChance')
-      ? ' (процентные пункты)'
-      : '';
-  return `${STATS[stat].label}: ${sign}${amount}${points}`;
+  const amount = kind === 'percent' ? formatPercent(value) : formatStat(stat, value);
+  return `${STATS[stat].label}: ${sign}${amount}`;
 }
 function fillDescription(template: string, value: (key: string) => string): string {
   return template.replace(/\{([\w.]+)\}/g, (_, key: string) => value(key));
-}
-function percentagePoints(value: number): string {
-  return `${Number((value * 100).toFixed(4))} процентных пунктов`;
-}
-function formatChanceBonus(value: number): string {
-  return `${Number((value * 100).toFixed(4))} п. п.`;
 }
 export function descriptionParagraphs(text: string): string {
   return text
@@ -112,7 +97,8 @@ export function talentDescription(id: TalentId, rank: number, stats: ResolvedSta
       if (key === 'streakInterval')
         return formatSeconds(talentEffectValue(id, rank, 'killingStreak.interval'));
       if (key === 'streakBaseStacks') return String(STATS['killingStreak.maxStacks'].base);
-      if (key === 'tripleArrowStackChance') return formatChanceBonus(tripleArrowStackChance(rank));
+      if (key === 'tripleArrowStackChance')
+        return formatStat('improvedCriticalShotChance', tripleArrowStackChance(rank));
       if (key === 'scaling.step') return String(definition.scaling!.step);
       if (key === 'scaling.percent')
         return String(Number((definition.scaling!.effect.value * rank * 100).toFixed(4)));
@@ -128,8 +114,7 @@ export function talentDescription(id: TalentId, rank: number, stats: ResolvedSta
       }
       const effect = effects.find(({ stat }) => stat === key)!;
       const amount = Math.abs(effect.value);
-      if (effect.kind === 'percent') return `${Number(amount.toFixed(4))}%`;
-      if (effect.stat === 'blizzard.slow') return percentagePoints(amount);
+      if (effect.kind === 'percent') return formatPercent(amount);
       return formatStat(effect.stat, amount);
     });
   const abilityId = ABILITY_ORDER.find((abilityId) => ABILITIES[abilityId].talent === id)!;
@@ -211,9 +196,7 @@ function abilityEffectDescription(id: AbilityId, stats: ResolvedStats): string {
     )
     .join('\n');
   const result = fillDescription(description, (key) =>
-    key === 'lastHope.blockChance'
-      ? percentagePoints(stats[key])
-      : formatStat(key as StatId, stats[key as StatId]),
+    formatStat(key as StatId, stats[key as StatId]),
   );
   if (
     (id === 'lightningArrows' || id === 'lightningShield') &&
@@ -359,9 +342,9 @@ function playerEffectDetail(effect: PlayerEffect): string {
     case 'hunterReward':
       return `Пассивный доход увеличен на ${effect.details!.incomePercent}% и броня увеличена на ${effect.details!.armorPercent}%.`;
     case 'agileCriticalShot':
-      return `Шанс критического выстрела увеличен на ${formatChanceBonus(effect.details!.criticalShotChance!)} Шанс уклонения увеличен на ${formatChanceBonus(effect.details!.dodgeChance!)}`;
+      return `Добавляет ${formatStat('criticalShotChance', effect.details!.criticalShotChance!)} к шансу критического выстрела и ${formatStat('dodgeChance', effect.details!.dodgeChance!)} к шансу уклонения.`;
     case 'improvedCriticalShot':
-      return `Шанс тройной стрелы увеличен на ${formatChanceBonus(effect.details!.improvedCriticalShotChance!)}`;
+      return `Добавляет ${formatStat('improvedCriticalShotChance', effect.details!.improvedCriticalShotChance!)} к шансу тройной стрелы.`;
     case 'poisonResistance':
       return `Получаемый урон от пауков снижен на ${effect.details!.damageReductionPercent}%. Бафф действует, пока у вас нет дебаффов от пауков.`;
     case 'goldLock':

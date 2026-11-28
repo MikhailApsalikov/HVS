@@ -158,7 +158,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
       flat('agileCriticalShot.duration', AGILE_CRITICAL_SHOT.durationPerRank),
     ],
     scaling: { attribute: 'agility', step: 3, effect: flat('criticalShotChance', 0.0001) },
-    description: `Увеличивает шанс «Критического выстрела» на {scaling.value} за каждые {scaling.step} полных единицы ловкости.\n«Зоркость» даёт на {eagleEye.shots} критических стрел больше.\nУбийство золотого паука на {agileCriticalShot.duration} с добавляет ${AGILE_CRITICAL_SHOT.criticalShotChance * 100} п. п. к шансу критического выстрела и ${AGILE_CRITICAL_SHOT.dodgeChance * 100} п. п. к шансу уклонения.`,
+    description: `Увеличивает шанс «Критического выстрела» на {scaling.value} за каждые {scaling.step} полных единицы ловкости.\n«Зоркость» даёт на {eagleEye.shots} критических стрел больше.\nУбийство золотого паука на {agileCriticalShot.duration} с добавляет ${AGILE_CRITICAL_SHOT.criticalShotChance * 100}% к шансу критического выстрела и ${AGILE_CRITICAL_SHOT.dodgeChance * 100}% к шансу уклонения.`,
   },
   vampirism: {
     branch: 'shooting',
@@ -339,7 +339,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     sprite: 'TalentBlizzardMastery',
     effects: [flat('blizzard.slow', 0.04), flat('blizzard.duration', 1), flat('blizzard.cost', 6)],
     description:
-      'Усиливает замедление пауков от «Вьюги» на {blizzard.slow} и продлевает её действие на {blizzard.duration} с. Повышает стоимость способности на {blizzard.cost} энергии.',
+      'Добавляет {blizzard.slow} к замедлению пауков от «Вьюги» и продлевает её действие на {blizzard.duration} с. Повышает стоимость способности на {blizzard.cost} энергии.',
   },
   hunterReward: {
     branch: 'defense',
@@ -481,7 +481,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
       flat('lastHope.blockPowerPercent', 10),
     ],
     description:
-      '«Блок последней надежды» перезаряжается на {lastHope.cooldown} с быстрее и расходует на {lastHope.cost} энергии меньше.\nБонус способности к силе блока увеличивается на {lastHope.blockPowerPercent} процентных пунктов.',
+      '«Блок последней надежды» перезаряжается на {lastHope.cooldown} с быстрее и расходует на {lastHope.cost} энергии меньше.\nТалант добавляет {lastHope.blockPowerPercent}% к бонусу силы блока от способности.',
   },
   bestDefense: {
     name: 'Лучшая защита - это нападение',

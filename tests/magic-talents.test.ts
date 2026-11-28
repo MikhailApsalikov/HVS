@@ -215,7 +215,7 @@ describe('magic talent update through session commands', () => {
       expect(session.state.stats['blizzard.slow']).toBe(slow);
       expect(session.state.stats['blizzard.duration']).toBe(4 + rank);
       expect(talentDescription('blizzardMastery', rank, session.state.stats)).toContain(
-        `на ${4 * rank} процентных пункт`,
+        `Добавляет ${4 * rank}% к замедлению`,
       );
       const spider = addSpider(session, 'normal', 0, 0, 0, 0.1);
       expect(session.activateAbility('blizzard')).toBe('activated');

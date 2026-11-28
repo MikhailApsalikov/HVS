@@ -16,6 +16,7 @@ describe('first-time player handbook', () => {
     for (const { name } of [...ITEM_CATALOG, ...Object.values(TALENTS), ...Object.values(SPIDERS)])
       expect(help).toContain(escapeHtml(name));
     expect(help).not.toMatch(/undefined|NaN|\{[\w.]+\}/);
+    expect(help).not.toMatch(/п\.\s*п\.|процентн\S* пункт/);
     expect(help).toContain('250%');
     expect(help).toContain('16%');
     expect(help).toContain('распределите первое очко');

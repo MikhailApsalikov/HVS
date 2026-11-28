@@ -56,6 +56,10 @@
     {
       "id": "redeploy-sites-20261128",
       "type": "none"
+    },
+    {
+      "id": "percent-sign-in-game-descriptions",
+      "type": "cosmetic"
     }
   ]
 }
