@@ -30,10 +30,10 @@ describe('talent strength and independent sources', () => {
       for (let rank = 0; rank < 2; rank++) expect(session.upgradeTalent(talent)).toBe(true);
 
     expect(session.state.stats).toMatchObject({
-      endurance: 64, // (27 + (2.3 + 1.2) × 9) × 1.1
-      agility: 54, // (23 + (1.7 + 1.2) × 9) × 1.1
-      intellect: 48, // (16 + (1.9 + 1.2) × 9) × 1.1
-      armor: 128,
+      endurance: 68, // (27 + (2.3 + 1.6) × 9) × 1.1
+      agility: 58, // (23 + (1.7 + 1.6) × 9) × 1.1
+      intellect: 52, // (16 + (1.9 + 1.6) × 9) × 1.1
+      armor: 136,
     });
   });
   it('multiplies different talents, then subtracts flat reductions', () => {

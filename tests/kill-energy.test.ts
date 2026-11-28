@@ -161,7 +161,7 @@ describe('kill energy save migration', () => {
         version: 15,
         state: {
           ...current.state,
-          killingStreakProgress: (current.state.killingStreakProgress / 30) * 19,
+          killingStreakProgress: (current.state.killingStreakProgress / 60) * 19,
         },
         abilities: current.abilities.slice(0, 11),
         arrows: current.arrows.map((arrow) => ({ ...arrow, kills: 3 - arrow.power })),
@@ -173,13 +173,27 @@ describe('kill energy save migration', () => {
       const parsed = parseSave(JSON.parse(JSON.stringify(old)))!;
       const expected = {
         ...current,
+        state: { ...current.state, improvedCriticalShotTimer: 0, improvedCriticalShotStacks: 0 },
+        arrows: current.arrows.map((arrow) => ({ ...arrow, triple: arrow.power === 3 })),
         spiders: current.spiders.map((spider) => ({ ...spider, killedByArrow: false })),
       };
       expect(parsed).toEqual(expected);
       const loaded = restore(parsed, () => 0);
       expect(snapshot(loaded)).toEqual(expected);
       for (const active of [session, loaded]) active.tick(0.4);
-      expect(snapshot(loaded)).toEqual(snapshot(session));
+      const reference = snapshot(session);
+      expect(snapshot(loaded)).toEqual(
+        elapsed === 0
+          ? reference
+          : {
+              ...reference,
+              state: {
+                ...reference.state,
+                improvedCriticalShotTimer: 0,
+                improvedCriticalShotStacks: 0,
+              },
+            },
+      );
       expect(loaded.state.spiders.size).toBe(0);
       expect(loaded.state.energy).toBe(energy + 21 + 0.4 * loaded.state.stats['prep.energyRegen']);
       const saved = snapshot(loaded);

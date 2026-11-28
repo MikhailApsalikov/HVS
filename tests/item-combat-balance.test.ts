@@ -153,15 +153,15 @@ describe('item combat balance through session commands', () => {
   it('adds the item bonus to talent strength and the active eagle eye chance', () => {
     const session = arena();
     criticalTalents(session, 1);
-    expect(session.state.currentImprovedCriticalShotChance).toBe(0.042);
+    expect(session.state.currentImprovedCriticalShotChance).toBe(0.032);
     expect(session.buyItem('l027')).toBe(true);
-    expect(session.state.currentImprovedCriticalShotChance).toBe(0.407);
+    expect(session.state.currentImprovedCriticalShotChance).toBe(0.397);
     play(session);
     expect(session.activateAbility('eagleEye')).toBe('activated');
     expect(session.state.currentCriticalShotChance).toBe(1);
-    expect(session.state.currentImprovedCriticalShotChance).toBe(0.44225);
+    expect(session.state.currentImprovedCriticalShotChance).toBe(0.42475);
     session.tick(20);
-    expect(session.state.currentImprovedCriticalShotChance).toBe(0.407);
+    expect(session.state.currentImprovedCriticalShotChance).toBe(0.397);
     expect(session.state.currentCriticalShotChance).toBe(session.state.stats.criticalShotChance);
   });
 
@@ -175,7 +175,7 @@ describe('item combat balance through session commands', () => {
     learn(session, 'hunterArsenal', 5);
     learn(session, 'greed', 5);
     learn(session, 'aimedFire');
-    session.state.character.setBase('agility', 1941);
+    session.state.character.setBase('agility', 2441);
     session.refreshStats();
     expect(session.state.currentImprovedCriticalShotChance).toBe(0.64);
     expect(session.buyItem('l027')).toBe(true);
@@ -245,7 +245,7 @@ describe('version 20 shield rank migration through session restoration', () => {
       ),
     });
     expect(parsed).not.toBeNull();
-    expect(parsed!.version).toBe(33);
+    expect(parsed!.version).toBe(34);
     const loaded = restore(parsed!, () => 0.999999);
     expect(loaded.talents.getRank('shieldBlock')).toBe(6);
     expect(loaded.talents.getRank('improvedLastHope')).toBe(3);

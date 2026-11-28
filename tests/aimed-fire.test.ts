@@ -143,7 +143,7 @@ describe('aimed fire through session commands', () => {
     expect([...session.state.arrows.values()].every((arrow) => arrow.power === 1)).toBe(true);
   });
 
-  it('applies agility, mastery, rapid fire and common cooldown reductions independently', () => {
+  it('applies agility, rapid fire and common cooldown reductions without a mastery reduction', () => {
     const session = arena([
       { id: 'volleyMastery', rank: 5 },
       { id: 'rapidFire', rank: 7 },
@@ -151,10 +151,10 @@ describe('aimed fire through session commands', () => {
     ]);
     session.state.character.setBase('agility', 80); // 180 after level growth.
     session.refreshStats();
-    expect(session.state.stats['aimedFire.cooldown']).toBe(35.67); // 100 × 2^(-180/1200) × .8 × .51 × .97
+    expect(session.state.stats['aimedFire.cooldown']).toBe(44.58); // 100 × 2^(-180/1200) × .51 × .97
     expect(session.state.stats['aimedFire.cost']).toBe(100);
     session.activateAbility('aimedFire');
-    expect(session.state.getAbility('aimedFire').remainingCooldown).toBe(35.67);
+    expect(session.state.getAbility('aimedFire').remainingCooldown).toBe(44.58);
     session.tick(5);
     expect(session.state.arrows.size).toBe(18);
   });
@@ -343,7 +343,7 @@ describe('progression and compatibility', () => {
     expect(loaded.state.getAbility('aimedFire').isReady).toBe(true);
     expect(loaded.state.aimedFireWaves).toEqual([]);
     const current = snapshot(loaded);
-    expect(current.version).toBe(33);
+    expect(current.version).toBe(34);
     expect(snapshot(restore(parseSave(current)!))).toEqual(current);
   });
 });

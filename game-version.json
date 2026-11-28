@@ -48,6 +48,14 @@
     {
       "id": "tooltip-help-accuracy-audit",
       "type": "cosmetic"
+    },
+    {
+      "id": "talent-defense-critical-and-cleanser-20261128",
+      "type": "balance"
+    },
+    {
+      "id": "redeploy-sites-20261128",
+      "type": "none"
     }
   ]
 }

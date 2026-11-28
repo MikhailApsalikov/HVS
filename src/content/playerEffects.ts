@@ -67,7 +67,7 @@ export const PLAYER_EFFECTS = {
     sprite: ABILITIES.stand.sprite,
     kind: 'buff',
     source: 'ability',
-    removableByCleanser: true,
+    removableByCleanser: false,
   },
   adrenaline: {
     name: ABILITIES.adrenaline.name,
@@ -86,6 +86,20 @@ export const PLAYER_EFFECTS = {
   hunterReward: {
     name: TALENTS.hunterReward.name,
     sprite: TALENTS.hunterReward.sprite,
+    kind: 'buff',
+    source: 'talent',
+    removableByCleanser: true,
+  },
+  agileCriticalShot: {
+    name: TALENTS.agileCriticalShot.name,
+    sprite: TALENTS.agileCriticalShot.sprite,
+    kind: 'buff',
+    source: 'talent',
+    removableByCleanser: true,
+  },
+  improvedCriticalShot: {
+    name: TALENTS.improvedCriticalShot.name,
+    sprite: TALENTS.improvedCriticalShot.sprite,
     kind: 'buff',
     source: 'talent',
     removableByCleanser: true,

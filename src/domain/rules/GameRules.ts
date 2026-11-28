@@ -158,6 +158,21 @@ export class GameRules {
   criticalShotChance(eagleEyeActive = false): number {
     return eagleEyeActive ? 1 : this.value('criticalShotChance');
   }
+  energyForBreach(blockedOrDodged: boolean): number {
+    const stat = 'energyPerBreach';
+    const modifiers = this.modifiers.get(stat)!;
+    return calculate(
+      this.base(stat),
+      blockedOrDodged
+        ? modifiers.map((modifier) =>
+            modifier.source === 'talent:endurance'
+              ? { ...modifier, value: modifier.value * 2 }
+              : modifier,
+          )
+        : modifiers,
+      STATS[stat].policy,
+    ).value;
+  }
   improvedCriticalShotChance(eagleEyeActive = false): number {
     return this.value(
       'improvedCriticalShotChance',

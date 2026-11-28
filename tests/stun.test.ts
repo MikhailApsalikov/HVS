@@ -451,7 +451,7 @@ describe('stun save compatibility', () => {
       state,
     })!;
     expect(parsed).not.toBeNull();
-    expect(parsed.version).toBe(33);
+    expect(parsed.version).toBe(34);
     const loaded = restore(parsed);
     expect(loaded.state.stunTimer).toBe(0);
     expect(loaded.state.eagleEyeShots).toBe(5);

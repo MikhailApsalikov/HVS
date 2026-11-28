@@ -611,10 +611,10 @@ describe('armor and talent branches', () => {
     expect(session.state.stats.armor).toBe(7059); // 91 × 15 × 5 + 234.
     session.state.pendingTalentPoints = 1;
     session.upgradeTalent('improvedIntellect');
-    expect(session.state.stats.intellect).toBe(120);
-    expect(session.state.stats.armor).toBe(9234); // 120 × 15 × 5 + 234.
+    expect(session.state.stats.intellect).toBe(128);
+    expect(session.state.stats.armor).toBe(9834); // 128 × 15 × 5 + 234.
     session.state.character.removeModifiers('intellect-item');
     session.refreshStats();
-    expect(session.state.stats.armor).toBe(9159); // 119 × 15 × 5 + 234.
+    expect(session.state.stats.armor).toBe(9759); // 127 × 15 × 5 + 234.
   });
 });

@@ -26,7 +26,7 @@ function play(session: GameSession) {
 }
 
 describe('will to win in shooting', () => {
-  it('requires shooting investment and adds a 6% discount per rank without changing agility', () => {
+  it('requires shooting investment and adds an 8% discount per rank without changing agility', () => {
     const session = shop();
     session.state.pendingTalentPoints = 100;
     session.talents.loadFromSave([
@@ -54,9 +54,9 @@ describe('will to win in shooting', () => {
     for (let rank = 1; rank <= 5; rank++) {
       expect(session.upgradeTalent('willToWin')).toBe(true);
       expect(session.state.stats.agility).toBe(base.agility);
-      expect(session.state.stats.shopDiscount).toBe(6 * rank);
+      expect(session.state.stats.shopDiscount).toBe(8 * rank);
       const item = ITEM_MAP.get('c009')!;
-      const price = Math.round((item.price * (100 - 6 * rank)) / 100);
+      const price = Math.round((item.price * (100 - 8 * rank)) / 100);
       session.state.coins = price - 1;
       expect(session.buyItem(item.id)).toBe(false);
       expect(session.state.coins).toBe(price - 1);
@@ -65,7 +65,7 @@ describe('will to win in shooting', () => {
       expect(session.state.coins).toBe(0);
       expect(session.sellItem(0)).toBe(true);
       expect(session.state.coins).toBe(Math.floor(item.price / 2));
-      expect(talentDescription('willToWin', rank, session.state.stats)).toContain(`${6 * rank}%`);
+      expect(talentDescription('willToWin', rank, session.state.stats)).toContain(`${8 * rank}%`);
       expect(talentDescription('willToWin', rank, session.state.stats)).not.toContain('ловкость');
     }
     expect(session.upgradeTalent('willToWin')).toBe(false);
@@ -75,7 +75,7 @@ describe('will to win in shooting', () => {
     const session = shop();
     session.talents.loadFromSave([{ id: 'willToWin', rank: 5 }]);
     session.refreshStats();
-    const price = Math.round((item.price * 70) / 100);
+    const price = Math.round((item.price * 60) / 100);
     session.state.coins = price;
     expect(session.items.canBuy(item.id, price, 21, session.state.stats.shopDiscount)).toBe(true);
     expect(session.buyItem(item.id)).toBe(true);
@@ -135,7 +135,7 @@ describe('updated legendary equipment through session purchases', () => {
     ]);
     expect(session.buyItem('l009')).toBe(true);
     const agilityReduction = Math.min(70, (1 - 2 ** (-session.state.stats.agility / 1200)) * 100);
-    const cooldown = Math.round(36 * (1 - agilityReduction / 100) * 0.8 * 0.8 * 0.85 * 100) / 100;
+    const cooldown = Math.round(36 * (1 - agilityReduction / 100) * 0.8 * 0.85 * 100) / 100;
     play(session);
     expect(session.activateAbility('volley')).toBe('activated');
     expect(session.state.getAbility('volley').remainingCooldown).toBe(cooldown);
@@ -211,7 +211,7 @@ describe('six new legendary items', () => {
     session.refreshStats();
     expect(session.state.killingStreakMaximum).toBe(7);
     play(session);
-    session.tick(70);
+    session.tick(84);
     expect(session.state.killingStreakStacks).toBe(7);
     session.talents.loadFromSave([
       { id: 'killingStreak', rank: 8 },
@@ -292,7 +292,7 @@ describe('six new legendary items', () => {
     expect(loaded.talents.getRank('willToWin')).toBe(5);
     expect(loaded.talents.getRank('titanArmor')).toBe(5);
     expect(loaded.talents.getRank('poisonResistance')).toBe(0);
-    expect(loaded.state.stats.shopDiscount).toBe(30);
+    expect(loaded.state.stats.shopDiscount).toBe(40);
     expect(loaded.state.stats['armageddon.cost']).toBe(15);
     expect(loaded.state.getAbility('armageddon').remainingCooldown).toBe(37);
     expect(snapshot(restore(parseSave(snapshot(loaded))!))).toEqual(snapshot(loaded));

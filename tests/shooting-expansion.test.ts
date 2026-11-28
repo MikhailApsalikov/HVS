@@ -34,11 +34,11 @@ const eagle = [...critical, { id: 'eagleEye' as const, rank: 1 }];
 
 describe('projectile strength', () => {
   it.each([
-    [49, 1, 0.04, 0.07],
-    [50, 1, 0.041, 0.07175],
-    [99, 5, 0.205, 0.35875],
-    [100, 5, 0.21, 0.3675],
-    [2000, 8, 0.64, 1],
+    [49, 1, 0.03, 0.0525],
+    [50, 1, 0.031, 0.05425],
+    [99, 5, 0.155, 0.27125],
+    [100, 5, 0.16, 0.28],
+    [2100, 8, 0.576, 1],
   ])(
     'agility %i and rank %i resolve normal %s and Eagle Eye %s triple chance',
     (agility, rank, normal, empowered) => {
@@ -114,10 +114,10 @@ describe('projectile strength', () => {
     expect(session.state.energy).toBe(energy + kills * 7);
   });
   it.each([
-    [1, 0.069999, 3],
-    [1, 0.07, 2],
-    [8, 0.559999, 3],
-    [8, 0.56, 2],
+    [1, 0.052499, 3],
+    [1, 0.0525, 2],
+    [8, 0.419999, 3],
+    [8, 0.42, 2],
   ])('improvement rank %s at roll %s gives %s units', (rank, roll, power) => {
     const session = arena([...eagle, { id: 'improvedCriticalShot', rank }], roll);
     session.activateAbility('eagleEye');
@@ -156,7 +156,7 @@ describe('shooting progression and scaling', () => {
       expect(session.upgradeTalent('eagleEye')).toBe(false);
       for (let rank = 1; rank <= 8; rank++) {
         expect(session.upgradeTalent('improvedCriticalShot')).toBe(true);
-        expect(session.state.stats.improvedCriticalShotChance).toBeCloseTo(rank * 0.041);
+        expect(session.state.stats.improvedCriticalShotChance).toBeCloseTo(rank * 0.031);
       }
       expect(session.upgradeTalent('improvedCriticalShot')).toBe(false);
       for (let rank = 0; rank < 5; rank++)
@@ -206,29 +206,29 @@ describe('shooting progression and scaling', () => {
     ]);
     session.refreshStats();
     expect(session.state.stats).toMatchObject({
-      agility: 133,
-      criticalShotChance: 0.182,
+      agility: 135,
+      criticalShotChance: 0.1825,
       hpPerKill: 42,
     });
     session.state.character.removeModifiers('test:item');
     session.refreshStats();
     expect(session.state.stats).toMatchObject({
-      agility: 127,
-      criticalShotChance: 0.171,
+      agility: 129,
+      criticalShotChance: 0.1715,
       hpPerKill: 41,
     });
     expect(attributeDescription(session.state, 'agility')).toContain(
       'Каждое убийство восстанавливает 41 здоровья',
     );
     expect(talentDescription('agileCriticalShot', 5, session.state.stats)).toContain('0.05%');
-    expect(talentDescription('improvedCriticalShot', 8, session.state.stats)).toContain('32%');
+    expect(talentDescription('improvedCriticalShot', 8, session.state.stats)).toContain('24%');
     expect(talentDescription('improvedCriticalShot', 8, session.state.stats)).toContain(
       'до 3 единиц силы',
     );
-    session.state.character.setBase('agility', 74);
+    session.state.character.setBase('agility', 72);
     session.refreshStats();
     expect(session.state.stats).toMatchObject({ agility: 99, hpPerKill: 37 });
-    session.state.character.setBase('agility', 75);
+    session.state.character.setBase('agility', 73);
     session.refreshStats();
     expect(session.state.stats).toMatchObject({ agility: 100, hpPerKill: 38 });
   });
@@ -513,7 +513,7 @@ describe('version eleven saves', () => {
         talents: [...current.talents, { id: 'volleyMastery', rank: 3 }],
       };
       const parsed = parseSave(old)!;
-      expect(parsed.version).toBe(33);
+      expect(parsed.version).toBe(34);
       const loaded = restore(parsed, () => 0);
       expect(loaded.state.eagleEyeActive).toBe(false);
       expect(loaded.state.getAbility('eagleEye').isReady).toBe(true);

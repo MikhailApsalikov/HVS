@@ -70,12 +70,12 @@ describe('magic armor through session commands', () => {
       session.state.level = 40;
       expect(session.upgradeTalent('magicArmor')).toBe(false);
       expect(session.upgradeTalent('hunterArsenal')).toBe(true);
-      expect(session.state.stats.intellect).toBe(259);
+      expect(session.state.stats.intellect).toBe(308);
       const armor = session.state.stats.armor;
       for (let rank = 1; rank <= 5; rank++) {
         expect(session.upgradeTalent('magicArmor')).toBe(true);
-        expect(session.state.stats.armor).toBe(armor + 3885 * rank);
-        expect(session.state.stats.spiderDebuffResistance).toBeCloseTo(0.0259 * rank);
+        expect(session.state.stats.armor).toBe(armor + 4620 * rank);
+        expect(session.state.stats.spiderDebuffResistance).toBeCloseTo(0.0308 * rank);
         expect(session.state.rules.explain('spiderDebuffResistance').modifiers).toEqual([
           expect.objectContaining({ source: 'talent:magicArmor' }),
         ]);
@@ -86,13 +86,13 @@ describe('magic armor through session commands', () => {
         { stat: 'intellect', kind: 'flat', value: 20 },
       ]);
       session.refreshStats();
-      expect(session.state.stats.intellect).toBe(284);
-      expect(session.state.stats.armor).toBe(armor + 21300);
-      expect(session.state.stats.spiderDebuffResistance).toBe(0.142);
+      expect(session.state.stats.intellect).toBe(333);
+      expect(session.state.stats.armor).toBe(armor + 24975);
+      expect(session.state.stats.spiderDebuffResistance).toBe(0.1665);
       session.state.character.removeModifiers('test:intellect-item');
       session.refreshStats();
-      expect(session.state.stats.armor).toBe(armor + 19425);
-      expect(session.state.stats.spiderDebuffResistance).toBe(0.1295);
+      expect(session.state.stats.armor).toBe(armor + 23100);
+      expect(session.state.stats.spiderDebuffResistance).toBe(0.154);
     },
   );
 

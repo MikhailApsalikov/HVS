@@ -8,6 +8,7 @@ import {
   LEARNING_FROM_MISTAKES,
   masochismHealthPerEnergy,
   masochismMinHpFraction,
+  tripleArrowStackChance,
 } from '../rules/stats.js';
 import { ABILITIES, ABILITY_ORDER } from '../../content/abilities.js';
 import { STUN_RESISTANCE } from '../../content/debuffs.js';
@@ -62,6 +63,10 @@ export class GameState {
   exhaustionTimer = 0;
   goldLockTimer = 0;
   hunterRewardTimer = 0;
+  agileCriticalShotTimer = 0;
+  improvedCriticalShotTimer = 0;
+  improvedCriticalShotStacks = 0;
+  improvedCriticalShotRank = 0;
   healingReductionTimer = 0;
   disorientationTimer = 0;
   stunTimer = 0;
@@ -140,8 +145,25 @@ export class GameState {
   get isStunned(): boolean {
     return this.stunTimer > 0;
   }
+  hitSpider(spider: Spider, power: number): number {
+    const damage = spider.takeHit(power);
+    if (damage > 0 && spider.dying) this.onSpiderDefeated(spider);
+    return damage;
+  }
+  defeatSpider(spider: Spider): void {
+    if (spider.dying) return;
+    spider.startDying();
+    this.onSpiderDefeated(spider);
+  }
+  private onSpiderDefeated(spider: Spider): void {
+    if (spider.type === 'golden' && !spider.reachedCastle)
+      this.agileCriticalShotTimer = this.stats['agileCriticalShot.duration'];
+  }
   get stunDurationReductionPercent(): number {
     return this.stunResistanceStacks * STUN_RESISTANCE.durationReductionPerStack;
+  }
+  get tripleArrowBuffChance(): number {
+    return this.improvedCriticalShotStacks * tripleArrowStackChance(this.improvedCriticalShotRank);
   }
   get exhaustionAgilityPenalty(): number {
     return this.exhaustionTimer > 0

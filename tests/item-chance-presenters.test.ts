@@ -85,7 +85,7 @@ describe('item chance tooltips through session commands', () => {
     learn(session, 'improvedCriticalShot');
     expect(session.buyItem('l027')).toBe(true);
     expect(shootDescription(session.state, 1)).toContain(
-      'Шанс тройного крита среди критических выстрелов — 40.7%.',
+      'Шанс тройного крита среди критических выстрелов — 39.7%.',
     );
     start(session);
     session.state.energy = session.state.maxEnergy;
@@ -94,7 +94,7 @@ describe('item chance tooltips through session commands', () => {
       'Общий шанс критического выстрела — 100%.',
     );
     expect(shootDescription(session.state, 1)).toContain(
-      'Шанс тройного крита среди критических выстрелов — 44.225%.',
+      'Шанс тройного крита среди критических выстрелов — 42.475%.',
     );
 
     for (let lane = 0; lane < 5; lane++) expect(session.shootLane(lane)).toBe('shot');
@@ -103,7 +103,7 @@ describe('item chance tooltips through session commands', () => {
     expect(tooltip).toContain(
       `Общий шанс критического выстрела — ${formatStat('criticalShotChance', session.state.stats.criticalShotChance)}.`,
     );
-    expect(tooltip).toContain('Шанс тройного крита среди критических выстрелов — 40.7%.');
+    expect(tooltip).toContain('Шанс тройного крита среди критических выстрелов — 39.7%.');
   });
 
   it('clamps the complete triple chance from a maximum talent and item to 100%', () => {
@@ -112,7 +112,7 @@ describe('item chance tooltips through session commands', () => {
     learn(session, 'criticalShot', 5);
     learn(session, 'eagleEye');
     learn(session, 'improvedCriticalShot', 8);
-    session.state.character.setBase('agility', 1941);
+    session.state.character.setBase('agility', 2441);
     session.refreshStats();
     expect(shootDescription(session.state, 1)).toContain(
       'Шанс тройного крита среди критических выстрелов — 64%.',

@@ -56,7 +56,7 @@ export function absorbLightningShield(
         from: { lane: lane ?? target.lane, y: 1 },
         to: { lane: target.lane, y: target.y },
       });
-      target.takeHit(MAGIC_HIT_DAMAGE);
+      state.hitSpider(target, MAGIC_HIT_DAMAGE);
       startChainLightning(
         state,
         target,
@@ -129,7 +129,7 @@ export function tickChainLightning(
       from: { lane: source?.lane ?? chain.sourceLane, y: source?.y ?? chain.sourceY },
       to: { lane: target.lane, y: target.y },
     });
-    target.takeHit(MAGIC_HIT_DAMAGE);
+    state.hitSpider(target, MAGIC_HIT_DAMAGE);
     startChainLightning(state, target, chain.jumps - 1, chain.delay, random);
   }
 }
@@ -167,7 +167,7 @@ export function resolveArrowExplosions(
           radius + 1e-9
       )
         continue;
-      target.takeHit(MAGIC_HIT_DAMAGE);
+      state.hitSpider(target, MAGIC_HIT_DAMAGE);
     }
   }
 }

@@ -17,6 +17,7 @@ import {
   BEST_DEFENSE_COOLDOWN,
   CRITICAL_SHOT_POWER,
   IMPROVED_CRITICAL_SHOT_POWER,
+  IMPROVED_CRITICAL_SHOT,
   PRIMARY_STATS,
   STATS,
   KILLING_STREAK,
@@ -61,6 +62,9 @@ const STATE_FIELDS = [
   'learningShieldCooldown',
   'exhaustionTimer',
   'hunterRewardTimer',
+  'agileCriticalShotTimer',
+  'improvedCriticalShotTimer',
+  'improvedCriticalShotStacks',
   'goldLockTimer',
   'healingReductionTimer',
   'disorientationTimer',
@@ -124,6 +128,7 @@ type SavedArrow = Pick<
   | 'speed'
   | 'fromVolley'
   | 'critical'
+  | 'triple'
   | 'power'
   | 'y'
   | 'previousY'
@@ -135,7 +140,7 @@ interface SavedCooldown {
   readonly remainingCooldown: number;
 }
 export interface SaveData {
-  readonly version: 33;
+  readonly version: 34;
   readonly difficulty: Difficulty;
   readonly state: SavedState;
   readonly talents: readonly { id: TalentId; rank: number }[];
@@ -153,7 +158,7 @@ export function snapshot(session: GameSession): SaveData {
   const fields = Object.fromEntries(STATE_FIELDS.map((key) => [key, state[key]])) as SavedState;
   fields.lightningCharges = [...state.lightningCharges];
   return {
-    version: 33,
+    version: 34,
     difficulty: state.difficulty,
     state: fields,
     talents: session.talents.toSaveData(),
@@ -179,6 +184,12 @@ export function restore(data: SaveData, random?: RandomSource): GameSession {
   state.eagleEyeShots = data.state.eagleEyeShots;
   state.antiAfkStacks = data.state.antiAfkStacks;
   state.hunterRewardTimer = data.state.hunterRewardTimer;
+  const criticalShotBuffs = {
+    agileCriticalShotTimer: data.version >= 34 ? data.state.agileCriticalShotTimer : 0,
+    improvedCriticalShotTimer: data.version >= 34 ? data.state.improvedCriticalShotTimer : 0,
+    improvedCriticalShotStacks: data.version >= 34 ? data.state.improvedCriticalShotStacks : 0,
+  };
+  Object.assign(state, criticalShotBuffs);
   state.learningShieldTimer = data.state.learningShieldTimer;
   state.fatalShieldTimer = data.state.fatalShieldTimer;
   state.learningShieldCooldown = data.state.learningShieldCooldown;
@@ -226,7 +237,7 @@ export function restore(data: SaveData, random?: RandomSource): GameSession {
           : data.state[key],
       ]),
     ),
-    { fatalSaves },
+    { fatalSaves, ...criticalShotBuffs },
   );
   state.poisonDamage = [...data.state.poisonDamage];
   if (state.stats.spiderDebuffResistance === 1) clearResistedSpiderDebuffs(state);
@@ -240,12 +251,13 @@ export function restore(data: SaveData, random?: RandomSource): GameSession {
     data.version < 26
       ? Array.from({ length: WORLD.lanes }, () => 0)
       : data.state.lightningCharges.map(Number);
-  if (data.version >= 20 && data.version < 28) {
-    const rank = Math.min(
-      8,
-      data.talents.reduce((rank, entry) => (entry.id === 'killingStreak' ? entry.rank : rank), 0),
+  if (data.version >= 20 && data.version < 34) {
+    const savedRank = data.talents.reduce(
+      (rank, entry) => (entry.id === 'killingStreak' ? entry.rank : rank),
+      0,
     );
-    const previousInterval = 34 - rank * 3;
+    const previousInterval =
+      data.version < 28 ? 34 - Math.min(8, savedRank) * 3 : 35 - Math.min(5, savedRank) * 5;
     state.killingStreakProgress =
       (data.state.killingStreakProgress / previousInterval) * state.stats['killingStreak.interval'];
   }
@@ -301,6 +313,7 @@ export function restore(data: SaveData, random?: RandomSource): GameSession {
       entry.power,
       data.version < 26 ? 0 : entry.lightningJumps,
       data.version < 26 ? STATS['lightningArrows.delay'].base : entry.lightningDelay,
+      data.version >= 34 ? entry.triple : entry.power === IMPROVED_CRITICAL_SHOT_POWER,
     );
     arrow.y = entry.y;
     arrow.previousY = entry.previousY;
@@ -386,6 +399,8 @@ export function parseSave(value: unknown): SaveData | null {
         (!state.killingStreakLearned && state.killingStreakProgress > 0) ||
         (state.lightningShieldTimer > 0 && !state.isAbilityUnlocked('lightningShield')) ||
         (state.masochismTimer > 0 && state.masochismRank === 0) ||
+        state.agileCriticalShotTimer > state.stats['agileCriticalShot.duration'] ||
+        (state.improvedCriticalShotStacks > 0 && state.improvedCriticalShotRank === 0) ||
         state.prepTimer > state.stats['prep.duration']
       )
         return null;
@@ -402,12 +417,22 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
   if (
     ![
       3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
-      28, 29, 30, 31, 32, 33,
+      28, 29, 30, 31, 32, 33, 34,
     ].includes(value.version as number) ||
     !object(value.state)
   )
     return null;
   const state = value.state;
+  if (
+    value.version === 34 &&
+    (!number(state.agileCriticalShotTimer) ||
+      !number(state.improvedCriticalShotTimer) ||
+      state.improvedCriticalShotTimer > IMPROVED_CRITICAL_SHOT.duration ||
+      !integer(state.improvedCriticalShotStacks) ||
+      state.improvedCriticalShotStacks > IMPROVED_CRITICAL_SHOT.maxStacks ||
+      state.improvedCriticalShotTimer > 0 !== state.improvedCriticalShotStacks > 0)
+  )
+    return null;
   if (
     (value.version as number) >= 33 &&
     (!number(state.stunResistanceTimer) ||
@@ -758,6 +783,11 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
         number(entry.y) &&
         number(entry.previousY) &&
         typeof entry.fromVolley === 'boolean' &&
+        (value.version !== 34 ||
+          (typeof entry.triple === 'boolean' &&
+            (entry.triple
+              ? entry.critical === true
+              : entry.power !== IMPROVED_CRITICAL_SHOT_POWER))) &&
         ((value.version as number) < 26 ||
           (integer(entry.lightningJumps) &&
             entry.lightningJumps <= STATS['lightningArrows.jumps'].policy.max! &&
@@ -869,7 +899,7 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
   if (value.version === 27) return snapshot(restore(value as unknown as SaveData));
   if (value.version === 28) return snapshot(restore(value as unknown as SaveData));
   if (value.version === 29) return snapshot(restore(value as unknown as SaveData));
-  if (value.version === 30 || value.version === 31 || value.version === 32)
+  if (value.version === 30 || value.version === 31 || value.version === 32 || value.version === 33)
     return snapshot(restore(value as unknown as SaveData));
   return value as unknown as SaveData;
 }

@@ -114,7 +114,7 @@ describe('magic talent update through session commands', () => {
         { id: 'hunterMastery', rank: 3 },
       ]);
       session.refreshStats();
-      expect(session.state.stats.intellect).toBe(320);
+      expect(session.state.stats.intellect).toBe(381);
       for (let rank = 1; rank <= 10; rank++) {
         expect(session.upgradeTalent('permafrost')).toBe(true);
         expect(session.state.stats.permafrostSlow).toBeCloseTo(0.04 * rank);
@@ -125,7 +125,7 @@ describe('magic talent update through session commands', () => {
         { stat: 'intellect', kind: 'flat', value: 20 },
       ]);
       session.refreshStats();
-      expect(session.state.stats.intellect).toBe(345);
+      expect(session.state.stats.intellect).toBe(406);
       expect(session.state.stats.permafrostSlow).toBe(0.4);
       session.state.character.removeModifiers('test:intellect');
       session.refreshStats();

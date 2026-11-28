@@ -22,6 +22,8 @@ function arena(roll = 0.999999) {
     { id: 'titanPreparation', rank: 4 },
     { id: 'divineShield', rank: 1 },
     { id: 'aimedFire', rank: 1 },
+    { id: 'lightningArrows', rank: 1 },
+    { id: 'lightningShield', rank: 1 },
   ]);
   session.refreshStats();
   session.state.energy = session.state.maxEnergy;
@@ -191,6 +193,36 @@ describe('cleanser spiders through session ticks', () => {
     expect(session.state.killingStreakLearned).toBe(true);
     expect(session.state.killingStreakStacks).toBe(8);
     expect(session.state.killingStreakDecayProgress).toBeCloseTo(0.501);
+  });
+
+  it('removes an absorbing shield and keeps unused lightning charges', () => {
+    const session = arena();
+    expect(session.activateAbility('lightningShield')).toBe('activated');
+    expect(session.activateAbility('lightningArrows')).toBe('activated');
+    const charges = [...session.state.lightningCharges];
+    const hp = session.state.hp;
+    const spider = addSpider(session, 'cleanser', 0, 1, 100);
+    session.tick(0.001);
+    expect(session.drainEvents()).toContainEqual(
+      expect.objectContaining({ type: 'damage', spiderId: spider.id, absorbedDamage: 100 }),
+    );
+    expect(session.state.hp).toBe(hp);
+    expect(session.state.lightningShieldAbsorption).toBe(0);
+    expect(session.state.activeEffects.some(({ id }) => id === 'lightningShield')).toBe(false);
+    expect(session.state.lightningCharges).toEqual(charges);
+  });
+
+  it('keeps initial assistance and passive poison resistance', () => {
+    const session = arena();
+    session.state.level = 20;
+    session.talents.loadFromSave([{ id: 'poisonResistance', rank: 1 }]);
+    session.refreshStats();
+    addSpider(session, 'cleanser', 0, 1, 0);
+    session.tick(0.001);
+    expect(session.state.activeEffects.map(({ id }) => id)).toEqual([
+      'initialAssistance',
+      'poisonResistance',
+    ]);
   });
 
   it('round-trips a cleanser before the breach and removes buffs after loading', () => {

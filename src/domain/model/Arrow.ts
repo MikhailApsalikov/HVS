@@ -1,4 +1,4 @@
-import { CRITICAL_SHOT_POWER, STATS } from '../rules/stats.js';
+import { CRITICAL_SHOT_POWER, IMPROVED_CRITICAL_SHOT_POWER, STATS } from '../rules/stats.js';
 
 export class Arrow {
   y = 1;
@@ -12,6 +12,7 @@ export class Arrow {
     public power = critical ? CRITICAL_SHOT_POWER : 1,
     public lightningJumps = 0,
     public lightningDelay: number = STATS['lightningArrows.delay'].base,
+    readonly triple = power === IMPROVED_CRITICAL_SHOT_POWER,
   ) {}
   move(dt: number): void {
     this.previousY = this.y;

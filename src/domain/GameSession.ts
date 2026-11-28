@@ -80,6 +80,7 @@ export class GameSession {
     const state = this.state;
     state.killingStreakLearned = this.talents.getRank('killingStreak') > 0;
     state.masochismRank = this.talents.getRank('masochism');
+    state.improvedCriticalShotRank = this.talents.getRank('improvedCriticalShot');
     state.fireExplosionRank = this.talents.getRank('fireExplosion');
     state.learningFromMistakesRank = this.talents.getRank('learningFromMistakes');
     state.talentAbilities.clear();
@@ -289,6 +290,8 @@ export class GameSession {
     const energyRegeneration = state.stats.energyRegen * dt;
     const passiveCoins = state.stats.coinsPerSec * dt;
     if (tickBuffs(state, dt)) this.refreshStats(false);
+    const agileCritWasActive = state.agileCriticalShotTimer > 0;
+    const tripleArrowStacks = state.improvedCriticalShotStacks;
     if (state.hp <= 0) {
       state.phase = 'gameOver';
       return;
@@ -318,6 +321,11 @@ export class GameSession {
       this.refreshStats(false);
     const arrowKills = tickArrows(state, dt, this.random, emit);
     resolveArrowExplosions(state, arrowKills, this.random, emit);
+    if (
+      (!agileCritWasActive && state.agileCriticalShotTimer > 0) ||
+      tripleArrowStacks !== state.improvedCriticalShotStacks
+    )
+      this.refreshStats(false);
     resolveBreaches(
       state,
       this.random,

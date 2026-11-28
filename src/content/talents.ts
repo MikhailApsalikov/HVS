@@ -10,6 +10,8 @@ import {
   FIRE_EXPLOSION,
   MASOCHISM,
   ICE_ARROWS,
+  AGILE_CRITICAL_SHOT,
+  IMPROVED_CRITICAL_SHOT,
   STATS,
 } from '../domain/rules/stats.js';
 import { ABILITY_ORDER } from './abilities.js';
@@ -41,7 +43,7 @@ export const TALENT_BRANCHES: Readonly<Record<TalentBranch, string>> = {
   magic: 'Магия',
 };
 export const TALENT_TIER_RULES = { totalPointsPerTier: 10, pointsPerTier: 7 } as const;
-const IMPROVED_ATTRIBUTE_GROWTH = 0.6;
+const IMPROVED_ATTRIBUTE_GROWTH = 0.8;
 const flat = (stat: Effect['stat'], value: number): Effect => ({ stat, kind: 'flat', value });
 const percent = (stat: Effect['stat'], value: number): Effect => ({ stat, kind: 'percent', value });
 
@@ -53,7 +55,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     sprite: 'TalentEndurance',
     effects: [flat('maxHp', 425), flat('energyPerBreach', 2)],
     description:
-      'Увеличивает максимальное здоровье на {maxHp} единиц.\nКогда паук доходит до вас, вы получаете {energyPerBreach} энергии.',
+      'Увеличивает максимальное здоровье на {maxHp} единиц.\nКогда паук доходит до вас, вы получаете {energyPerBreach} энергии. При частичном или полном блоке либо уклонении этот бонус удваивается.',
   },
   spiderArmor: {
     branch: 'defense',
@@ -130,13 +132,20 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     scaling: {
       attribute: 'agility',
       step: 50,
-      basePerRank: 0.04,
-      effect: flat('improvedCriticalShotChance', 0.001),
+      basePerRank: IMPROVED_CRITICAL_SHOT.baseChancePerRank,
+      effect: flat('improvedCriticalShotChance', IMPROVED_CRITICAL_SHOT.agilityChancePerStep),
       additionalEffects: [
-        { ...flat('eagleEye.improvedCriticalShotChance', 0.00075), basePerRank: 0.03 },
+        {
+          ...flat(
+            'eagleEye.improvedCriticalShotChance',
+            IMPROVED_CRITICAL_SHOT.agilityChancePerStep * IMPROVED_CRITICAL_SHOT.eagleEyeBonus,
+          ),
+          basePerRank:
+            IMPROVED_CRITICAL_SHOT.baseChancePerRank * IMPROVED_CRITICAL_SHOT.eagleEyeBonus,
+        },
       ],
     },
-    description: `Даёт {scaling.base} шанса усилить уже критическую стрелу до ${IMPROVED_CRITICAL_SHOT_POWER} единиц силы.\n+{scaling.value} к этому шансу за каждые {scaling.step} полных единиц ловкости. Во время «Зоркости» весь бонус этого таланта увеличен на 75%.`,
+    description: `Даёт {scaling.base} шанса усилить уже критическую стрелу до ${IMPROVED_CRITICAL_SHOT_POWER} единиц силы.\n+{scaling.value} к этому шансу за каждые {scaling.step} полных единиц ловкости. «Зоркость» увеличивает базовый бонус таланта и вклад ловкости на ${IMPROVED_CRITICAL_SHOT.eagleEyeBonus * 100}%.\nЕсли тройная стрела тратит всю силу на попадания, вы получаете стак на ${IMPROVED_CRITICAL_SHOT.duration} с. Каждый стак добавляет {tripleArrowStackChance} к шансу тройной стрелы. До ${IMPROVED_CRITICAL_SHOT.maxStacks} стаков с общим таймером.`,
   },
   agileCriticalShot: {
     branch: 'shooting',
@@ -144,10 +153,12 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     name: 'Ловкий критический выстрел',
     sprite: 'TalentAgileCriticalShot',
     prerequisite: { id: 'eagleEye', rank: 1 },
-    effects: [flat('eagleEye.shots', 2)],
+    effects: [
+      flat('eagleEye.shots', 2),
+      flat('agileCriticalShot.duration', AGILE_CRITICAL_SHOT.durationPerRank),
+    ],
     scaling: { attribute: 'agility', step: 3, effect: flat('criticalShotChance', 0.0001) },
-    description:
-      'Увеличивает шанс «Критического выстрела» на {scaling.value} за каждые {scaling.step} полных единицы ловкости.\n«Зоркость» даёт на {eagleEye.shots} критических стрел больше.',
+    description: `Увеличивает шанс «Критического выстрела» на {scaling.value} за каждые {scaling.step} полных единицы ловкости.\n«Зоркость» даёт на {eagleEye.shots} критических стрел больше.\nУбийство золотого паука на {agileCriticalShot.duration} с добавляет ${AGILE_CRITICAL_SHOT.criticalShotChance * 100} п. п. к шансу критического выстрела и ${AGILE_CRITICAL_SHOT.dodgeChance * 100} п. п. к шансу уклонения.`,
   },
   vampirism: {
     branch: 'shooting',
@@ -264,7 +275,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     column: 1,
     name: 'Череда убийств',
     sprite: 'TalentKillingStreak',
-    effects: [flat('killingStreak.interval', -5)],
+    effects: [flat('killingStreak.interval', -12)],
     description:
       'Каждые {streakInterval} с без потери здоровья от прорывов получаете эффект «Череды убийств». Каждый эффект снижает стоимость обычного выстрела на 1 энергию.\nБазовый максимум — {streakBaseStacks} эффектов. Если удар паука отнимает здоровье, он снимает один эффект и сбрасывает отсчёт следующего.',
   },
@@ -294,14 +305,9 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     column: 3,
     name: 'Искусный залп',
     sprite: 'TalentVolleyMastery',
-    effects: [
-      flat('volley.lanes', 1),
-      percent('volley.cooldown', -4),
-      percent('aimedFire.cooldown', -4),
-      flat('volley.cost', -2),
-    ],
+    effects: [flat('volley.lanes', 1), flat('volley.cost', -4)],
     description:
-      'Увеличивает число стрел «Залпа» на {volley.lanes} и снижает его стоимость на {volley.cost} энергии.\nСокращает перезарядку «Залпа» и «Прицельного огня» на {volley.cooldown}.',
+      'Увеличивает число стрел «Залпа» на {volley.lanes} и снижает его стоимость на {volley.cost} энергии.',
   },
   rapidFire: {
     branch: 'shooting',
@@ -514,7 +520,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     branch: 'shooting',
     column: 3,
     sprite: 'TalentWillToWin',
-    effects: [flat('levelDuration', -15), flat('shopDiscount', 6)],
+    effects: [flat('levelDuration', -15), flat('shopDiscount', 8)],
     description:
       'Сокращает длительность уровня на {levelDuration} с.\nСнижает цену покупки всех предметов в лавке на {shopDiscount}%. Цена продажи не меняется.',
   },

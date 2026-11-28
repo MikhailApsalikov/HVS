@@ -75,7 +75,7 @@ describe('agility dodge and breach effects', () => {
       { stat: 'agility', kind: 'flat', value: 6 },
     ]);
     session.refreshStats();
-    expect(session.state.stats).toMatchObject({ agility: 133, dodgeChance: 0.00495 });
+    expect(session.state.stats).toMatchObject({ agility: 135, dodgeChance: 0.00525 });
   });
   it('avoids energy burns but grants breach energy and gold, and fires an unlearned counter volley on dodge', () => {
     const session = arena(
@@ -95,7 +95,7 @@ describe('agility dodge and breach effects', () => {
     addSpider(session, 'burner', 0, 1, 20);
     session.tick(0.001);
     expect(session.state.hp).toBe(hp);
-    expect(session.state.energy).toBe(82); // 80 + 2 breach energy, without the burn.
+    expect(session.state.energy).toBe(84);
     expect(session.drainEvents()).toContainEqual(
       expect.objectContaining({ type: 'damage', hp: 0, energy: 0, dodged: true }),
     );
@@ -107,10 +107,50 @@ describe('agility dodge and breach effects', () => {
   });
 });
 
+describe('resilience through session breaches', () => {
+  it.each([
+    ['no defense', 5],
+    ['partial block', 9],
+    ['full block', 9],
+    ['dodge', 9],
+    ['enthusiasm', 9],
+    ['invulnerability', 5],
+  ] as const)('%s awards %i energy', (defense, energy) => {
+    const session = arena(
+      [
+        { id: 'endurance', rank: 2 },
+        { id: 'divineShield', rank: 1 },
+        ...(defense === 'enthusiasm' ? [...streak, { id: 'enthusiasm' as const, rank: 5 }] : []),
+      ],
+      0,
+    );
+    session.state.character.setBase('endurance', 100);
+    session.state.character.setModifiers('test:defense', [
+      { stat: 'blockChance', kind: 'flat', value: defense.endsWith('block') ? 1 : 0 },
+      { stat: 'blockPower', kind: 'flat', value: defense === 'full block' ? 500 : 0 },
+      { stat: 'dodgeChance', kind: 'flat', value: defense === 'dodge' ? 0.5 : 0 },
+    ]);
+    session.refreshStats();
+    if (defense === 'enthusiasm') session.tick(12);
+    if (defense === 'invulnerability') expect(session.activateAbility('stand')).toBe('activated');
+    session.state.energy = 0;
+    const spider = addSpider(session, 'normal', 0, 1, 100);
+    session.tick(0.001);
+    expect(session.state.energy).toBe(energy);
+    expect(session.drainEvents()).toContainEqual({
+      type: 'resourceGain',
+      spiderId: spider.id,
+      hp: 0,
+      energy,
+      reason: 'breach',
+    });
+  });
+});
+
 describe('killing streak through gameplay time', () => {
   it.each(Array.from({ length: 5 }, (_, i) => i + 1))('rank %s sets the stack interval', (rank) => {
     const session = arena([{ id: 'killingStreak', rank }]);
-    const interval = 35 - 5 * rank;
+    const interval = [60, 48, 36, 24, 12][rank - 1];
     expect(session.state.stats['killingStreak.interval']).toBe(interval);
     session.tick(interval - 0.01);
     expect(session.state.killingStreakStacks).toBe(0);
@@ -135,7 +175,7 @@ describe('killing streak through gameplay time', () => {
     ]);
     expect(session.upgradeTalent('killingStreak')).toBe(true);
     session.state.phase = 'playing';
-    session.tick(31);
+    session.tick(61);
     expect(session.state.killingStreakStacks).toBe(1);
   });
   it('caps at five, discards time at cap and reduces the actual energy spent', () => {
@@ -152,15 +192,15 @@ describe('killing streak through gameplay time', () => {
     );
     hit(session);
     expect(session.state.killingStreakStacks).toBe(4);
-    expect(session.state.killingStreakRemaining).toBe(10);
-    session.tick(9);
+    expect(session.state.killingStreakRemaining).toBe(12);
+    session.tick(11);
     expect(session.state.killingStreakStacks).toBe(4);
     session.tick(1);
     expect(session.state.killingStreakStacks).toBe(5);
   });
   it('removes exactly one stack per damaging spider and restarts progress, including at zero stacks', () => {
     const session = arena(streak);
-    session.tick(31);
+    session.tick(37);
     addSpider(session, 'normal', 0, 1, 10);
     addSpider(session, 'normal', 1, 1, 10);
     session.tick(0.001);
@@ -170,7 +210,7 @@ describe('killing streak through gameplay time', () => {
     session.tick(4);
     hit(session);
     expect(session.state.killingStreakStacks).toBe(0);
-    expect(session.state.killingStreakRemaining).toBe(10);
+    expect(session.state.killingStreakRemaining).toBe(12);
   });
   it.each(['dodge', 'block', 'shield', 'reduction', 'zero'] as const)(
     'preserves stacks and progress on %s',
@@ -191,7 +231,7 @@ describe('killing streak through gameplay time', () => {
       session.state.character.setModifiers('test:protection', modifiers);
       if (protection === 'dodge') session.state.character.setBase('agility', 2500);
       session.refreshStats();
-      session.tick(21);
+      session.tick(25);
       if (protection === 'shield') session.activateAbility('stand');
       hit(session, protection === 'zero' ? 0 : 10);
       expect(session.state.killingStreakStacks).toBe(2);
@@ -205,7 +245,7 @@ describe('killing streak through gameplay time', () => {
       { stat: 'blockPower', kind: 'flat', value: 4 - session.state.stats.blockPower },
     ]);
     session.refreshStats();
-    session.tick(21);
+    session.tick(25);
     expect(hit(session)).toMatchObject({ hp: 6, blockedDamage: 4 });
     expect(session.state.killingStreakStacks).toBe(1);
     expect(session.state.killingStreakProgress).toBe(0);
@@ -216,13 +256,13 @@ describe('killing streak through gameplay time', () => {
     session.state.level = 4;
     expect(session.activateAbility('freeze')).toBe('activated');
     session.tick(100);
-    expect(session.state.killingStreakRemaining).toBe(8);
+    expect(session.state.killingStreakRemaining).toBe(10);
     session.activateAbility('freeze');
     session.state.phase = 'levelUp';
     session.tick(100);
     expect(session.state.killingStreakProgress).toBe(2);
     session.state.phase = 'playing';
-    session.tick(8);
+    session.tick(10);
     expect(session.state.killingStreakStacks).toBe(1);
   });
   it('applies the discount after other modifiers, clamps at zero and combines with adrenaline', () => {
@@ -247,14 +287,14 @@ describe('enthusiasm and improved streak', () => {
     'enthusiasm rank %s consumes a stack only when damage remains',
     (rank) => {
       const session = arena([...streak, { id: 'enthusiasm', rank }], rank * 0.2 - 0.000001);
-      session.tick(21);
+      session.tick(25);
       expect(hit(session)).toMatchObject({ hp: 0, dodged: true });
       expect(session.state.killingStreakStacks).toBe(1);
       expect(session.state.killingStreakProgress).toBeCloseTo(1.001);
       expect(session.state.hp).toBe(100);
       if (rank < 5) {
         const failed = arena([...streak, { id: 'enthusiasm', rank }], rank * 0.2 + 0.000001);
-        failed.tick(21);
+        failed.tick(25);
         expect(hit(failed)).toMatchObject({ hp: 10 });
         expect(failed.state.killingStreakStacks).toBe(1);
         expect(failed.state.killingStreakProgress).toBe(0);
@@ -274,7 +314,7 @@ describe('enthusiasm and improved streak', () => {
       const session = arena([...streak, { id: 'improvedKillingStreak', rank }]);
       session.state.character.setBase('agility', 399);
       session.refreshStats();
-      session.tick(10 * (5 + rank) + 7);
+      session.tick(12 * (5 + rank) + 7);
       expect(session.state.killingStreakStacks).toBe(5 + rank);
       expect(session.state.killingStreakProgress).toBe(0);
       hit(session);
@@ -325,7 +365,7 @@ describe('enthusiasm and improved streak', () => {
     const session = arena([...streak, { id: 'improvedKillingStreak', rank: 5 }]);
     session.state.character.setBase('agility', 400);
     session.refreshStats();
-    session.tick(9.55);
+    session.tick(11.55);
     addSpider(session, 'normal', 0, 0.9);
     session.shootLane(0);
     session.tick(0.4);
@@ -467,7 +507,7 @@ describe('shooting rebalance, tooltips and save compatibility', () => {
     session.refreshStats();
     expect(session.activateAbility('volley')).toBe('activated');
   });
-  it('mastery and rapid fire are independent sources for all their bonuses', () => {
+  it('mastery reduces Volley cost while rapid fire reduces its cooldown', () => {
     const session = arena([
       { id: 'volleyMastery', rank: 5 },
       { id: 'rapidFire', rank: 7 },
@@ -475,24 +515,24 @@ describe('shooting rebalance, tooltips and save compatibility', () => {
     session.state.character.removeModifiers('test:quiet');
     session.refreshStats();
     expect(session.state.stats).toMatchObject({
-      'volley.cost': 90,
-      'volley.cooldown': 14.68,
+      'volley.cost': 80,
+      'volley.cooldown': 18.35,
       'volley.lanes': 9,
       shootCooldown: 1.53,
       arrowSpeed: 0.333333,
     });
     session.state.level = 8;
     expect(session.activateAbility('volley')).toBe('activated');
-    expect(session.state.energy).toBe(10);
+    expect(session.state.energy).toBe(20);
     expect(session.state.arrows.size).toBe(9);
   });
   it('describes the bonuses without leaking placeholders or rules internals', () => {
     const session = arena(streak);
-    expect(talentDescription('killingStreak', 1, session.state.stats)).toContain('30 с');
-    expect(talentDescription('killingStreak', 5, session.state.stats)).toContain('10 с');
+    expect(talentDescription('killingStreak', 1, session.state.stats)).toContain('60 с');
+    expect(talentDescription('killingStreak', 5, session.state.stats)).toContain('12 с');
     expect(talentDescription('enthusiasm', 5, session.state.stats)).toContain('100%');
     expect(talentDescription('improvedKillingStreak', 5, session.state.stats)).toContain('0.05 с');
-    expect(talentDescription('volleyMastery', 5, session.state.stats)).toContain('20%');
+    expect(talentDescription('volleyMastery', 5, session.state.stats)).toContain('20 энергии');
     expect(talentDescription('improvedCriticalShot', 8, session.state.stats)).toContain('75%');
     expect(talentDescription('agileCriticalShot', 5, session.state.stats)).toContain(
       '10 критических стрел',
@@ -512,7 +552,7 @@ describe('shooting rebalance, tooltips and save compatibility', () => {
     const saved = snapshot(session);
     const loaded = restore(parseSave(JSON.parse(JSON.stringify(saved)))!, () => 0.999999);
     expect(snapshot(loaded)).toEqual(saved);
-    expect(loaded.state.currentShootCost).toBe(28);
+    expect(loaded.state.currentShootCost).toBe(29);
     loaded.tick(6.5);
     session.tick(6.5);
     expect(snapshot(loaded)).toEqual(snapshot(session));
@@ -533,15 +573,15 @@ describe('shooting rebalance, tooltips and save compatibility', () => {
         },
       };
       const parsed = parseSave(previous)!;
-      expect(parsed.version).toBe(33);
+      expect(parsed.version).toBe(34);
       const session = restore(parsed, () => 0.999999);
       expect(session.state.killingStreakStacks).toBe(2);
-      expect(session.state.killingStreakProgress).toBe((35 - 5 * Math.min(rank, 5)) / 2);
+      expect(session.state.killingStreakProgress).toBe((72 - 12 * Math.min(rank, 5)) / 2);
       expect(session.state.killingStreakFraction).toBe(0.5);
       expect(session.state.currentShootCost).toBe(33);
       expect(session.state.coins).toBe(previous.state.coins);
       expect(snapshot(restore(parseSave(snapshot(session))!))).toEqual(snapshot(session));
-      session.tick((35 - 5 * Math.min(rank, 5)) / 2);
+      session.tick((72 - 12 * Math.min(rank, 5)) / 2);
       expect(session.state.killingStreakStacks).toBe(3);
       expect(session.state.killingStreakProgress).toBe(0);
     },
@@ -549,7 +589,7 @@ describe('shooting rebalance, tooltips and save compatibility', () => {
   it('keeps full stacks and an unlearned streak unchanged when migrating version thirteen', () => {
     for (const talents of [[], streak]) {
       const session = arena(talents);
-      session.tick(50);
+      session.tick(60);
       const saved = snapshot(session);
       expect(parseSave({ ...saved, version: 13, abilities: saved.abilities.slice(0, 11) })).toEqual(
         saved,
@@ -606,7 +646,7 @@ describe('shooting rebalance, tooltips and save compatibility', () => {
     { killingStreakStacks: 1.5 },
     { killingStreakStacks: 6 },
     { killingStreakProgress: -1 },
-    { killingStreakProgress: 10 },
+    { killingStreakProgress: 12 },
     { killingStreakProgress: null },
     { killingStreakStacks: 5, killingStreakProgress: 1 },
   ])('rejects invalid streak data %j', (invalid) => {

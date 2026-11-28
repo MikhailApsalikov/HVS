@@ -13,6 +13,7 @@ import {
   LEARNING_FROM_MISTAKES,
   learningDamageThreshold,
   learningFatalShieldDuration,
+  tripleArrowStackChance,
 } from '../domain/rules/stats.js';
 import { ABILITIES, ABILITY_ORDER } from '../content/abilities.js';
 import { TALENTS, TALENT_ORDER } from '../content/talents.js';
@@ -79,6 +80,9 @@ function fillDescription(template: string, value: (key: string) => string): stri
 function percentagePoints(value: number): string {
   return `${Number((value * 100).toFixed(4))} процентных пунктов`;
 }
+function formatChanceBonus(value: number): string {
+  return `${Number((value * 100).toFixed(4))} п. п.`;
+}
 export function descriptionParagraphs(text: string): string {
   return text
     .split('\n')
@@ -108,6 +112,7 @@ export function talentDescription(id: TalentId, rank: number, stats: ResolvedSta
       if (key === 'streakInterval')
         return formatSeconds(talentEffectValue(id, rank, 'killingStreak.interval'));
       if (key === 'streakBaseStacks') return String(STATS['killingStreak.maxStacks'].base);
+      if (key === 'tripleArrowStackChance') return formatChanceBonus(tripleArrowStackChance(rank));
       if (key === 'scaling.step') return String(definition.scaling!.step);
       if (key === 'scaling.percent')
         return String(Number((definition.scaling!.effect.value * rank * 100).toFixed(4)));
@@ -353,6 +358,10 @@ function playerEffectDetail(effect: PlayerEffect): string {
       return `Вылетевшие стрелы обычных выстрелов гарантированно критические. Осталось — ${effect.stacks}.`;
     case 'hunterReward':
       return `Пассивный доход увеличен на ${effect.details!.incomePercent}% и броня увеличена на ${effect.details!.armorPercent}%.`;
+    case 'agileCriticalShot':
+      return `Шанс критического выстрела увеличен на ${formatChanceBonus(effect.details!.criticalShotChance!)} Шанс уклонения увеличен на ${formatChanceBonus(effect.details!.dodgeChance!)}`;
+    case 'improvedCriticalShot':
+      return `Шанс тройной стрелы увеличен на ${formatChanceBonus(effect.details!.improvedCriticalShotChance!)}`;
     case 'poisonResistance':
       return `Получаемый урон от пауков снижен на ${effect.details!.damageReductionPercent}%. Бафф действует, пока у вас нет дебаффов от пауков.`;
     case 'goldLock':

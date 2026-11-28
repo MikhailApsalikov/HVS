@@ -1,6 +1,6 @@
 import { PLAYER_EFFECTS } from '../../content/playerEffects.js';
 import { DEBUFFS } from '../../content/debuffs.js';
-import { HUNTER_REWARD, MASOCHISM } from '../rules/stats.js';
+import { AGILE_CRITICAL_SHOT, HUNTER_REWARD, MASOCHISM } from '../rules/stats.js';
 import { disorientationPercent, goldIncomePercent, poisonArmorPercent } from '../rules/debuffs.js';
 import type { GameState } from './GameState.js';
 
@@ -17,6 +17,8 @@ export type PlayerEffectId =
   | 'adrenaline'
   | 'eagleEye'
   | 'hunterReward'
+  | 'agileCriticalShot'
+  | 'improvedCriticalShot'
   | 'poisonResistance'
   | 'stunResistance'
   | 'goldLock'
@@ -47,6 +49,9 @@ export interface PlayerEffectDetails {
   readonly failureChance: number;
   readonly absorption: number;
   readonly agility: number;
+  readonly criticalShotChance: number;
+  readonly dodgeChance: number;
+  readonly improvedCriticalShotChance: number;
   readonly blockChance: number;
   readonly blockPowerPercent: number;
   readonly shootCooldownReduction: number;
@@ -185,6 +190,29 @@ const LIFECYCLES: Readonly<Record<PlayerEffectId, EffectLifecycle>> = {
     }),
     clear: (state) => {
       state.hunterRewardTimer = 0;
+    },
+  },
+  agileCriticalShot: {
+    read: (state) => ({
+      remaining: state.agileCriticalShotTimer,
+      details: {
+        criticalShotChance: AGILE_CRITICAL_SHOT.criticalShotChance,
+        dodgeChance: AGILE_CRITICAL_SHOT.dodgeChance,
+      },
+    }),
+    clear: (state) => {
+      state.agileCriticalShotTimer = 0;
+    },
+  },
+  improvedCriticalShot: {
+    read: (state) => ({
+      remaining: state.improvedCriticalShotTimer,
+      stacks: state.improvedCriticalShotStacks,
+      details: { improvedCriticalShotChance: state.tripleArrowBuffChance },
+    }),
+    clear: (state) => {
+      state.improvedCriticalShotTimer = 0;
+      state.improvedCriticalShotStacks = 0;
     },
   },
   poisonResistance: {

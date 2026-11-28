@@ -4,7 +4,13 @@ import type { RandomSource } from '../rules/random.js';
 import type { SpiderType } from '../types.js';
 import { randomInt } from '../rules/random.js';
 import { PIERCING_STRIKE, WORLD } from '../rules/world.js';
-import { BEST_DEFENSE_COOLDOWN, HUNTER_REWARD, MASOCHISM, STATS } from '../rules/stats.js';
+import {
+  BEST_DEFENSE_COOLDOWN,
+  HUNTER_REWARD,
+  IMPROVED_CRITICAL_SHOT,
+  MASOCHISM,
+  STATS,
+} from '../rules/stats.js';
 import { calculate, clamp } from '../rules/numbers.js';
 import { SPIDERS, SPECIAL_SPIDER_ORDER } from '../../content/spiders.js';
 import { Spider } from '../model/Spider.js';
@@ -99,7 +105,7 @@ export function tickArrows(
     }
     collisions.sort((a, b) => a.time - b.time);
     for (const { spider: hit } of collisions) {
-      const damage = hit.takeHit(arrow.power);
+      const damage = state.hitSpider(hit, arrow.power);
       if (hit.dying) {
         hit.killedByArrow = true;
         arrowKills.push(hit);
@@ -113,6 +119,13 @@ export function tickArrows(
         arrow.lightningJumps = 0;
       }
       if (arrow.power === 0) {
+        if (arrow.triple && state.improvedCriticalShotRank > 0) {
+          state.improvedCriticalShotTimer = IMPROVED_CRITICAL_SHOT.duration;
+          state.improvedCriticalShotStacks = Math.min(
+            IMPROVED_CRITICAL_SHOT.maxStacks,
+            state.improvedCriticalShotStacks + 1,
+          );
+        }
         state.arrows.delete(id);
         break;
       }
@@ -134,6 +147,7 @@ export function resolveBreaches(
     if (spider.dying || spider.y < 1) continue;
     spider.reachedCastle = true;
     onBreach();
+    let blockedOrDodged = false;
     if (state.isInvulnerable) emit({ type: 'absorb' });
     else {
       const definition = SPIDERS[spider.type];
@@ -178,6 +192,7 @@ export function resolveBreaches(
         }
       }
       if (dodged) hp = 0;
+      blockedOrDodged = blocked || dodged;
       const absorbedDamage = absorbLightningShield(state, hp, spider.lane, random, emit);
       hp -= absorbedDamage;
       if (hp > 0) {
@@ -241,7 +256,7 @@ export function resolveBreaches(
       state.bestDefenseCooldown = BEST_DEFENSE_COOLDOWN;
     }
     const previousEnergy = state.energy;
-    state.modifyEnergy(state.stats.energyPerBreach);
+    state.modifyEnergy(state.rules.energyForBreach(blockedOrDodged));
     const gainedEnergy = state.energy - previousEnergy;
     if (gainedEnergy > 0)
       emit({

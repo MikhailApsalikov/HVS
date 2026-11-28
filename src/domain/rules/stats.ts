@@ -19,6 +19,22 @@ export const LEARNING_FROM_MISTAKES = {
 } as const;
 export const CRITICAL_SHOT_POWER = 2;
 export const IMPROVED_CRITICAL_SHOT_POWER = 3;
+export const AGILE_CRITICAL_SHOT = {
+  durationPerRank: 12,
+  criticalShotChance: 0.2,
+  dodgeChance: 0.15,
+} as const;
+export const IMPROVED_CRITICAL_SHOT = {
+  baseChancePerRank: 0.03,
+  agilityChancePerStep: 0.001,
+  eagleEyeBonus: 0.75,
+  duration: 12,
+  maxStacks: 20,
+  chancePerStack: [0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.008, 0.01],
+} as const;
+export function tripleArrowStackChance(rank: number): number {
+  return IMPROVED_CRITICAL_SHOT.chancePerStack[rank - 1] ?? 0;
+}
 export function learningFatalShieldDuration(rank: number): number {
   return LEARNING_FROM_MISTAKES.fatalShieldDurations[rank - 1] ?? 0;
 }
@@ -118,7 +134,7 @@ export const STATS = {
   blockChance: stat('Шанс блока', 0, probability),
   dodgeChance: stat('Шанс уклонения', 0, { ...probability, max: DODGE_CAP }),
   enthusiasmChance: stat('Шанс уклонения: Увлечённость', 0, probability),
-  'killingStreak.interval': stat('Время набора: Череда убийств, с', 35, { ...duration, min: 1 }),
+  'killingStreak.interval': stat('Время набора: Череда убийств, с', 72, { ...duration, min: 1 }),
   'killingStreak.maxStacks': stat('Максимум эффектов: Череда убийств', 5, {
     ...integer,
     max: KILLING_STREAK.maxStacks,
@@ -144,6 +160,7 @@ export const STATS = {
   shootCooldown: stat('Перезарядка выстрела, с', 3, duration),
   arrowSpeed: stat('Скорость стрелы, поля/с', 1 / 3, speed),
   criticalShotChance: stat('Шанс критического выстрела', 0, probability),
+  'agileCriticalShot.duration': stat('Длительность: Ловкий критический выстрел, с', 0, duration),
   improvedCriticalShotChance: stat('Шанс усиления критического выстрела', 0, probability),
   'eagleEye.improvedCriticalShotChance': stat(
     'Дополнительный шанс усиления: Зоркость',

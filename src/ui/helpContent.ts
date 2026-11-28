@@ -69,7 +69,7 @@ function spiderEffect(type: SpiderType): string {
         .filter((effect) => effect.kind === 'buff' && effect.removableByCleanser)
         .map((effect) => `«${effect.name}»`)
         .join(', ');
-      return `При прорыве снимает усиления ${buffs}, даже при полном блоке. Уклонение и неуязвимость защищают от очищения. Эффекты «Череды убийств» сохраняются.`;
+      return `При прорыве снимает усиления ${buffs}, даже при полном блоке или поглощении урона. Уклонение и неуязвимость защищают от очищения. «Череда убийств», «Устойчивость к оглушению», заряды «Стрел молний», постоянные эффекты и дебаффы сохраняются.`;
     }
     case 'ninja':
       return `Прыгает на соседние линии. Максимум — один прыжок за каждые полные ${SPIDERS.ninja.jumpLevelStep} уровней. С ${DEBUFFS.disorientation.unlockLevel}-го уровня при прорыве вызывает «Дезориентацию»: шанс блока и вклад ловкости в уклонение уменьшаются относительно своих значений. Штрафы растут соответственно на ${DEBUFFS.disorientation.blockPercentPerLevel} и ${DEBUFFS.disorientation.agilityDodgePercentPerLevel} п. п. за каждый уровень начиная с открытия дебаффа, до ${DEBUFFS.disorientation.maxReductionPercent}%. Базовая длительность — ${DEBUFFS.disorientation.duration} с на уровне открытия и ещё по ${DEBUFFS.disorientation.durationPerLevel} с за каждый следующий уровень.`;

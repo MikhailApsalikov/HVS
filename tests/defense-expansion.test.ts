@@ -274,7 +274,7 @@ describe('new defense talents through session commands', () => {
       const session = defense(30, () => roll);
       // Base roll is 1 (jackpot) or 5 (normal). The flat bonus keeps total rewards at 11 or 13.
       session.state.character.setModifiers('reward', [
-        { stat: 'coinsPerKill', kind: 'flat', value: jackpot ? 5 : 3 },
+        { stat: 'coinsPerKill', kind: 'flat', value: jackpot ? 4 : 2 },
         { stat: 'energyPerKill', kind: 'flat', value: 50 },
       ]);
       buy(session, 'hunterReward', 5);
@@ -387,7 +387,7 @@ describe('new defense talents through session commands', () => {
     expect(loaded.state.adrenalineShots).toBe(0);
     expect(loaded.state.adrenalineTimer).toBe(0);
     const current = snapshot(loaded);
-    expect(current.version).toBe(33);
+    expect(current.version).toBe(34);
     expect(snapshot(restore(parseSave(current)!))).toEqual(current);
   });
 

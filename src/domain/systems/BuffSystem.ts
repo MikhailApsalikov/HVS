@@ -1,9 +1,40 @@
 import type { GameState } from '../model/GameState.js';
 import { clearPlayerEffects } from '../model/PlayerEffect.js';
-import { HUNTER_REWARD, MASOCHISM, type StatModifier } from '../rules/stats.js';
+import {
+  AGILE_CRITICAL_SHOT,
+  HUNTER_REWARD,
+  MASOCHISM,
+  type StatModifier,
+} from '../rules/stats.js';
 
 export function buffModifiers(state: GameState): StatModifier[] {
   return [
+    ...(state.agileCriticalShotTimer > 0
+      ? [
+          {
+            source: 'effect:agileCriticalShot',
+            stat: 'criticalShotChance' as const,
+            kind: 'flat' as const,
+            value: AGILE_CRITICAL_SHOT.criticalShotChance,
+          },
+          {
+            source: 'effect:agileCriticalShot',
+            stat: 'dodgeChance' as const,
+            kind: 'flat' as const,
+            value: AGILE_CRITICAL_SHOT.dodgeChance,
+          },
+        ]
+      : []),
+    ...(state.improvedCriticalShotTimer > 0
+      ? [
+          {
+            source: 'effect:improvedCriticalShot',
+            stat: 'improvedCriticalShotChance' as const,
+            kind: 'flat' as const,
+            value: state.tripleArrowBuffChance,
+          },
+        ]
+      : []),
     ...(state.masochismTimer > 0
       ? [
           {
@@ -34,33 +65,30 @@ export function buffModifiers(state: GameState): StatModifier[] {
 }
 
 export function nextBuffBoundary(state: GameState): number {
-  return Math.min(
-    ...[
-      state.hunterRewardTimer,
-      state.masochismTimer,
-      state.lightningShieldTimer,
-      state.lightningShieldProcCooldown,
-      state.stunResistanceTimer,
-    ].filter((timer) => timer > 0),
-  );
+  return Math.min(...buffTimers.map((field) => state[field]).filter((timer) => timer > 0));
 }
+
+const buffTimers = [
+  'hunterRewardTimer',
+  'masochismTimer',
+  'lightningShieldTimer',
+  'lightningShieldProcCooldown',
+  'stunResistanceTimer',
+  'agileCriticalShotTimer',
+  'improvedCriticalShotTimer',
+] as const;
 
 /** Returns whether an expiring buff requires resolved stats to be refreshed. */
 export function tickBuffs(state: GameState, dt: number): boolean {
   let changed = false;
-  for (const field of [
-    'hunterRewardTimer',
-    'masochismTimer',
-    'lightningShieldTimer',
-    'lightningShieldProcCooldown',
-    'stunResistanceTimer',
-  ] as const) {
+  for (const field of buffTimers) {
     if (state[field] === 0) continue;
     state[field] = state[field] - dt > 1e-9 ? state[field] - dt : 0;
     if (state[field] === 0) changed = true;
   }
   if (state.lightningShieldTimer === 0) state.lightningShieldAbsorption = 0;
   if (state.stunResistanceTimer === 0) state.stunResistanceStacks = 0;
+  if (state.improvedCriticalShotTimer === 0) state.improvedCriticalShotStacks = 0;
   return changed;
 }
 

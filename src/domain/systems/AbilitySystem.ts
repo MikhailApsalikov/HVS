@@ -146,7 +146,7 @@ export function tickAbilities(state: GameState, dt: number): void {
     state.armageddonTimer += state.stats['armageddon.duration'];
   }
   if (state.armageddonPhase === 'firing') {
-    for (const spider of state.spiders.values()) spider.startDying();
+    for (const spider of state.spiders.values()) state.defeatSpider(spider);
     if (state.armageddonTimer <= 1e-9) {
       state.armageddonPhase = 'none';
       state.armageddonTimer = 0;
