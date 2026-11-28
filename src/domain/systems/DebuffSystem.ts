@@ -6,6 +6,7 @@ import {
   disorientationDuration,
   disorientationPercent,
   goldIncomePercent,
+  healingReductionDuration,
   healingReductionPercent,
   lateSpiderDebuffDuration,
   poisonArmorPercent,
@@ -114,9 +115,7 @@ export function applySpiderDebuff(state: GameState, spider: Spider): boolean {
   else if (spider.type === 'ninja' && state.level >= DEBUFFS.disorientation.unlockLevel)
     state.disorientationTimer = duration(disorientationDuration(state.level));
   else if (spider.type === 'fast')
-    state.healingReductionTimer = duration(
-      DEBUFFS.healingReduction.duration + DEBUFFS.healingReduction.durationPerLevel * state.level,
-    );
+    state.healingReductionTimer = duration(healingReductionDuration(state.level));
   else if (spider.type === 'poisonous') {
     if (state.poisonTimer === 0) state.poisonTickTimer = DEBUFFS.poison.interval;
     state.poisonTimer = duration(poisonDuration(state.level));

@@ -76,6 +76,10 @@
     {
       "id": "remove-item-rationality-note-20261128",
       "type": "cosmetic"
+    },
+    {
+      "id": "spider-durability-milestones-20261128",
+      "type": "balance"
     }
   ]
 }

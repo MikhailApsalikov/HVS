@@ -145,8 +145,11 @@ export class GameState {
   get isStunned(): boolean {
     return this.stunTimer > 0;
   }
+  get levelAfterConfirm(): number {
+    return this.initialTalentPick ? this.level : this.level + 1;
+  }
   hitSpider(spider: Spider, power: number): number {
-    const damage = spider.takeHit(power);
+    const damage = spider.takeHit(power, this.level);
     if (damage > 0 && spider.dying) this.onSpiderDefeated(spider);
     return damage;
   }

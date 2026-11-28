@@ -3,7 +3,7 @@ import type { EmitEvent } from '../events.js';
 import type { RandomSource } from '../rules/random.js';
 import type { SpiderType } from '../types.js';
 import { randomInt } from '../rules/random.js';
-import { PIERCING_STRIKE, WORLD } from '../rules/world.js';
+import { PIERCING_STRIKE, WORLD, piercingStrikeChance, spiderDurability } from '../rules/world.js';
 import {
   BEST_DEFENSE_COOLDOWN,
   HUNTER_REWARD,
@@ -11,7 +11,7 @@ import {
   MASOCHISM,
   STATS,
 } from '../rules/stats.js';
-import { calculate, clamp } from '../rules/numbers.js';
+import { calculate } from '../rules/numbers.js';
 import { SPIDERS, SPECIAL_SPIDER_ORDER } from '../../content/spiders.js';
 import { Spider } from '../model/Spider.js';
 import { fireVolley } from './AbilitySystem.js';
@@ -45,7 +45,7 @@ export function spawnSpiders(state: GameState, dt: number, random: RandomSource)
         lane,
         stats.speed,
         stats.damage,
-        SPIDERS[type].hits,
+        spiderDurability(type, state.level),
         jump,
         state.rules.spiderJumpLimit(type, state.level),
       );
@@ -69,15 +69,7 @@ export function moveSpiders(state: GameState, dt: number, random: RandomSource):
         spider.lane === 0 ? 1 : spider.lane === WORLD.lanes - 1 ? -1 : random() < 0.5 ? -1 : 1;
       spider.jumpsMade += 1;
     }
-    const slow = calculate(
-      1,
-      [
-        { source: 'talent:permafrost', kind: 'percent', value: -state.stats.permafrostSlow * 100 },
-        { source: 'item:globalSlow', kind: 'percent', value: -state.stats.globalSpiderSlow * 100 },
-      ],
-      STATS.spiderSpeed.policy,
-    ).value;
-    spider.move(dt, 1 - slow);
+    spider.move(dt, state.stats.permafrostSlow, state.stats.globalSpiderSlow);
   }
 }
 
@@ -151,11 +143,7 @@ export function resolveBreaches(
     if (state.isInvulnerable) emit({ type: 'absorb' });
     else {
       const definition = SPIDERS[spider.type];
-      const piercingChance = clamp(
-        (state.level - PIERCING_STRIKE.unlockLevel + 1) * PIERCING_STRIKE.chancePerLevel,
-        0,
-        1,
-      );
+      const piercingChance = piercingStrikeChance(state.level);
       const piercing = spider.damage > 0 && piercingChance > 0 && random() < piercingChance;
       const rawDamage = piercing
         ? calculate(

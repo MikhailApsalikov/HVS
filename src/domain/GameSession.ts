@@ -24,7 +24,7 @@ import {
   tickLearningFromMistakes,
 } from './systems/LearningFromMistakesSystem.js';
 import { CRITICAL_HEALTH, RECHARGE_COOLDOWN_PER_USE } from './rules/stats.js';
-import { WORLD } from './rules/world.js';
+import { SPIDER_DURABILITY, WORLD } from './rules/world.js';
 import { buffModifiers, nextBuffBoundary, tickBuffs } from './systems/BuffSystem.js';
 import {
   clearResistedSpiderDebuffs,
@@ -209,8 +209,12 @@ export class GameSession {
       (state.pendingTalentPoints > 0 && this.talents.hasAvailableUpgrades())
     )
       return false;
-    if (state.initialTalentPick) state.initialTalentPick = false;
-    else state.level += 1;
+    const level = state.levelAfterConfirm;
+    if (level !== state.level && SPIDER_DURABILITY.some((tier) => tier.level === level)) {
+      for (const spider of state.spiders.values()) spider.reinforce(state.level, level);
+    }
+    state.level = level;
+    state.initialTalentPick = false;
     this.refreshStats();
     state.record = Math.max(state.record, state.level);
     state.levelTimer = state.levelTimerMax = state.rules.levelDuration(state.level);

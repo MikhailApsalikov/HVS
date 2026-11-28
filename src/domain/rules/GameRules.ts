@@ -269,13 +269,11 @@ export class GameRules {
       { source: 'reward:share', kind: 'percent', value: (share - 1) * 100 },
     ]);
     // Only the jackpot multiplies the golden bonus; ordinary reward modifiers do not apply.
-    const extra = golden
-      ? calculate(
-          GOLDEN_SPIDER_REWARD.base + GOLDEN_SPIDER_REWARD.perLevel * this.level,
-          jackpotModifiers,
-          STATS.coinsPerKill.policy,
-        ).value
-      : 0;
-    return reward + extra;
+    return golden
+      ? reward + calculate(this.goldenReward, jackpotModifiers, STATS.coinsPerKill.policy).value
+      : reward;
+  }
+  get goldenReward(): number {
+    return GOLDEN_SPIDER_REWARD.base + GOLDEN_SPIDER_REWARD.perLevel * this.level;
   }
 }

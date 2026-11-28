@@ -8,6 +8,7 @@ import { talentDescription, descriptionParagraphs } from '../presenters.js';
 import { ShopPanel, type ShopActions } from '../components/ShopPanel.js';
 import { TooltipManager } from '../components/TooltipManager.js';
 import { talentTierColumns } from '../talentLayout.js';
+import { levelMilestones } from '../levelMilestones.js';
 
 export interface LevelUpActions extends ShopActions {
   upgrade(id: TalentId): boolean;
@@ -33,6 +34,21 @@ export class LevelUpScreen {
     const panel = document.createElement('div');
     panel.className = 'talent-panel';
     panel.innerHTML = `<div class="talent-panel__title-bar"><div class="talent-panel__title">Дерево талантов — уровень ${state.level}</div><div class="talent-panel__points talent-panel__points--has-points">Очков таланта: ${state.pendingTalentPoints}</div></div>`;
+    const changes = levelMilestones(state);
+    if (changes.length) {
+      const notice = document.createElement('section');
+      notice.className = 'level-up-notice';
+      const title = document.createElement('h2');
+      title.textContent = `Изменения на уровне ${state.levelAfterConfirm}`;
+      const list = document.createElement('ul');
+      for (const change of changes) {
+        const item = document.createElement('li');
+        item.textContent = change;
+        list.append(item);
+      }
+      notice.append(title, list);
+      panel.append(notice);
+    }
     const tree = document.createElement('div');
     tree.className = 'talent-tree';
     for (const branch of Object.keys(TALENT_BRANCHES) as TalentBranch[]) {

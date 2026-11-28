@@ -3,9 +3,10 @@ import type { SpriteRegistry } from '../SpriteRegistry.js';
 import type { Spider } from '../../domain/model/Spider.js';
 import type { HUD } from './GameHud.js';
 import { PLAYER_EFFECTS } from '../../content/playerEffects.js';
-import { WORLD } from '../../domain/rules/world.js';
+import { SPIDER_DURABILITY, WORLD } from '../../domain/rules/world.js';
 import { IMPROVED_CRITICAL_SHOT_POWER } from '../../domain/rules/stats.js';
 import { SPIDER_SPRITE_MAP } from '../spiderSprites.js';
+import { spiderTooltip } from '../spiderPresentation.js';
 import { TooltipManager } from './TooltipManager.js';
 import type { GameEvent } from '../../domain/events.js';
 import { chainLightningMarkup, electricWrap, fireExplosionMarkup } from '../magicEffects.js';
@@ -141,7 +142,7 @@ export class GameField {
       currentIds.add(spider.id);
       let el = this._spiderElements.get(spider.id);
       if (!el) {
-        el = this._createSpiderElement(spider);
+        el = this._createSpiderElement(spider, state);
         this._spiderElements.set(spider.id, el);
         const laneEl = this._lanes[spider.lane];
         if (laneEl) laneEl.appendChild(el);
@@ -153,6 +154,8 @@ export class GameField {
         if (newLaneEl) newLaneEl.appendChild(el);
       }
       el.style.setProperty('--y', String(spider.y));
+      if (state.level >= SPIDER_DURABILITY[0].level && !spider.dying)
+        el.style.setProperty('--spider-scale', String((70 + (spider.hits - 1) * 8) / 100));
       if (el.dataset.spiderType !== spider.type) {
         el.innerHTML = this._spriteRegistry.get(SPIDER_SPRITE_MAP[spider.type]);
         el.dataset.spiderType = spider.type;
@@ -160,7 +163,9 @@ export class GameField {
       el.classList.toggle('spider--slowed', spider.slowFactor < 1);
       el.classList.toggle(
         'spider--wounded',
-        (spider.type === 'diseased' || spider.type === 'cursing') && spider.hits === 1,
+        state.level < SPIDER_DURABILITY[0].level &&
+          (spider.type === 'diseased' || spider.type === 'cursing') &&
+          spider.hits === 1,
       );
       el.classList.toggle('spider--rooted', spider.rootTimer > 0);
       el.classList.toggle('spider--dying', spider.dying);
@@ -172,6 +177,7 @@ export class GameField {
     }
     for (const [id, el] of this._spiderElements) {
       if (!currentIds.has(id)) {
+        this._tooltip.hide(el);
         el.remove();
         this._spiderElements.delete(id);
         this._lastSpiderPositions.delete(id);
@@ -179,13 +185,12 @@ export class GameField {
     }
   }
 
-  private _createSpiderElement(spider: Spider): HTMLElement {
+  private _createSpiderElement(spider: Spider, state: GameState): HTMLElement {
     const div = document.createElement('div');
     div.className = 'spider spider--walk';
     div.dataset.spiderId = spider.id;
     div.dataset.lane = String(spider.lane);
-    const spriteName = SPIDER_SPRITE_MAP[spider.type] ?? 'SpiderNormal';
-    div.innerHTML = this._spriteRegistry.get(spriteName);
+    this._tooltip.bindLive(div, () => (spider.dying ? '' : spiderTooltip(spider, state)));
     return div;
   }
 

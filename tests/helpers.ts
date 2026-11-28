@@ -1,7 +1,6 @@
 import { GameSession } from '../src/domain/GameSession.js';
-import { WORLD } from '../src/domain/rules/world.js';
+import { WORLD, spiderDurability } from '../src/domain/rules/world.js';
 import { Spider } from '../src/domain/model/Spider.js';
-import { SPIDERS } from '../src/content/spiders.js';
 import type { SpiderType } from '../src/domain/types.js';
 import type { StoragePort } from '../src/infrastructure/storage/SaveSystem.js';
 import type { SaveData } from '../src/domain/save.js';
@@ -40,7 +39,7 @@ export function addSpider(
     lane,
     speed,
     damage,
-    SPIDERS[type].hits,
+    spiderDurability(type, session.state.level),
     0.2,
     session.state.rules.spiderJumpLimit(type, session.state.level),
   );

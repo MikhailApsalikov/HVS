@@ -228,6 +228,7 @@ describe('spider debuffs through session commands', () => {
       session.state.character.setModifiers('test:regen', []);
       session.state.character.setModifiers('test:vampirism', [
         { stat: 'hpPerKill', kind: 'flat', value: 100 },
+        { stat: 'shootCooldown', kind: 'percent', value: -100 },
       ]);
       session.refreshStats();
       const before = session.state.stats;
@@ -252,7 +253,11 @@ describe('spider debuffs through session commands', () => {
       session.tick(1);
       expect(session.state.hp).toBeCloseTo(hp + session.state.stats.hpRegen);
       const target = addSpider(session, 'normal', 1, 0.9);
-      session.shootLane(1);
+      for (let hits = target.hits; hits > 1; hits--) {
+        expect(session.shootLane(1)).toBe('shot');
+        session.tick(0.001);
+      }
+      expect(session.shootLane(1)).toBe('shot');
       const beforeKill = session.state.hp;
       session.tick(0.31);
       expect(target.dying).toBe(true);
@@ -588,7 +593,7 @@ describe('debuff save compatibility', () => {
       };
       const parsed = parseSave(previous)!;
       expect(parsed).not.toBeNull();
-      expect(parsed.version).toBe(34);
+      expect(parsed.version).toBe(35);
       expect(parsed.state).toEqual({ ...previous.state, poisonTimer: expectedTimer });
       const loaded = restore(parsed, () => 0.999999);
       expect(loaded.state.stats['poison.tickDamage']).toBe(180);

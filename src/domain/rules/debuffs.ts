@@ -60,6 +60,10 @@ export function healingReductionPercent(level: number, resistance = 0): number {
   );
 }
 
+export function healingReductionDuration(level: number): number {
+  return DEBUFFS.healingReduction.duration + DEBUFFS.healingReduction.durationPerLevel * level;
+}
+
 export function disorientationDuration(level: number): number {
   return (
     DEBUFFS.disorientation.duration +

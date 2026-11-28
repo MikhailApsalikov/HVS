@@ -1,5 +1,5 @@
 import { GameSession } from '../domain/GameSession.js';
-import { WORLD, PIERCING_STRIKE } from '../domain/rules/world.js';
+import { WORLD, PIERCING_STRIKE, SPIDER_DURABILITY } from '../domain/rules/world.js';
 import {
   ANTI_AFK,
   ARMOR_RULES,
@@ -19,7 +19,6 @@ import { TALENTS, TALENT_BRANCHES, TALENT_ORDER, TALENT_TIER_RULES } from '../co
 import { SPIDERS, SPECIAL_SPIDER_ORDER, spiderName } from '../content/spiders.js';
 import { DEBUFFS, STUN_RESISTANCE } from '../content/debuffs.js';
 import { ITEM_CATALOG } from '../content/items.js';
-import { PLAYER_EFFECTS } from '../content/playerEffects.js';
 import type { SpiderType } from '../domain/types.js';
 import {
   abilityReferenceDescription,
@@ -30,6 +29,7 @@ import {
 } from './presenters.js';
 import { itemAbilityDescription, itemStatLines } from './itemPresentation.js';
 import { spiderImageUrl } from './spiderSprites.js';
+import { cleanserBuffNames } from './spiderPresentation.js';
 
 export const HELP_SECTIONS = [
   ['start', 'Первые шаги'],
@@ -55,32 +55,27 @@ function spiderEffect(type: SpiderType): string {
     case 'normal':
       return 'Не имеет особых эффектов.';
     case 'fat':
-      return 'Потеряв одну единицу прочности, становится обычным, сохраняя скорость и урон.';
+      return `До уровня ${SPIDER_DURABILITY[0].level} после ранения становится обычным, сохраняя скорость и урон.`;
     case 'megaFat':
-      return 'При двух оставшихся единицах прочности становится толстым, при одной — обычным. Убийство приносит одну награду, независимо от числа попаданий.';
+      return `До уровня ${SPIDER_DURABILITY[0].level} после ранений выглядит сначала как толстый, затем как обычный. Убийство приносит одну награду, независимо от числа попаданий.`;
     case 'golden':
       return `При убийстве даёт дополнительно ${GOLDEN_SPIDER_REWARD.base} + ${GOLDEN_SPIDER_REWARD.perLevel} × текущий уровень золота. Тройная награда умножает и эту прибавку. При прорыве вместо бонусного золота накладывает «Потерю дохода», если наносит урон. За каждый уровень начиная с ${SPIDERS.golden.unlockLevel} к штрафу на пассивный доход прибавляется ${DEBUFFS.goldLock.incomePercentPerLevel}%, до ${DEBUFFS.goldLock.maxIncomeReductionPercent}%. Базовая длительность — ${DEBUFFS.goldLock.duration} с.`;
     case 'fast':
       return `При прорыве ослабляет все виды лечения на ${DEBUFFS.healingReduction.healingPercentPerLevel}% за каждый уровень начиная с ${SPIDERS.fast.unlockLevel}, максимум ${DEBUFFS.healingReduction.maxHealingReductionPercent}%. Длительность: ${DEBUFFS.healingReduction.duration} + ${DEBUFFS.healingReduction.durationPerLevel} × текущий уровень секунд.`;
     case 'poisonous':
       return `Яд длится ${poisonDuration(SPIDERS.poisonous.unlockLevel)} с на уровне ${SPIDERS.poisonous.unlockLevel} и ещё по ${DEBUFFS.poison.durationPerLevel} с за каждый следующий уровень. Каждые ${DEBUFFS.poison.interval} с наносит ${DEBUFFS.poison.damagePercent}% исходного урона отравивших пауков. Хранятся до ${DEBUFFS.poison.maxStacks} последних отравлений. Новое отравление обновляет время, сохраняя ритм урона. Каждый стак снижает броню на ${DEBUFFS.poison.armorPercentPerLevel}% за каждый уровень начиная с открытия, суммарно до ${DEBUFFS.poison.maxArmorReductionPercent}%. Щит молний может поглотить урон яда. Яд оставляет хотя бы 1 здоровья.`;
-    case 'cleanser': {
-      const buffs = Object.values(PLAYER_EFFECTS)
-        .filter((effect) => effect.kind === 'buff' && effect.removableByCleanser)
-        .map((effect) => `«${effect.name}»`)
-        .join(', ');
-      return `При прорыве снимает усиления ${buffs}, даже при полном блоке или поглощении урона. Уклонение и неуязвимость защищают от очищения. «Череда убийств», «Устойчивость к оглушению», заряды «Стрел молний», постоянные эффекты и дебаффы сохраняются.`;
-    }
+    case 'cleanser':
+      return `При прорыве снимает усиления ${cleanserBuffNames}, даже при полном блоке или поглощении урона. Уклонение и неуязвимость защищают от очищения. «Череда убийств», «Устойчивость к оглушению», заряды «Стрел молний», постоянные эффекты и дебаффы сохраняются.`;
     case 'ninja':
       return `Прыгает на соседние линии. Максимум — один прыжок за каждые полные ${SPIDERS.ninja.jumpLevelStep} уровней. С ${DEBUFFS.disorientation.unlockLevel}-го уровня при прорыве вызывает «Дезориентацию»: шанс блока и вклад ловкости в уклонение уменьшаются относительно своих значений. За каждый уровень начиная с открытия дебаффа к этим штрафам прибавляется соответственно ${DEBUFFS.disorientation.blockPercentPerLevel}% и ${DEBUFFS.disorientation.agilityDodgePercentPerLevel}%, до ${DEBUFFS.disorientation.maxReductionPercent}%. Базовая длительность — ${DEBUFFS.disorientation.duration} с на уровне открытия и ещё по ${DEBUFFS.disorientation.durationPerLevel} с за каждый следующий уровень.`;
     case 'burner':
       return `При прорыве сжигает ${STATS.burnerEnergy.base} + ${BURNER_ENERGY_PER_LEVEL} × текущий уровень энергии, в пределах текущего запаса. Потерянная энергия показана синим числом на поле. Броня и блок уменьшают урон здоровью, а от сжигания защищают уклонение и неуязвимость. Энергия за прорыв начисляется после сжигания.`;
     case 'tank':
-      return 'Медленный паук с особенно сильным ударом. Умирает от одной единицы силы стрелы.';
+      return 'Медленный паук с особенно сильным ударом.';
     case 'diseased':
-      return `После первого обычного попадания уменьшается в размерах, сохраняя вид и эффекты. Накладывает «Болезнь»: −${DEBUFFS.disease.energyPenalty} к восстановлению энергии в секунду, энергии за убийство и за прорыв. Длительность ${DEBUFFS.disease.duration} с на уровне ${SPIDERS.diseased.unlockLevel}, +${DEBUFFS.disease.durationPerLevel} с за каждый следующий уровень. Повторное наложение обновляет время без накопления штрафа.`;
+      return `Накладывает «Болезнь»: −${DEBUFFS.disease.energyPenalty} к восстановлению энергии в секунду, энергии за убийство и за прорыв. Длительность ${DEBUFFS.disease.duration} с на уровне ${SPIDERS.diseased.unlockLevel}, +${DEBUFFS.disease.durationPerLevel} с за каждый следующий уровень. Повторное наложение обновляет время без накопления штрафа.`;
     case 'cursing':
-      return `После первого обычного попадания уменьшается в размерах, сохраняя вид и эффекты. Накладывает «Проклятие». ${curseDescription(DEBUFFS.curse.failureChance)} Длительность ${DEBUFFS.curse.duration} с на уровне ${SPIDERS.cursing.unlockLevel}, +${DEBUFFS.curse.durationPerLevel} с за каждый следующий уровень. Повторное наложение обновляет время без накопления штрафа.`;
+      return `Накладывает «Проклятие». ${curseDescription(DEBUFFS.curse.failureChance)} Длительность ${DEBUFFS.curse.duration} с на уровне ${SPIDERS.cursing.unlockLevel}, +${DEBUFFS.curse.durationPerLevel} с за каждый следующий уровень. Повторное наложение обновляет время без накопления штрафа.`;
   }
 }
 
@@ -131,6 +126,7 @@ export function helpContent(): string {
     spiders:
       paragraphs(
         'Пауки появляются независимо на каждой линии. С уровнем растут вероятность появления, скорость и урон. Скорость и урон каждого паука получают отдельный случайный разброс. Ниже указаны скорость и урон относительно обычного паука до этого разброса.',
+        `На уровнях ${SPIDER_DURABILITY.map(({ level }) => level).join(' и ')} прочность всех пауков возрастает. Чем меньше паук после попаданий, тем меньше прочности у него осталось. Наведите на паука, чтобы увидеть его урон, скорость и эффекты. Каждое заполненное деление прочности означает одно оставшееся обычное попадание.`,
         'Шансы особых видов проверяются по очереди; выбирается первый успешный. Поэтому указанный шанс условный: предыдущие виды уже могли сработать. Обычный появляется, если все проверки особых видов не сработали.',
         `Порядок: ${SPECIAL_SPIDER_ORDER.map((id) => SPIDERS[id].name).join(' → ')} → ${SPIDERS.normal.name}.`,
       ) +
@@ -141,7 +137,7 @@ export function helpContent(): string {
           return entry(
             spiderName(type),
             paragraphs(
-              `Открывается с уровня ${spider.unlockLevel}. ${type === 'normal' ? 'Шанс — остаток после особых видов.' : `Шанс при открытии ${percent(chance)}${spider.chanceGrowth ? `, +${spider.chanceGrowth.percent}% за каждые ${spider.chanceGrowth.levels} уровней после открытия` : ', без роста'}.`} Скорость ${100 + spider.speedPercent}%, урон ${100 + spider.damagePercent}%, прочность ${spider.hits}.`,
+              `Открывается с уровня ${spider.unlockLevel}. ${type === 'normal' ? 'Шанс — остаток после особых видов.' : `Шанс при открытии ${percent(chance)}${spider.chanceGrowth ? `, +${spider.chanceGrowth.percent}% за каждые ${spider.chanceGrowth.levels} уровней после открытия` : ', без роста'}.`} Скорость ${100 + spider.speedPercent}%, урон ${100 + spider.damagePercent}%.`,
               spiderEffect(type),
             ),
             `<img class="help__spider" src="${escapeHtml(spiderImageUrl(type))}" alt="" width="64" height="64" loading="lazy">`,

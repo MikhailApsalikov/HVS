@@ -18,7 +18,7 @@ interface SpiderDefinition {
   >;
   readonly speedPercent: number;
   readonly damagePercent: number;
-  readonly hits: number;
+  readonly hits: 1 | 2 | 3;
   readonly chanceGrowth?: { readonly levels: number; readonly percent: number };
   readonly burnsEnergy?: boolean;
   readonly clearsBuffs?: boolean;

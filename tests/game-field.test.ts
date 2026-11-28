@@ -11,6 +11,8 @@ class ElementDouble {
   innerHTML = '';
   textContent = '';
   disabled = false;
+  offsetWidth = 260;
+  offsetHeight = 120;
   dataset: Record<string, string> = {};
   style = { top: '', setProperty: vi.fn() };
   children: ElementDouble[] = [];
@@ -46,8 +48,14 @@ class ElementDouble {
   addEventListener(name: string, listener: (event: { target: ElementDouble }) => void): void {
     this.listeners.set(name, [...(this.listeners.get(name) ?? []), listener]);
   }
+  getBoundingClientRect() {
+    return { left: 400, right: 440, top: 100 };
+  }
+  fire(name: string, target: ElementDouble = this): void {
+    this.listeners.get(name)?.forEach((listener) => listener({ target }));
+  }
   finishAnimation(target: ElementDouble = this): void {
-    this.listeners.get('animationend')?.forEach((listener) => listener({ target }));
+    this.fire('animationend', target);
   }
 }
 
@@ -59,6 +67,7 @@ beforeEach(async () => {
     createElement: () => new ElementDouble(),
     body: new ElementDouble(),
   });
+  vi.stubGlobal('window', { innerWidth: 800, innerHeight: 600 });
   const { GameField } = await import('../src/ui/components/GameField.js');
   container = new ElementDouble();
   field = new GameField(
@@ -125,6 +134,34 @@ describe('end-of-game screen through session outcomes', () => {
 });
 
 describe('combat feedback without a browser', () => {
+  it('opens a live spider tooltip and updates the size and durability marks after a shot', async () => {
+    const { TooltipManager } = await import('../src/ui/components/TooltipManager.js');
+    const session = game(100);
+    const spider = addSpider(session, 'diseased', 0, 0.95, 420, 0.24);
+    field.render(session.state);
+    const element = lane().children[0];
+    const sizeBefore = Number(element.style.setProperty.mock.lastCall?.[1]);
+    const tip = (document.body as unknown as ElementDouble).children[0];
+    element.fire('mouseenter');
+    expect(tip.innerHTML).toContain('Болезнетворный паук');
+    expect(tip.innerHTML).toContain('Базовый урон — 420');
+    expect(tip.innerHTML).toContain('Скорость — 0.24 поля/с');
+    expect(tip.innerHTML).toContain('Болезнь');
+    expect(tip.innerHTML).toContain('Пробивающий удар');
+    expect(tip.innerHTML.match(/tooltip__spider-hit--remaining/g)).toHaveLength(6);
+    expect(session.shootLane(0)).toBe('shot');
+    session.tick(0.001);
+    field.render(session.state);
+    TooltipManager.getInstance().refresh();
+    expect(element.style.setProperty.mock.lastCall?.[0]).toBe('--spider-scale');
+    expect(Number(element.style.setProperty.mock.lastCall?.[1])).toBeLessThan(sizeBefore);
+    expect(tip.innerHTML.match(/tooltip__spider-hit--remaining/g)).toHaveLength(5);
+    expect(element.dataset.spiderType).toBe('diseased');
+    session.state.spiders.delete(spider.id);
+    field.render(session.state);
+    expect(tip.classList.contains('game-tooltip--visible')).toBe(false);
+  });
+
   it('shows stun on the field and freezes its animation with the game', () => {
     const session = new GameSession('normal', () => 0, { level: 61 });
     session.state.character.setModifiers('test:quiet', [

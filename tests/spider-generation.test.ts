@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GameSession } from '../src/domain/GameSession.js';
 import { parseSave, restore, snapshot } from '../src/domain/save.js';
 import type { Difficulty, SpiderType } from '../src/domain/types.js';
+import { SPIDERS } from '../src/content/spiders.js';
 import { addSpider, game, previousSpiders } from './helpers.js';
 
 const priority = [
@@ -39,6 +40,95 @@ function speciesRolls(type: SpiderType, level: number, roll: number) {
 }
 
 describe('spider generation through session ticks', () => {
+  it.each([
+    [74, { 1: 1, 2: 2, 3: 3 }],
+    [75, { 1: 2, 2: 3, 3: 5 }],
+    [99, { 1: 2, 2: 3, 3: 5 }],
+    [100, { 1: 3, 2: 6, 3: 10 }],
+  ] as const)('spawns all species with their expected durability at level %i', (level, hits) => {
+    for (const [type, definition] of Object.entries(SPIDERS)) {
+      const session = encounter(level, speciesRolls(type as SpiderType, level, 0));
+      session.tick(0.02);
+      expect([...session.state.spiders.values()]).toEqual([
+        expect.objectContaining({ type, hits: hits[definition.hits] }),
+      ]);
+    }
+  });
+
+  it('takes ten ordinary shots to kill a level 100 mega-fat spider', () => {
+    const session = encounter(100, speciesRolls('megaFat', 100, 0));
+    session.state.character.setModifiers('test:instantShots', [
+      { stat: 'shootCooldown', kind: 'percent', value: -100 },
+    ]);
+    session.refreshStats();
+    session.tick(0.02);
+    const spider = [...session.state.spiders.values()][0];
+    spider.y = spider.previousY = 0.95;
+    for (let shot = 1; shot <= 10; shot++) {
+      session.state.energy = session.state.maxEnergy;
+      expect(session.shootLane(0)).toBe('shot');
+      session.tick(0.001);
+      expect(spider).toMatchObject({ type: 'megaFat', hits: 10 - shot, dying: shot === 10 });
+    }
+    session.tick(0.3);
+    expect(session.drainEvents().filter((event) => event.type === 'coinDrop')).toHaveLength(1);
+  });
+
+  it.each([
+    [74, 'fat', 'normal', 2],
+    [99, 'fat', 'fat', 5],
+  ] as const)(
+    'reinforces living wounded spiders when leaving level %i',
+    (level, type, woundedType, hits) => {
+      const session = game(level);
+      const spider = addSpider(session, type, 0, 0.95);
+      const dying = addSpider(session, 'normal', 1);
+      dying.startDying();
+      expect(session.shootLane(0)).toBe('shot');
+      session.state.levelTimer = 0.001;
+      session.tick(0.001);
+      expect(session.state.phase).toBe('levelUp');
+      expect(spider.type).toBe(woundedType);
+      const loaded = restore(parseSave(snapshot(session))!, () => 0.999999);
+      expect(loaded.upgradeTalent('hunterMastery')).toBe(true);
+      expect(loaded.confirmLevelUp()).toBe(true);
+      expect(loaded.state.spiders.get(spider.id)).toMatchObject({ type, hits, dying: false });
+      expect(loaded.state.spiders.get(dying.id)?.hits).toBe(dying.hits);
+    },
+  );
+
+  it.each([
+    [75, 2, 5],
+    [100, 5, 10],
+  ] as const)(
+    'migrates live v34 spiders at level %i while retaining their wounds',
+    (level, woundedHits, fullHits) => {
+      const session = game(level);
+      const wounded = addSpider(session, 'diseased');
+      const full = addSpider(session, 'megaFat');
+      const dead = addSpider(session, 'golden');
+      dead.startDying();
+      const previous = {
+        ...snapshot(session),
+        version: 34,
+        spiders: snapshot(session).spiders.map(({ originalType: _originalType, ...spider }) => ({
+          ...spider,
+          hits: spider.id === full.id ? 3 : 1,
+        })),
+      };
+      const migrated = parseSave(previous)!;
+      expect(migrated.version).toBe(35);
+      const loaded = restore(migrated, () => 0.999999);
+      expect(loaded.state.spiders.get(wounded.id)).toMatchObject({
+        hits: woundedHits,
+        type: 'diseased',
+      });
+      expect(loaded.state.spiders.get(full.id)).toMatchObject({ hits: fullHits, type: 'megaFat' });
+      expect(loaded.state.spiders.get(dead.id)).toMatchObject({ hits: 1, dying: true });
+      expect(parseSave(snapshot(loaded))).toEqual(migrated);
+    },
+  );
+
   it.each(['diseased', 'cursing'] as const)(
     'spawns %s at level 55 with 60 percent speed and 130 percent damage',
     (type) => {
@@ -213,9 +303,9 @@ describe('spider generation through session ticks', () => {
         ['poisonous', 8, 0.01, 1],
         ['poisonous', 16, 0.02, 1],
         ['cleanser', 45, 0.01, 1],
-        ['cleanser', 500, 0.01, 1],
+        ['cleanser', 500, 0.01, 3],
         ['megaFat', 50, 0.01, 3],
-        ['megaFat', 90, 0.02, 3],
+        ['megaFat', 90, 0.02, 5],
       ] as const) {
         const normal = encounter(level, speciesRolls('normal', level, 0), difficulty);
         normal.tick(0.02);
@@ -447,7 +537,7 @@ describe('ninja jumps and saved progress', () => {
         spiders: previousSpiders(current).map((spider) => ({ ...spider, hasJumped })),
       };
       const migrated = parseSave(previous)!;
-      expect(migrated.version).toBe(34);
+      expect(migrated.version).toBe(35);
       expect(migrated.state).toEqual(current.state);
       expect(migrated.arrows).toEqual(current.arrows);
       const loaded = restore(migrated, () => 0.999999);

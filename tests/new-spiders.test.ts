@@ -118,16 +118,16 @@ describe('mega-fat spiders through session commands', () => {
 
 describe('golden spider rewards through session commands', () => {
   it.each([
-    ['easy', 40, 253],
-    ['normal', 50, 303],
-    ['hard', 90, 503],
+    ['easy', 40, 253, 1],
+    ['normal', 50, 303, 1],
+    ['hard', 90, 503, 2],
   ] as const)(
-    'adds the level bonus to one normal-arrow kill on %s at level %i',
-    (difficulty, level, coins) => {
+    'adds the level bonus to a kill on %s at level %i',
+    (difficulty, level, coins, shots) => {
       const session = arena(level, 0.5, difficulty);
       const spider = addSpider(session, 'golden', 0, 0.9);
       const before = session.state.coins;
-      shoot(session);
+      for (let shot = 0; shot < shots; shot++) shoot(session);
       expect(spider).toMatchObject({ hits: 0, dying: true });
       session.tick(0.31);
       expect(rewards(session)).toEqual([
@@ -159,6 +159,8 @@ describe('golden spider rewards through session commands', () => {
       const normal = addSpider(session, 'normal', 0, 0.9);
       const golden = addSpider(session, 'golden', 1, 0.9);
       const before = session.state.coins;
+      shoot(session, 0);
+      shoot(session, 1);
       shoot(session, 0);
       shoot(session, 1);
       session.tick(0.31);
