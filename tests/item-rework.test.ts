@@ -15,7 +15,14 @@ const exceptions = JSON.parse(
 const abilityMods = JSON.parse(
   readFileSync('tests/fixtures/item-rework-ability-mods.json', 'utf8'),
 ) as Record<string, AbilityMod>;
-const exceptionIds = new Set([...exceptions.map((item) => item.id), 'e006']);
+const exceptionIds = new Set([
+  ...exceptions.map((item) => item.id),
+  'e006',
+  'r-battle-rhythm',
+  'r-hunters-zeal',
+  'r-tide-rune',
+  'e-victors-chalice',
+]);
 const dependent: Partial<Record<StatType, StatType>> = {
   hpRegen: 'endurance',
   armor: 'endurance',

@@ -223,6 +223,33 @@ const RARE_ITEMS: readonly ItemConfig[] = [
     stats: [{ type: 'energyPerKill', value: 2 }],
   },
   {
+    id: 'r-battle-rhythm',
+    name: 'Кольцо боевого ритма',
+    rarity: 'rare',
+    stats: [
+      { type: 'energyRegen', value: 1 },
+      { type: 'energyPerKill', value: 1 },
+    ],
+  },
+  {
+    id: 'r-hunters-zeal',
+    name: 'Амулет охотничьего азарта',
+    rarity: 'rare',
+    stats: [
+      { type: 'energyRegen', value: 1.5 },
+      { type: 'energyPerKill', value: 2 },
+    ],
+  },
+  {
+    id: 'r-tide-rune',
+    name: 'Руна прилива',
+    rarity: 'rare',
+    stats: [
+      { type: 'energyRegen', value: 2 },
+      { type: 'energyPerKill', value: 1 },
+    ],
+  },
+  {
     id: 'r018',
     name: 'Серебряный прицел',
     rarity: 'rare',
@@ -464,6 +491,16 @@ const EPIC_ITEMS: readonly ItemConfig[] = [
     name: 'Средоточие энергии',
     rarity: 'epic',
     stats: [{ type: 'maxEnergy', value: 150 }],
+  },
+  {
+    id: 'e-victors-chalice',
+    name: 'Кубок победителя',
+    rarity: 'epic',
+    stats: [
+      { type: 'energyRegen', value: 2.5 },
+      { type: 'energyPerKill', value: 3 },
+      { type: 'coinsPerKill', value: 2 },
+    ],
   },
   {
     id: 'e008',

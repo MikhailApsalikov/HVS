@@ -89,6 +89,29 @@ export const REWORKED_SVGS: Readonly<Record<string, string>> = {
     <path d="M24 17L28 26L24 35L20 26Z" fill="#E5F5D3"/>
     <circle cx="33" cy="35" r="2" fill="#CDEDE9"/><circle cx="16" cy="33" r="1.5" fill="#CDEDE9"/>
   `),
+  'r-battle-rhythm': icon(`
+    <circle cx="24" cy="28" r="13" fill="none" stroke="#527A9F" stroke-width="7"/>
+    <path d="M13 19A15 15 0 0 0 32 41" fill="none" stroke="#B8DBE5" stroke-width="2"/>
+    <path d="M14 14L19 7H29L34 14L24 25Z" fill="#368AB2" stroke="#C6E8EC" stroke-width="2"/>
+    <path d="M15 15H20L23 11L26 18L29 14H33" fill="none" stroke="#EEFAED" stroke-width="2"/>
+  `),
+  'r-hunters-zeal': icon(`
+    <path d="M10 4Q10 18 24 20Q38 18 38 4" fill="none" stroke="#A5B6C4" stroke-width="3"/>
+    <path d="M24 13L36 25L24 44L12 25Z" fill="#3D5A89" stroke="#C1D8EA" stroke-width="2"/>
+    <path d="M25 20Q18 28 20 32Q21 36 26 35Q32 32 28 25L26 29Q24 27 25 20Z" fill="#8AE2E9"/>
+  `),
+  'r-tide-rune': icon(`
+    <path d="M14 5L33 7L40 20L34 39L20 44L8 33L8 16Z" fill="#37586C" stroke="#9AC1D6" stroke-width="2"/>
+    <path d="M13 8L16 16L12 24M37 21L31 18L29 10M34 37L28 35L24 40" fill="none" stroke="#213D56" stroke-width="2"/>
+    <path d="M13 30Q19 31 23 22Q28 13 34 20Q29 18 29 24Q29 30 35 30M14 35Q19 37 24 33Q30 29 34 34" fill="none" stroke="#8FE5ED" stroke-width="2.5" stroke-linecap="round"/>
+  `),
+  'e-victors-chalice': icon(`
+    <path d="M15 14H5V18Q5 27 17 28M33 14H43V18Q43 27 31 28" fill="none" stroke="#DAB361" stroke-width="3"/>
+    <path d="M12 10H36L33 23Q31 30 26 31V37L34 43H14L22 37V31Q17 30 15 23Z" fill="#654989" stroke="#EDC675" stroke-width="2"/>
+    <path d="M15 14H33M18 40H30" stroke="#FFE8A6" stroke-width="2"/>
+    <circle cx="24" cy="22" r="5" fill="#F8D878"/>
+    <path d="M24 18V26" stroke="#9D7038" stroke-width="1.5"/>
+  `),
   'c-crit-focus': icon(`
     <path d="M9 38L34 13" stroke="#92724E" stroke-width="5"/>
     <circle cx="25" cy="23" r="16" fill="#3E5541" stroke="#AAB79A" stroke-width="3"/>

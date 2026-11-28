@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ITEM_CATALOG, ITEM_MAP } from '../src/content/items.js';
 import { GameSession } from '../src/domain/GameSession.js';
 import { parseSave, restore, snapshot } from '../src/domain/save.js';
+import { addNearbySpider } from './helpers.js';
 
 describe('rebalanced equipment prices through session commands', () => {
   it.each([
@@ -61,6 +62,44 @@ describe('rebalanced equipment prices through session commands', () => {
     session.tick(2);
     expect(session.state.energy).toBeCloseTo(regeneration * 2);
   });
+
+  it.each([
+    ['r-battle-rhythm', 'rare', 1450, 1, 1, 0],
+    ['r-hunters-zeal', 'rare', 6556, 1.5, 2, 0],
+    ['r-tide-rune', 'rare', 5113, 2, 1, 0],
+    ['e-victors-chalice', 'epic', 25938, 2.5, 3, 2],
+  ] as const)(
+    '%s adds its energy regeneration and kill rewards after purchase',
+    (id, rarity, price, regeneration, energyPerKill, coinsPerKill) => {
+      expect(ITEM_MAP.get(id)).toMatchObject({ rarity, price });
+      const control = new GameSession('normal', () => 0.999999);
+      const equipped = new GameSession('normal', () => 0.999999);
+      equipped.state.coins = price;
+      expect(equipped.buyItem(id)).toBe(true);
+      expect(equipped.state.coins).toBe(0);
+
+      for (const session of [control, equipped]) {
+        expect(session.upgradeTalent('hunterMastery')).toBe(true);
+        session.confirmLevelUp();
+        session.state.energy = 30;
+        session.tick(1);
+      }
+      expect(equipped.state.energy - control.state.energy).toBeCloseTo(regeneration);
+
+      const energyDifference = equipped.state.energy - control.state.energy;
+      const coinDifference = equipped.state.coins - control.state.coins;
+      for (const session of [control, equipped]) {
+        addNearbySpider(session);
+        expect(session.shootLane(0)).toBe('shot');
+        session.tick(0.4);
+        expect(session.state.spiders.size).toBe(0);
+      }
+      expect(equipped.state.energy - control.state.energy - energyDifference).toBeCloseTo(
+        regeneration * 0.4 + energyPerKill,
+      );
+      expect(equipped.state.coins - control.state.coins - coinDifference).toBe(coinsPerKill);
+    },
+  );
 
   it('keeps only the half-energy starter below 250 because its next variant costs 655', () => {
     expect(ITEM_CATALOG.filter((item) => item.price < 250).map((item) => item.id)).toEqual([

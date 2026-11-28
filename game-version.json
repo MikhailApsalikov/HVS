@@ -60,6 +60,10 @@
     {
       "id": "percent-sign-in-game-descriptions",
       "type": "cosmetic"
+    },
+    {
+      "id": "energy-kill-equipment-20261128",
+      "type": "balance"
     }
   ]
 }
