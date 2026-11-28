@@ -3,7 +3,7 @@ import { ITEM_CATALOG, ITEM_MAP } from '../src/content/items.js';
 import { GameSession } from '../src/domain/GameSession.js';
 import type { TalentId } from '../src/domain/types.js';
 import { generateItemSvg } from '../src/ui/ItemSpriteGenerator.js';
-import { itemAbilityDescription, itemStatLines } from '../src/ui/itemPresentation.js';
+import { itemAbilityDescription, itemStatLines, itemTooltip } from '../src/ui/itemPresentation.js';
 import { formatStat, resourceDescription, shootDescription } from '../src/ui/presenters.js';
 
 function arena(): GameSession {
@@ -34,6 +34,37 @@ function shootingBase(session: GameSession): void {
 }
 
 describe('item chance tooltips through session commands', () => {
+  it('dims only ordinary item bonuses that still require a talent', () => {
+    const session = arena();
+    const aegis = ITEM_MAP.get('l021')!;
+    const bow = ITEM_MAP.get('l027')!;
+    expect(session.buyItem(aegis.id)).toBe(true);
+    expect(session.buyItem(bow.id)).toBe(true);
+    const blockTooltip = () => itemTooltip(aegis, session.state, '');
+    const criticalTooltip = () => itemTooltip(bow, session.state, '');
+    const dimmedBlock = '<div class="tooltip__stat tooltip__stat--inactive">+6% шанса блока</div>';
+    const dimmedCritical =
+      '<div class="tooltip__stat tooltip__stat--inactive">+10% шанса критического выстрела</div>';
+
+    expect(blockTooltip()).toContain(dimmedBlock);
+    expect(criticalTooltip()).toContain(dimmedCritical);
+    expect(criticalTooltip()).toContain('<div class="tooltip__stat">+240 ловкости</div>');
+    expect(criticalTooltip()).toContain(
+      '<p class="tooltip__effect">Увеличивает шанс тройного крита среди критических выстрелов на 36%.</p>',
+    );
+
+    learn(session, 'endurance', 7);
+    learn(session, 'shieldBlock');
+    expect(blockTooltip()).toContain('<div class="tooltip__stat">+6% шанса блока</div>');
+    expect(criticalTooltip()).toContain(dimmedCritical);
+
+    shootingBase(session);
+    learn(session, 'criticalShot');
+    expect(criticalTooltip()).toContain(
+      '<div class="tooltip__stat">+10% шанса критического выстрела</div>',
+    );
+  });
+
   it('hides block and critical chances until their talents are learned, even with items equipped', () => {
     const session = arena();
     expect(session.buyItem('l021')).toBe(true);

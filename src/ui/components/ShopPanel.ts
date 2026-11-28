@@ -6,13 +6,7 @@ import { ITEM_CATALOG } from '../../content/items.js';
 import { generateItemSvg } from '../ItemSpriteGenerator.js';
 import { purchasePrice, salePrice } from '../../domain/rules/economy.js';
 import { STATS } from '../../domain/rules/stats.js';
-import { escapeHtml } from '../presenters.js';
-import {
-  filterAndSortItems,
-  itemStatLines,
-  itemAbilityDescription,
-  type ItemFilters,
-} from '../itemPresentation.js';
+import { filterAndSortItems, itemTooltip, type ItemFilters } from '../itemPresentation.js';
 import { TooltipManager } from './TooltipManager.js';
 import { coinAmount } from '../coins.js';
 
@@ -54,7 +48,7 @@ export class ShopPanel {
               }
             },
             `Продажа: ${coinAmount(salePrice(item.price))}`,
-            state.stats.itemEffectiveness > 1,
+            state,
           )
         : document.createElement('button');
       if (!item) {
@@ -157,7 +151,7 @@ export class ShopPanel {
               }
             },
             `Цена: ${coinAmount(price)}<br><span class="${canBuy ? '' : 'action-unavailable'}">${reason}</span>`,
-            state.stats.itemEffectiveness > 1,
+            state,
           ),
         );
       }
@@ -179,7 +173,7 @@ export class ShopPanel {
     enabled: boolean,
     action: () => void,
     footer: string,
-    rationalityActive: boolean,
+    state: GameState,
   ): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
@@ -192,19 +186,7 @@ export class ShopPanel {
       event.preventDefault();
       if (enabled) action();
     });
-    const showTooltip = () => {
-      const ability = itemAbilityDescription(item);
-      this.tooltip.show(
-        button,
-        `<div class="tooltip__title">${escapeHtml(item.name)}</div>${rationalityActive ? '<p class="tooltip__effect">Значения до усиления «Рациональностью».</p>' : ''}${itemStatLines(
-          item,
-        )
-          .map((line) => `<div class="tooltip__stat">${escapeHtml(line)}</div>`)
-          .join(
-            '',
-          )}${ability ? `<p class="tooltip__effect">${escapeHtml(ability)}</p>` : ''}<p>${footer}</p>`,
-      );
-    };
+    const showTooltip = () => this.tooltip.show(button, itemTooltip(item, state, footer));
     button.addEventListener('mouseenter', showTooltip);
     button.addEventListener('focus', showTooltip);
     button.addEventListener('mouseleave', () => this.tooltip.hide());

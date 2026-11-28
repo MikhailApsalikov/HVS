@@ -1246,8 +1246,12 @@ body {
 
 .tooltip__stat {
   font-size: 0.78rem;
-  color: #aaa;
+  color: #e8d5b7;
   margin-bottom: 2px;
+}
+
+.tooltip__stat--inactive {
+  color: #aaa;
 }
 
 .tooltip__stat b {

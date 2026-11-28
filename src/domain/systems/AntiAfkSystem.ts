@@ -27,6 +27,7 @@ export function tickAntiAfk(state: GameState, dt: number, occupiedAt: number): b
     state.fatalShieldTimer,
     state.lastHopeTimer,
     state.adrenalineActive ? state.adrenalineTimer : 0,
+    state.aimedFireWaves.reduce((lastWave, wave) => Math.max(lastWave, wave.remaining), 0),
   );
   const activationTime = idleStartsAt + ANTI_AFK.idleDuration - state.antiAfkIdleTimer;
   const activates = activationTime <= dt + 1e-9;

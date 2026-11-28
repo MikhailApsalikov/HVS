@@ -296,7 +296,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     sprite: 'TalentImprovedKillingStreak',
     prerequisite: { id: 'enthusiasm', rank: 5 },
     effects: [flat('killingStreak.maxStacks', 1)],
-    scaling: { attribute: 'agility', step: 200, effect: flat('killingStreak.killAdvance', 0.01) },
+    scaling: { attribute: 'agility', step: 100, effect: flat('killingStreak.killAdvance', 0.01) },
     description:
       'Увеличивает максимум эффектов «Череды убийств» на {killingStreak.maxStacks}.\nКаждое убийство стрелой обычного выстрела, «Залпа» или «Прицельного огня» приближает следующий эффект на {scaling.value} с за каждые {scaling.step} ловкости.',
   },

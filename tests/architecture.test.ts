@@ -103,7 +103,7 @@ describe('legacy feature inventory captured before rewrite', () => {
         freeze: { cost: 25, cooldown: 0 },
         heal: { cost: 100, cooldown: 17 },
         volley: { cost: 100, cooldown: 36 },
-        aimedFire: { cost: 100, cooldown: 100 },
+        aimedFire: { cost: 100, cooldown: 240 },
         lightningArrows: { cost: 70, cooldown: 90 },
         lightningShield: { cost: 0, cooldown: 300 },
         recharge: { cost: 65, cooldown: 120 },

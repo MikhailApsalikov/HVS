@@ -215,7 +215,7 @@ export const STATS = {
   'volley.cooldown': stat('Перезарядка: Залп, с', 36, duration),
   'volley.lanes': stat('Количество стрел: Залп', 4, { ...integer, max: WORLD.lanes }),
   'aimedFire.cost': stat('Стоимость: Прицельный огонь', 100, integer),
-  'aimedFire.cooldown': stat('Перезарядка: Прицельный огонь, с', 100, duration),
+  'aimedFire.cooldown': stat('Перезарядка: Прицельный огонь, с', 240, duration),
   'aimedFire.waves': stat('Выстрелов каждого лучника: Прицельный огонь', 3, { ...integer, max: 5 }),
   'aimedFire.duration': stat('Длительность: Прицельный огонь, с', 0, duration),
   'stand.cost': stat('Стоимость: Божественный щит', 15, integer),

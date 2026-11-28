@@ -1,8 +1,9 @@
 import type { ItemDefinition, StatType } from '../domain/itemTypes.js';
+import type { GameState } from '../domain/model/GameState.js';
 import { itemModifiers } from '../domain/rules/itemModifiers.js';
 import { ABILITIES } from '../content/abilities.js';
 import { TALENTS } from '../content/talents.js';
-import { formatStat } from './presenters.js';
+import { escapeHtml, formatStat } from './presenters.js';
 import type { StatModifier } from '../domain/rules/stats.js';
 
 export interface ItemFilters {
@@ -51,7 +52,7 @@ const STAT_NAMES: Record<Exclude<StatType, 'coinsPerKill'>, string> = {
   blockChance: 'шанса блока',
 };
 
-export function itemStatLines(item: ItemDefinition): string[] {
+function formattedItemStats(item: ItemDefinition): { type: StatType; text: string }[] {
   const stats = [...item.stats].sort(
     (a, b) => Number(b.type === 'armor') - Number(a.type === 'armor'),
   );
@@ -62,8 +63,29 @@ export function itemStatLines(item: ItemDefinition): string[] {
       type === 'coinsPerKill'
         ? `${counted(value, 'монета', 'монеты', 'монет')} за убийство`
         : STAT_NAMES[type];
-    return `${sign}${amount} ${name}`;
+    return { type, text: `${sign}${amount} ${name}` };
   });
+}
+
+export function itemStatLines(item: ItemDefinition): string[] {
+  return formattedItemStats(item).map(({ text }) => text);
+}
+
+export function itemTooltip(item: ItemDefinition, state: GameState, footer: string): string {
+  const stats = formattedItemStats(item).map(({ type, text }) => {
+    const inactive = state.rules.isItemModifierActive(type) ? '' : ' tooltip__stat--inactive';
+    return `<div class="tooltip__stat${inactive}">${escapeHtml(text)}</div>`;
+  });
+  const ability = itemAbilityDescription(item);
+  return [
+    `<div class="tooltip__title">${escapeHtml(item.name)}</div>`,
+    state.stats.itemEffectiveness > 1
+      ? '<p class="tooltip__effect">Значения до усиления «Рациональностью».</p>'
+      : '',
+    ...stats,
+    ability ? `<p class="tooltip__effect">${escapeHtml(ability)}</p>` : '',
+    `<p>${footer}</p>`,
+  ].join('');
 }
 
 function describeAbilityModifier(effect: StatModifier, name: string): string | null {

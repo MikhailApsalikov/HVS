@@ -63,6 +63,34 @@ describe('anti-AFK through player commands and gameplay time', () => {
     expect(session.state.antiAfkStacks).toBe(1);
   });
 
+  it.each([
+    [false, 5],
+    [true, 9],
+  ] as const)(
+    'pauses idle detection until the last aimed fire wave, with bow: %s',
+    (withBow, lastWave) => {
+      const session = new GameSession('normal', () => 0.999999, { level: 60, coins: 100_000 });
+      session.talents.loadFromSave([{ id: 'aimedFire', rank: 1 }]);
+      if (withBow) expect(session.buyItem('l026')).toBe(true);
+      session.state.pendingTalentPoints = 0;
+      expect(session.confirmLevelUp()).toBe(true);
+      session.state.energy = session.state.maxEnergy;
+      addSpider(session, 'normal', 8, 0.1).hits = 20;
+      session.tick(3);
+      expect(session.state.antiAfkStacks).toBe(1);
+
+      expect(session.activateAbility('aimedFire')).toBe('activated');
+      session.state.energy = session.state.maxEnergy;
+      session.tick(lastWave - 0.5);
+      expect(session.state.antiAfkIdleTimer).toBe(0);
+      expect(session.state.antiAfkRecoveryTimer).toBeCloseTo(10 - lastWave + 0.5);
+
+      session.tick(1);
+      expect(session.state.antiAfkIdleTimer).toBeCloseTo(0.5);
+      expect(session.state.antiAfkRecoveryTimer).toBeCloseTo(10 - lastWave - 0.5);
+    },
+  );
+
   it('resumes detection when the last adrenaline shot is spent before expiration', () => {
     const session = afkGame(60);
     session.talents.loadFromSave([{ id: 'adrenaline', rank: 1 }]);

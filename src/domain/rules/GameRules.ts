@@ -24,6 +24,7 @@ export class GameRules {
   readonly attributeEffects: Readonly<Record<PrimaryStatId, readonly StatModifier[]>>;
   readonly criticalShotLearned: boolean;
   readonly shieldBlockLearned: boolean;
+  private readonly fireExplosionLearned: boolean;
   readonly initialAssistance: ReturnType<typeof initialAssistance>;
   constructor(
     readonly config: DifficultyConfig,
@@ -33,14 +34,13 @@ export class GameRules {
     agilityDodgeModifiers: readonly Modifier[] = [],
   ) {
     this.initialAssistance = initialAssistance(level, config.initialAssistanceMultiplier);
-    const criticalShotLearned = effects.some(
+    this.criticalShotLearned = effects.some(
       (effect) => effect.source === 'talent:criticalShot' && effect.value > 0,
     );
-    const shieldBlockLearned = effects.some(
+    this.shieldBlockLearned = effects.some(
       (effect) => effect.source === 'talent:shieldBlock' && effect.value > 0,
     );
-    this.criticalShotLearned = criticalShotLearned;
-    this.shieldBlockLearned = shieldBlockLearned;
+    this.fireExplosionLearned = effects.some((effect) => effect.source === 'talent:fireExplosion');
     const itemEffectiveness = calculate(
       STATS.itemEffectiveness.base,
       effects.filter((effect) => effect.stat === 'itemEffectiveness'),
@@ -48,15 +48,9 @@ export class GameRules {
     ).value;
     const allEffects: StatModifier[] = [
       ...effects
-        .filter((effect) => {
-          if (!effect.source.startsWith('item:')) return true;
-          if (effect.stat === 'blockChance') return shieldBlockLearned;
-          if (effect.stat === 'fireExplosion.chance')
-            return effects.some((candidate) => candidate.source === 'talent:fireExplosion');
-          if (effect.stat === 'criticalShotChance' || effect.stat === 'improvedCriticalShotChance')
-            return criticalShotLearned;
-          return true;
-        })
+        .filter(
+          (effect) => !effect.source.startsWith('item:') || this.isItemModifierActive(effect.stat),
+        )
         .map((effect) => {
           if (!effect.source.startsWith('item:')) return effect;
           const value = calculate(
@@ -90,7 +84,7 @@ export class GameRules {
         agility: this.value('agility'),
         intellect: this.value('intellect'),
       },
-      criticalShotLearned,
+      this.criticalShotLearned,
       agilityDodgeModifiers,
     );
     for (const modifier of Object.values(this.attributeEffects).flat())
@@ -114,6 +108,13 @@ export class GameRules {
         value: -armorReduction(this.value('armor'), level, config.armorEffectiveness) * 100,
       },
     ]);
+  }
+  isItemModifierActive(stat: StatId): boolean {
+    if (stat === 'blockChance') return this.shieldBlockLearned;
+    if (stat === 'criticalShotChance' || stat === 'improvedCriticalShotChance')
+      return this.criticalShotLearned;
+    if (stat === 'fireExplosion.chance') return this.fireExplosionLearned;
+    return true;
   }
   private base(id: StatId): number {
     if (this.bases[id] !== undefined) return this.bases[id];

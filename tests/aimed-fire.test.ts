@@ -32,7 +32,9 @@ describe('aimed fire through session commands', () => {
   it('costs 100 energy once and launches nine arrows at 1, 3 and 5 seconds', () => {
     const session = arena();
     const energy = session.state.energy;
+    expect(session.state.config.abilities.aimedFire.cooldown).toBe(240);
     expect(session.activateAbility('aimedFire')).toBe('activated');
+    expect(session.state.getAbility('aimedFire').remainingCooldown).toBe(223.54);
     expect(session.state.energy).toBe(energy - 100);
     expect(session.state.arrows.size).toBe(0);
     expect(session.activateAbility('aimedFire')).toBe('on_cooldown');
@@ -151,10 +153,10 @@ describe('aimed fire through session commands', () => {
     ]);
     session.state.character.setBase('agility', 80); // 180 after level growth.
     session.refreshStats();
-    expect(session.state.stats['aimedFire.cooldown']).toBe(44.58); // 100 × 2^(-180/1200) × .51 × .97
+    expect(session.state.stats['aimedFire.cooldown']).toBe(107); // 240 × 2^(-180/1200) × .51 × .97
     expect(session.state.stats['aimedFire.cost']).toBe(100);
     session.activateAbility('aimedFire');
-    expect(session.state.getAbility('aimedFire').remainingCooldown).toBe(44.58);
+    expect(session.state.getAbility('aimedFire').remainingCooldown).toBe(107);
     session.tick(5);
     expect(session.state.arrows.size).toBe(18);
   });

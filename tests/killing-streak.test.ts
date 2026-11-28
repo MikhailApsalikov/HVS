@@ -312,7 +312,7 @@ describe('enthusiasm and improved streak', () => {
     'improvement rank %s raises the cap and advances the timer on kills',
     (rank) => {
       const session = arena([...streak, { id: 'improvedKillingStreak', rank }]);
-      session.state.character.setBase('agility', 399);
+      session.state.character.setBase('agility', 100);
       session.refreshStats();
       session.tick(12 * (5 + rank) + 7);
       expect(session.state.killingStreakStacks).toBe(5 + rank);
@@ -325,9 +325,9 @@ describe('enthusiasm and improved streak', () => {
     },
   );
   it.each([
-    ['critical', 0.4, 0.2],
-    ['volley', 0.4, 0.2],
-    ['aimedFire', 1.4, 0.2],
+    ['critical', 0.4, 0.4],
+    ['volley', 0.4, 0.4],
+    ['aimedFire', 1.4, 0.4],
     ['armageddon', 3, 0],
   ] as const)(
     'treats %s as eligible only when an arrow killed the spider',
@@ -370,7 +370,7 @@ describe('enthusiasm and improved streak', () => {
     session.shootLane(0);
     session.tick(0.4);
     expect(session.state.killingStreakStacks).toBe(1);
-    expect(session.state.killingStreakProgress).toBeCloseTo(0.05);
+    expect(session.state.killingStreakProgress).toBeCloseTo(0.15);
   });
 
   it('preserves an arrow kill pending collection across save and load', () => {
@@ -383,7 +383,7 @@ describe('enthusiasm and improved streak', () => {
     expect(spider.dying).toBe(true);
     const loaded = restore(parseSave(snapshot(session))!, () => 0.999999);
     loaded.tick(0.3);
-    expect(loaded.state.killingStreakProgress).toBeCloseTo(0.39);
+    expect(loaded.state.killingStreakProgress).toBeCloseTo(0.44);
     expect(loaded.drainEvents().filter(({ type }) => type === 'spiderKilled')).toHaveLength(1);
   });
 });
@@ -531,7 +531,9 @@ describe('shooting rebalance, tooltips and save compatibility', () => {
     expect(talentDescription('killingStreak', 1, session.state.stats)).toContain('60 с');
     expect(talentDescription('killingStreak', 5, session.state.stats)).toContain('12 с');
     expect(talentDescription('enthusiasm', 5, session.state.stats)).toContain('100%');
-    expect(talentDescription('improvedKillingStreak', 5, session.state.stats)).toContain('0.05 с');
+    expect(talentDescription('improvedKillingStreak', 5, session.state.stats)).toContain(
+      '0.05 с за каждые 100 ловкости',
+    );
     expect(talentDescription('volleyMastery', 5, session.state.stats)).toContain('20 энергии');
     expect(talentDescription('improvedCriticalShot', 8, session.state.stats)).toContain('75%');
     expect(talentDescription('agileCriticalShot', 5, session.state.stats)).toContain(

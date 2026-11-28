@@ -68,6 +68,10 @@
     {
       "id": "energy-equipment-retune-20261128",
       "type": "balance"
+    },
+    {
+      "id": "aimed-fire-cooldown-inactive-item-stats-20261128",
+      "type": "balance"
     }
   ]
 }
