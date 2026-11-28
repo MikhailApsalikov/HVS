@@ -72,6 +72,10 @@
     {
       "id": "aimed-fire-cooldown-inactive-item-stats-20261128",
       "type": "balance"
+    },
+    {
+      "id": "remove-item-rationality-note-20261128",
+      "type": "cosmetic"
     }
   ]
 }

@@ -79,9 +79,6 @@ export function itemTooltip(item: ItemDefinition, state: GameState, footer: stri
   const ability = itemAbilityDescription(item);
   return [
     `<div class="tooltip__title">${escapeHtml(item.name)}</div>`,
-    state.stats.itemEffectiveness > 1
-      ? '<p class="tooltip__effect">Значения до усиления «Рациональностью».</p>'
-      : '',
     ...stats,
     ability ? `<p class="tooltip__effect">${escapeHtml(ability)}</p>` : '',
     `<p>${footer}</p>`,
