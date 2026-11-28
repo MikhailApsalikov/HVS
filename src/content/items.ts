@@ -232,20 +232,11 @@ const RARE_ITEMS: readonly ItemConfig[] = [
     ],
   },
   {
-    id: 'r-hunters-zeal',
-    name: 'Амулет охотничьего азарта',
-    rarity: 'rare',
-    stats: [
-      { type: 'energyRegen', value: 1.5 },
-      { type: 'energyPerKill', value: 2 },
-    ],
-  },
-  {
     id: 'r-tide-rune',
     name: 'Руна прилива',
     rarity: 'rare',
     stats: [
-      { type: 'energyRegen', value: 2 },
+      { type: 'energyRegen', value: 1.5 },
       { type: 'energyPerKill', value: 1 },
     ],
   },
@@ -493,13 +484,12 @@ const EPIC_ITEMS: readonly ItemConfig[] = [
     stats: [{ type: 'maxEnergy', value: 150 }],
   },
   {
-    id: 'e-victors-chalice',
-    name: 'Кубок победителя',
+    id: 'r-hunters-zeal',
+    name: 'Амулет охотничьего азарта',
     rarity: 'epic',
     stats: [
-      { type: 'energyRegen', value: 2.5 },
-      { type: 'energyPerKill', value: 3 },
-      { type: 'coinsPerKill', value: 2 },
+      { type: 'energyRegen', value: 2 },
+      { type: 'energyPerKill', value: 2 },
     ],
   },
   {
@@ -774,6 +764,22 @@ const EPIC_ITEMS: readonly ItemConfig[] = [
 ];
 
 const LEGENDARY_ITEMS: readonly ItemConfig[] = [
+  {
+    id: 'e-victors-chalice',
+    name: 'Кубок победителя',
+    rarity: 'legendary',
+    stats: [
+      { type: 'energyRegen', value: 2.5 },
+      { type: 'energyPerKill', value: 3 },
+      { type: 'coinsPerKill', value: 2 },
+    ],
+    abilityMod: {
+      abilityId: 'shoot',
+      modType: 'costReduction',
+      value: 2,
+      description: 'Каждый выстрел лучника расходует на 2 энергии меньше.',
+    },
+  },
   {
     id: 'e006',
     name: 'Руна потока',

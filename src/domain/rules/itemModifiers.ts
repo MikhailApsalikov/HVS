@@ -23,7 +23,10 @@ export function itemModifiers(
   } else if (mod.modType === 'costReduction' || mod.modType === 'cooldownReduction') {
     modifiers.push({
       source,
-      stat: `${mod.abilityId}.${mod.modType === 'costReduction' ? 'cost' : 'cooldown'}`,
+      stat:
+        mod.abilityId === 'shoot'
+          ? 'shootCost'
+          : `${mod.abilityId}.${mod.modType === 'costReduction' ? 'cost' : 'cooldown'}`,
       kind: mod.kind ?? 'flat',
       value: -mod.value,
     });

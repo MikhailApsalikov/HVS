@@ -65,9 +65,9 @@ describe('rebalanced equipment prices through session commands', () => {
 
   it.each([
     ['r-battle-rhythm', 'rare', 1450, 1, 1, 0],
-    ['r-hunters-zeal', 'rare', 6556, 1.5, 2, 0],
-    ['r-tide-rune', 'rare', 5113, 2, 1, 0],
-    ['e-victors-chalice', 'epic', 25938, 2.5, 3, 2],
+    ['r-hunters-zeal', 'epic', 10214, 2, 2, 0],
+    ['r-tide-rune', 'rare', 2836, 1.5, 1, 0],
+    ['e-victors-chalice', 'legendary', 33934, 2.5, 3, 2],
   ] as const)(
     '%s adds its energy regeneration and kill rewards after purchase',
     (id, rarity, price, regeneration, energyPerKill, coinsPerKill) => {
@@ -86,11 +86,13 @@ describe('rebalanced equipment prices through session commands', () => {
       }
       expect(equipped.state.energy - control.state.energy).toBeCloseTo(regeneration);
 
-      const energyDifference = equipped.state.energy - control.state.energy;
       const coinDifference = equipped.state.coins - control.state.coins;
       for (const session of [control, equipped]) {
         addNearbySpider(session);
         expect(session.shootLane(0)).toBe('shot');
+      }
+      const energyDifference = equipped.state.energy - control.state.energy;
+      for (const session of [control, equipped]) {
         session.tick(0.4);
         expect(session.state.spiders.size).toBe(0);
       }
@@ -100,6 +102,27 @@ describe('rebalanced equipment prices through session commands', () => {
       expect(equipped.state.coins - control.state.coins - coinDifference).toBe(coinsPerKill);
     },
   );
+
+  it('reduces ordinary shot cost with the chalice and stacks with Hunter Mastery', () => {
+    const session = new GameSession('normal', () => 0.999999);
+    const baseCost = session.state.currentShootCost;
+    const volleyCost = session.state.stats['volley.cost'];
+    session.state.coins = 33934;
+    expect(session.buyItem('e-victors-chalice')).toBe(true);
+    expect(session.state.currentShootCost).toBe(baseCost - 2);
+    expect(session.state.stats['volley.cost']).toBe(volleyCost);
+    expect(session.upgradeTalent('hunterMastery')).toBe(true);
+    expect(session.confirmLevelUp()).toBe(true);
+
+    const loaded = restore(parseSave(snapshot(session))!);
+    const discountedCost = baseCost - 4;
+    expect(loaded.state.currentShootCost).toBe(discountedCost);
+    loaded.state.energy = discountedCost - 1;
+    expect(loaded.shootLane(0)).toBe('not_enough_energy');
+    loaded.state.energy = discountedCost;
+    expect(loaded.shootLane(0)).toBe('shot');
+    expect(loaded.state.energy).toBe(0);
+  });
 
   it('keeps only the half-energy starter below 250 because its next variant costs 655', () => {
     expect(ITEM_CATALOG.filter((item) => item.price < 250).map((item) => item.id)).toEqual([

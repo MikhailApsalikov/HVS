@@ -64,6 +64,10 @@
     {
       "id": "energy-kill-equipment-20261128",
       "type": "balance"
+    },
+    {
+      "id": "energy-equipment-retune-20261128",
+      "type": "balance"
     }
   ]
 }

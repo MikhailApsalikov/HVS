@@ -25,6 +25,7 @@ export type AbilityMod = {
   readonly effects?: readonly Omit<StatModifier, 'source'>[];
 } & (
   | { readonly abilityId: AbilityId; readonly modType: AbilityModType }
+  | { readonly abilityId: 'shoot'; readonly modType: 'costReduction' }
   | { readonly abilityId: 'killingStreak'; readonly modType: 'effectBoost' }
   | { readonly abilityId: 'improvedCriticalShot'; readonly modType: 'effectBoost' }
   | { readonly abilityId: 'fireExplosion' | 'permafrost'; readonly modType: 'effectBoost' }

@@ -77,6 +77,8 @@ function describeAbilityModifier(effect: StatModifier, name: string): string | n
     return `Сокращает время восстановления способности ${name} на ${effect.kind === 'percent' ? amount : seconds}.`;
   if (effect.stat.endsWith('.cost'))
     return `Снижает расход энергии способности ${name} на ${amount}.`;
+  if (effect.stat === 'shootCost')
+    return `Каждый выстрел лучника расходует на ${amount} энергии меньше.`;
   if (effect.stat.endsWith('.duration'))
     return `Увеличивает длительность способности ${name} на ${seconds}.`;
   if (effect.stat === 'volley.lanes')
@@ -113,11 +115,19 @@ function describeAbilityModifier(effect: StatModifier, name: string): string | n
 export function itemAbilityDescription(item: ItemDefinition): string | null {
   if (!item.abilityMod) return null;
   const id = item.abilityMod.abilityId;
-  const name = `«${id === 'killingStreak' || id === 'improvedCriticalShot' || id === 'fireExplosion' || id === 'permafrost' ? TALENTS[id].name : ABILITIES[id].name}»`;
+  const name =
+    id === 'shoot'
+      ? 'Выстрел'
+      : id === 'killingStreak' ||
+          id === 'improvedCriticalShot' ||
+          id === 'fireExplosion' ||
+          id === 'permafrost'
+        ? TALENTS[id].name
+        : ABILITIES[id].name;
   return (
     itemModifiers(item, 'preview')
       .slice(item.stats.length)
-      .map((effect) => describeAbilityModifier(effect, name))
+      .map((effect) => describeAbilityModifier(effect, `«${name}»`))
       .filter(Boolean)
       .join(' ') || item.abilityMod.description
   );
