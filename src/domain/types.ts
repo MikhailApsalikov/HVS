@@ -74,6 +74,8 @@ export type SpiderType =
   | 'golden'
   | 'megaFat'
   | 'fat'
+  | 'titanium'
+  | 'godArmor'
   | 'fast'
   | 'poisonous'
   | 'diseased'

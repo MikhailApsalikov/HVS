@@ -219,7 +219,7 @@ describe('critical health history in saved sessions', () => {
       },
     };
     const parsed = parseSave(previous)!;
-    expect(parsed.version).toBe(35);
+    expect(parsed.version).toBe(36);
     const loaded = restore(parsed);
     expect(loaded.state.criticalHealthReached).toBe(expected);
     expect(loaded.state.hp).toBe(previous.state.hp);

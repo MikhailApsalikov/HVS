@@ -4,7 +4,7 @@ import { parseSave, restore, snapshot } from '../src/domain/save.js';
 import type { SpiderType, TalentId } from '../src/domain/types.js';
 import { SPIDERS } from '../src/content/spiders.js';
 import { WORLD } from '../src/domain/rules/world.js';
-import { addNearbySpider as addSpider, previousSpiders } from './helpers.js';
+import { addNearbySpider as addSpider, addSpider as addDistantSpider } from './helpers.js';
 
 function arena(talents: { id: TalentId; rank: number }[] = []) {
   const session = new GameSession('normal', () => 0);
@@ -24,13 +24,14 @@ function arena(talents: { id: TalentId; rank: number }[] = []) {
   return session;
 }
 
-describe('energy for every spider kill', () => {
+describe('energy refunds from individual shots', () => {
   it.each(Object.keys(SPIDERS) as SpiderType[])(
     'rewards an ordinary arrow kill of %s exactly once, never a wound',
     (type) => {
       const session = arena();
       const spider = addSpider(session, type, 0, 0.05);
       for (let hit = 1; hit <= SPIDERS[type].hits; hit++) {
+        session.state.energy = 200;
         expect(session.shootLane(0)).toBe('shot');
         const energy = session.state.energy;
         session.tick(0.4);
@@ -45,8 +46,15 @@ describe('energy for every spider kill', () => {
     },
   );
 
-  it.each(['volley', 'counterVolley'] as const)('rewards every kill from %s', (attack) => {
-    const session = arena(attack === 'volley' ? [] : [{ id: 'bestDefense', rank: 1 }]);
+  it.each(['volley', 'counterVolley'] as const)('does not refund any energy for %s', (attack) => {
+    const session = arena(
+      attack === 'volley'
+        ? []
+        : [
+            { id: 'bestDefense', rank: 1 },
+            { id: 'volleyMastery', rank: 5 },
+          ],
+    );
     session.state.level = 8;
     session.state.character.setModifiers('test:volley', [
       { stat: 'volley.lanes', kind: 'flat', value: 5 },
@@ -64,12 +72,12 @@ describe('energy for every spider kill', () => {
     const energy = session.state.energy;
     session.tick(0.4);
     expect(session.state.spiders.size).toBe(0);
-    expect(session.state.energy).toBe(energy + WORLD.lanes * 7);
+    expect(session.state.energy).toBe(energy);
     session.tick(1);
-    expect(session.state.energy).toBe(energy + WORLD.lanes * 7);
+    expect(session.state.energy).toBe(energy);
   });
 
-  it.each([false, true])('rewards each free adrenaline kill with eagle eye=%s', (eagleEye) => {
+  it.each([false, true])('does not refund free adrenaline shots with eagle eye=%s', (eagleEye) => {
     const session = arena([
       { id: 'adrenaline', rank: 1 },
       ...(eagleEye ? [{ id: 'eagleEye' as const, rank: 1 }] : []),
@@ -83,10 +91,10 @@ describe('energy for every spider kill', () => {
     expect(session.state.energy).toBe(0);
     session.tick(0.4);
     expect(session.state.spiders.size).toBe(0);
-    expect(session.state.energy).toBe(eagleEye ? 14 : 7);
+    expect(session.state.energy).toBe(0);
   });
 
-  it('rewards every Armageddon victim, including new spiders and an arrow victim, once', () => {
+  it('refunds the direct arrow victim and excludes all Armageddon kills', () => {
     const session = arena();
     session.state.level = 30;
     session.refreshStats();
@@ -102,13 +110,13 @@ describe('energy for every spider kill', () => {
     const reward = session.state.stats.energyPerKill;
     session.tick(0.4);
     expect(session.state.spiders.size).toBe(0);
-    expect(session.state.energy).toBe(energy + (species.length + 1) * reward);
+    expect(session.state.energy).toBe(energy + reward);
     addSpider(session, 'fat');
     session.tick(0.4);
     expect(session.state.spiders.size).toBe(0);
-    expect(session.state.energy).toBe(energy + (species.length + 2) * reward);
+    expect(session.state.energy).toBe(energy + reward);
     session.tick(1);
-    expect(session.state.energy).toBe(energy + (species.length + 2) * reward);
+    expect(session.state.energy).toBe(energy + reward);
   });
 
   it('caps energy from several kills at the maximum without banking the excess', () => {
@@ -141,86 +149,147 @@ describe('energy for every spider kill', () => {
   });
 });
 
-describe('kill energy save migration', () => {
-  it.each([0, 0.02, 0.04, 0.4])(
-    'migrates version 15 after %s seconds without retaining exclusions or repeating rewards',
-    (elapsed) => {
-      const session = arena([
-        { id: 'criticalShot', rank: 5 },
-        { id: 'improvedCriticalShot', rank: 8 },
-        { id: 'killingStreak', rank: 1 },
-      ]);
-      for (const y of [0.9, 0.6, 0.2]) addSpider(session, 'normal', 0, y);
-      session.shootLane(0);
-      const energy = session.state.energy;
-      session.tick(elapsed);
-      session.state.prepTimer = 3;
-      const current = snapshot(session);
-      const old = {
-        ...current,
-        version: 15,
-        state: {
-          ...current.state,
-          killingStreakProgress: (current.state.killingStreakProgress / 60) * 19,
-        },
-        abilities: current.abilities.slice(0, 11),
-        arrows: current.arrows.map((arrow) => ({ ...arrow, kills: 3 - arrow.power })),
-        spiders: current.spiders.map(({ killedByArrow: _byArrow, ...spider }, index) => ({
-          ...spider,
-          grantsKillEnergy: index === 0,
-        })),
-      };
-      const parsed = parseSave(JSON.parse(JSON.stringify(old)))!;
-      const expected = {
-        ...current,
-        state: { ...current.state, improvedCriticalShotTimer: 0, improvedCriticalShotStacks: 0 },
-        arrows: current.arrows.map((arrow) => ({ ...arrow, triple: arrow.power === 3 })),
-        spiders: current.spiders.map((spider) => ({ ...spider, killedByArrow: false })),
-      };
-      expect(parsed).toEqual(expected);
-      const loaded = restore(parsed, () => 0);
-      expect(snapshot(loaded)).toEqual(expected);
-      for (const active of [session, loaded]) active.tick(0.4);
-      const reference = snapshot(session);
-      expect(snapshot(loaded)).toEqual(
-        elapsed === 0
-          ? reference
-          : {
-              ...reference,
-              state: {
-                ...reference.state,
-                improvedCriticalShotTimer: 0,
-                improvedCriticalShotStacks: 0,
-              },
-            },
-      );
-      expect(loaded.state.spiders.size).toBe(0);
-      expect(loaded.state.energy).toBe(energy + 21 + 0.4 * loaded.state.stats['prep.energyRegen']);
-      const saved = snapshot(loaded);
-      expect(snapshot(restore(parseSave(saved)!, () => 0))).toEqual(saved);
-      expect(JSON.stringify(saved)).not.toMatch(/grantsKillEnergy|"kills"/);
+describe('Volley Mastery energy refunds', () => {
+  function volleys(rank: number) {
+    const session = arena([
+      { id: 'volleyMastery', rank },
+      { id: 'aimedFire', rank: 1 },
+    ]);
+    session.state.level = 60;
+    session.state.levelTimer = session.state.levelTimerMax = 120;
+    session.state.character.setModifiers('test:volley', [
+      { stat: 'energyPerKill', kind: 'flat', value: 4 },
+      { stat: 'aimedFire.cost', kind: 'flat', value: -20 },
+    ]);
+    session.refreshStats();
+    return session;
+  }
+
+  it.each([1, 2, 3, 4, 5])(
+    'shares the budget from rank %i across all arrows of one Volley',
+    (rank) => {
+      const session = volleys(rank);
+      const cost = session.state.stats['volley.cost'];
+      const before = session.state.energy;
+      expect(session.activateAbility('volley')).toBe('activated');
+      for (const { lane } of session.state.arrows.values()) addSpider(session, 'normal', lane);
+      session.tick(0.4);
+      expect(session.state.energy).toBeCloseTo(before - cost + (cost * rank) / 10, 10);
+      if (rank === 5) {
+        expect(cost).toBe(80);
+        expect(
+          session
+            .drainEvents()
+            .flatMap((event) => (event.type === 'resourceGain' ? [event.energy] : [])),
+        ).toEqual([11, 11, 11, 7]);
+      }
     },
   );
 
-  it.each([9, 10])('still rejects invalid power history in version %s', (version) => {
-    const session = arena([{ id: 'criticalShot', rank: 5 }]);
-    session.shootLane(0);
+  it('keeps the same Aimed Fire budget across arrows and waves after a save', () => {
+    const session = volleys(5);
+    expect(session.activateAbility('aimedFire')).toBe('activated');
+    const spent = session.state.energy;
+    session.tick(1);
+    for (const lane of [0, 1]) addSpider(session, 'normal', lane);
+    session.tick(0.4);
+    expect(session.state.energy).toBe(spent + 22);
     const saved = snapshot(session);
-    for (const invalid of [
-      { kills: -1 },
-      { kills: 0.5 },
-      { kills: 2 },
-      { critical: false, kills: 1 },
-    ]) {
-      expect(
-        parseSave({
-          ...saved,
-          version,
-          abilities: saved.abilities.slice(0, 10),
-          spiders: previousSpiders(saved),
-          arrows: [{ ...saved.arrows[0], ...invalid }],
-        }),
-      ).toBeNull();
-    }
+    expect(saved.killEnergyBudgets).toEqual([18]);
+    expect(saved.arrows.every((arrow) => arrow.killEnergyBudget === 0)).toBe(true);
+    expect(saved.state.aimedFireWaves.every((wave) => wave.killEnergyBudget === 0)).toBe(true);
+    const loaded = restore(parseSave(JSON.parse(JSON.stringify(saved)))!, () => 0);
+    for (const lane of [2, 3, 4]) addSpider(loaded, 'normal', lane);
+    loaded.tick(1.6);
+    loaded.tick(0.4);
+    expect(loaded.state.energy).toBe(spent + 40);
+    expect(
+      loaded
+        .drainEvents()
+        .flatMap((event) => (event.type === 'resourceGain' ? [event.energy] : [])),
+    ).toEqual([11, 7]);
   });
+});
+
+describe('per-arrow kill energy budgets', () => {
+  function tripleShot(cost: number, reward: number) {
+    const session = arena([
+      { id: 'criticalShot', rank: 5 },
+      { id: 'improvedCriticalShot', rank: 8 },
+    ]);
+    session.state.character.setModifiers('test:energy', [
+      { stat: 'shootCost', kind: 'flat', value: cost - session.state.currentShootCost },
+      { stat: 'energyPerKill', kind: 'flat', value: reward - session.state.stats.energyPerKill },
+    ]);
+    session.refreshStats();
+    return session;
+  }
+
+  it.each([
+    [25, 10, [10, 10, 5]],
+    [13, 15, [13]],
+  ])(
+    'returns at most %i energy at a reward of %i from one triple arrow',
+    (cost, reward, amounts) => {
+      const session = tripleShot(cost, reward);
+      for (const y of [0.9, 0.6, 0.25]) addSpider(session, 'normal', 0, y);
+      const energy = session.state.energy;
+      expect(session.shootLane(0)).toBe('shot');
+      expect(session.state.energy).toBe(energy - cost);
+      session.tick(0.4);
+      const events = session.drainEvents();
+      expect(events.filter((event) => event.type === 'spiderKilled')).toHaveLength(3);
+      expect(
+        events.flatMap((event) => (event.type === 'resourceGain' ? [event.energy] : [])),
+      ).toEqual(amounts);
+      expect(session.state.energy).toBe(energy);
+    },
+  );
+
+  it('limits a partially health-funded shot to its actual energy payment', () => {
+    const session = arena([{ id: 'masochism', rank: 5 }]);
+    session.state.character.setModifiers('test:health', [
+      { stat: 'maxHp', kind: 'flat', value: 6000 },
+    ]);
+    session.refreshStats();
+    session.state.energy = 4.5;
+    addSpider(session);
+    expect(session.shootLane(0)).toBe('shot');
+    expect(session.state.energy).toBe(0);
+    session.tick(0.4);
+    expect(session.state.energy).toBe(4.5);
+  });
+
+  it.each([35, 36] as const)(
+    'restores an in-flight arrow and its pending victim from version %i',
+    (version) => {
+      const session = tripleShot(25, 10);
+      for (const y of [0.7, 0.5, 0.25]) addDistantSpider(session, 'normal', 0, y);
+      expect(session.shootLane(0)).toBe('shot');
+      session.tick(0.7);
+      session.tick(0.1);
+      const saved = snapshot(session);
+      expect(saved.arrows[0]).toMatchObject({ power: 2, killEnergyBudget: 0 });
+      expect(saved.killEnergyBudgets).toEqual([15]);
+      expect(saved.spiders[0]).toMatchObject({ dying: true, killEnergy: 10 });
+      const previous =
+        version === 35
+          ? {
+              ...saved,
+              version,
+              spiders: saved.spiders.map(({ killEnergy: _killEnergy, ...spider }) => spider),
+              arrows: saved.arrows.map(
+                ({ killEnergyBudget: _killEnergyBudget, ...arrow }) => arrow,
+              ),
+            }
+          : saved;
+      const parsed = parseSave(previous)!;
+      expect(parsed.version).toBe(36);
+      if (version === 36) expect(parsed).toEqual(saved);
+      const resumed = restore(parsed, () => 0);
+      resumed.tick(3);
+      expect(resumed.state.energy).toBe(saved.state.energy + (version === 36 ? 25 : 0));
+      expect(resumed.drainEvents().filter((event) => event.type === 'coinDrop')).toHaveLength(3);
+    },
+  );
 });

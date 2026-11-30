@@ -1,5 +1,6 @@
 import type { AbilityId, AbilityResult } from '../types.js';
 import type { GameState } from '../model/GameState.js';
+import type { KillEnergyBudget } from '../model/Arrow.js';
 import type { EmitEvent } from '../events.js';
 import type { RandomSource } from '../rules/random.js';
 import { pickLanes } from '../rules/random.js';
@@ -9,11 +10,18 @@ import { AIMED_FIRE } from '../rules/stats.js';
 import { createArrow } from './ArrowFactory.js';
 import { clearDebuffs, clearSpiderDebuffs } from './DebuffSystem.js';
 
-type Effect = (state: GameState, random: RandomSource) => void;
-export function fireVolley(state: GameState, random: RandomSource): void {
+type Effect = (state: GameState, random: RandomSource, killEnergyBudget?: KillEnergyBudget) => void;
+export function fireVolley(
+  state: GameState,
+  random: RandomSource,
+  killEnergyBudget?: KillEnergyBudget,
+): void {
   for (const lane of pickLanes(random, state.stats['volley.lanes'], WORLD.lanes)) {
     const arrow = createArrow(state, random, lane, { fromVolley: true, canCrit: false });
-    if (arrow) state.arrows.set(arrow.id, arrow);
+    if (arrow) {
+      arrow.killEnergyBudget = killEnergyBudget;
+      state.arrows.set(arrow.id, arrow);
+    }
   }
 }
 const EFFECTS: Record<AbilityId, Effect> = {
@@ -40,12 +48,13 @@ const EFFECTS: Record<AbilityId, Effect> = {
   },
   heal: (state) => state.modifyHp(state.stats['heal.amount']),
   volley: fireVolley,
-  aimedFire: (state) => {
+  aimedFire: (state, _random, killEnergyBudget) => {
     state.aimedFireWaves = [
       ...state.aimedFireWaves,
       ...Array.from({ length: state.stats['aimedFire.waves'] }, (_, index) => ({
         remaining: AIMED_FIRE.firstDelay + index * AIMED_FIRE.interval,
         guaranteedCritical: index === 0,
+        killEnergyBudget,
       })),
     ];
   },
@@ -95,6 +104,7 @@ export function tickAimedFire(
         guaranteedCritical: wave.guaranteedCritical,
       });
       if (arrow) {
+        arrow.killEnergyBudget = wave.killEnergyBudget;
         state.arrows.set(arrow.id, arrow);
         arrows += 1;
       }
@@ -120,9 +130,12 @@ export function activateAbility(
   const ability = state.getAbility(id);
   if (ability.isOnCooldown) return 'on_cooldown';
   const cost = state.stats[`${id}.cost`];
+  const energySpent = Math.min(state.energy, cost);
   if (!state.spendEnergy(cost, id)) return 'not_enough_energy';
   ability.start(state.stats[`${id}.cooldown`]);
-  EFFECTS[id](state, random);
+  const refund =
+    id === 'volley' || id === 'aimedFire' ? energySpent * state.stats.volleyKillRefund : 0;
+  EFFECTS[id](state, random, refund > 0 ? { remaining: refund } : undefined);
   return 'activated';
 }
 

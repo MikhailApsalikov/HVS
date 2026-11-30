@@ -1,8 +1,8 @@
 import type { SpiderType } from '../types.js';
-import { SPIDER_DURABILITY, WORLD, spiderDurability } from '../rules/world.js';
+import { WORLD } from '../rules/world.js';
 import { calculate } from '../rules/numbers.js';
 import { STATS } from '../rules/stats.js';
-import { SPIDERS } from '../../content/spiders.js';
+import { spiderAppearance } from '../../content/spiders.js';
 
 export class Spider {
   y = 0;
@@ -14,6 +14,7 @@ export class Spider {
   dyingTimer = 0;
   reachedCastle = false;
   killedByArrow = false;
+  killEnergy = 0;
   jumpsMade = 0;
   constructor(
     readonly id: string,
@@ -62,20 +63,12 @@ export class Spider {
     this.slowTimer = Math.max(0, this.slowTimer - dt);
     if (this.slowTimer === 0) this.slowFactor = 1;
   }
-  takeHit(power: number, level: number): number {
+  takeHit(power: number): number {
     const damage = Math.min(this.hits, power);
     this.hits -= damage;
     if (this.hits <= 0) this.startDying();
-    else if (level < SPIDER_DURABILITY[0].level && (this.type === 'megaFat' || this.type === 'fat'))
-      this.type = this.hits === SPIDERS.fat.hits ? 'fat' : 'normal';
+    else this.type = spiderAppearance(this.originalType, this.hits);
     return damage;
-  }
-  reinforce(previousLevel: number, level: number): void {
-    if (this.dying) return;
-    this.hits +=
-      spiderDurability(this.originalType, level) -
-      spiderDurability(this.originalType, previousLevel);
-    this.type = this.originalType;
   }
   startDying(): void {
     if (!this.dying) {

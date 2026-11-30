@@ -387,14 +387,14 @@ describe('new defense talents through session commands', () => {
     expect(loaded.state.adrenalineShots).toBe(0);
     expect(loaded.state.adrenalineTimer).toBe(0);
     const current = snapshot(loaded);
-    expect(current.version).toBe(35);
+    expect(current.version).toBe(36);
     expect(snapshot(restore(parseSave(current)!))).toEqual(current);
   });
 
   it.each([
     { adrenalineTimer: 100.01, adrenalineShots: 20 },
     { adrenalineTimer: -1, adrenalineShots: 20 },
-    { adrenalineTimer: 20, adrenalineShots: 46 },
+    { adrenalineTimer: 20, adrenalineShots: 66 },
     { adrenalineTimer: 20, adrenalineShots: 1.5 },
     { adrenalineTimer: 20, adrenalineShots: 0 },
     { adrenalineTimer: 0, adrenalineShots: 20 },

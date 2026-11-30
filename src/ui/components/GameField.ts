@@ -3,7 +3,8 @@ import type { SpriteRegistry } from '../SpriteRegistry.js';
 import type { Spider } from '../../domain/model/Spider.js';
 import type { HUD } from './GameHud.js';
 import { PLAYER_EFFECTS } from '../../content/playerEffects.js';
-import { SPIDER_DURABILITY, WORLD } from '../../domain/rules/world.js';
+import { SPIDERS } from '../../content/spiders.js';
+import { WORLD } from '../../domain/rules/world.js';
 import { IMPROVED_CRITICAL_SHOT_POWER } from '../../domain/rules/stats.js';
 import { SPIDER_SPRITE_MAP } from '../spiderSprites.js';
 import { spiderTooltip } from '../spiderPresentation.js';
@@ -154,18 +155,20 @@ export class GameField {
         if (newLaneEl) newLaneEl.appendChild(el);
       }
       el.style.setProperty('--y', String(spider.y));
-      if (state.level >= SPIDER_DURABILITY[0].level && !spider.dying)
-        el.style.setProperty('--spider-scale', String((70 + (spider.hits - 1) * 8) / 100));
       if (el.dataset.spiderType !== spider.type) {
+        el.classList.toggle('spider--shedding', el.dataset.spiderType !== undefined);
         el.innerHTML = this._spriteRegistry.get(SPIDER_SPRITE_MAP[spider.type]);
         el.dataset.spiderType = spider.type;
       }
+      el.classList.toggle(
+        'spider--cracked',
+        (spider.type === 'titanium' || spider.type === 'godArmor') &&
+          spider.hits < SPIDERS[spider.type].hits,
+      );
       el.classList.toggle('spider--slowed', spider.slowFactor < 1);
       el.classList.toggle(
         'spider--wounded',
-        state.level < SPIDER_DURABILITY[0].level &&
-          (spider.type === 'diseased' || spider.type === 'cursing') &&
-          spider.hits === 1,
+        (spider.type === 'diseased' || spider.type === 'cursing') && spider.hits === 1,
       );
       el.classList.toggle('spider--rooted', spider.rootTimer > 0);
       el.classList.toggle('spider--dying', spider.dying);

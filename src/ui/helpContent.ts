@@ -1,5 +1,5 @@
 import { GameSession } from '../domain/GameSession.js';
-import { WORLD, PIERCING_STRIKE, SPIDER_DURABILITY } from '../domain/rules/world.js';
+import { WORLD, PIERCING_STRIKE } from '../domain/rules/world.js';
 import {
   ANTI_AFK,
   ARMOR_RULES,
@@ -16,7 +16,7 @@ import { poisonDuration } from '../domain/rules/debuffs.js';
 import { DIFFICULTIES } from '../content/difficulties.js';
 import { ABILITIES, ABILITY_ORDER } from '../content/abilities.js';
 import { TALENTS, TALENT_BRANCHES, TALENT_ORDER, TALENT_TIER_RULES } from '../content/talents.js';
-import { SPIDERS, SPECIAL_SPIDER_ORDER, spiderName } from '../content/spiders.js';
+import { DURABILITY_SPAWN, SPIDERS, SPECIAL_SPIDER_ORDER, spiderName } from '../content/spiders.js';
 import { DEBUFFS, STUN_RESISTANCE } from '../content/debuffs.js';
 import { ITEM_CATALOG } from '../content/items.js';
 import type { SpiderType } from '../domain/types.js';
@@ -55,9 +55,13 @@ function spiderEffect(type: SpiderType): string {
     case 'normal':
       return 'Не имеет особых эффектов.';
     case 'fat':
-      return `До уровня ${SPIDER_DURABILITY[0].level} после ранения становится обычным, сохраняя скорость и урон.`;
+      return 'После ранения принимает вид обычного, сохраняя скорость и урон.';
     case 'megaFat':
-      return `До уровня ${SPIDER_DURABILITY[0].level} после ранений выглядит сначала как толстый, затем как обычный. Убийство приносит одну награду, независимо от числа попаданий.`;
+      return 'После ранений выглядит сначала как толстый, затем как обычный.';
+    case 'titanium':
+      return 'Панцирь трескается от попаданий. После потери панциря паук меняет вид по мере ранений.';
+    case 'godArmor':
+      return 'Сначала теряет внешний слой брони, затем титановый панцирь.';
     case 'golden':
       return `При убийстве даёт дополнительно ${GOLDEN_SPIDER_REWARD.base} + ${GOLDEN_SPIDER_REWARD.perLevel} × текущий уровень золота. Тройная награда умножает и эту прибавку. При прорыве вместо бонусного золота накладывает «Потерю дохода», если наносит урон. За каждый уровень начиная с ${SPIDERS.golden.unlockLevel} к штрафу на пассивный доход прибавляется ${DEBUFFS.goldLock.incomePercentPerLevel}%, до ${DEBUFFS.goldLock.maxIncomeReductionPercent}%. Базовая длительность — ${DEBUFFS.goldLock.duration} с.`;
     case 'fast':
@@ -117,7 +121,7 @@ export function helpContent(): string {
       'Сначала складываются линейные прибавки, затем применяются процентные прибавки и процентные штрафы, потом вычитаются линейные штрафы. Процентные изменения из разных источников перемножаются. Прямые прибавки к шансу складываются. Например, при шансе 20% бонус +5% даёт 25%. Один талант даёт один бонус текущего ранга. Значения округляются в конце. Минимум выносливости, ловкости и интеллекта — 1.',
     ),
     combat: paragraphs(
-      'Обычная стрела имеет одну единицу силы. Критическая — две, улучшенная критическая — три. Стрела расходует силу на прочность пауков и продолжает полёт, если сила осталась. Обычный «Залп» не бывает критическим; «Прицельный огонь» использует критические стрелы по своим правилам. Убийства приносят золото и могут восстанавливать здоровье и энергию; ранение без убийства награды не даёт.',
+      'Обычная стрела имеет одну единицу силы. Критическая — две, улучшенная критическая — три. Стрела расходует силу на прочность пауков и продолжает полёт, если сила осталась. Убийства приносят золото и могут восстанавливать здоровье. Выстрел лучника может вернуть энергию за убийство в пределах затрат на этот выстрел.',
       `Броня снижает урон от ударов пауков максимум на ${percent(ARMOR_RULES.cap)}. На высоких уровнях и на более сложном режиме для той же защиты нужно больше брони. Блок вычитает силу блока из урона после процентной защиты. Уклонение и неуязвимость защищают также от сжигания энергии и очищения баффов. Сжигание энергии и урон яда игнорируют броню и блок.`,
       `С ${PIERCING_STRIKE.unlockLevel}-го уровня удар паука с ненулевым уроном может стать пробивающим. Шанс при открытии — ${percent(PIERCING_STRIKE.chancePerLevel)}. За каждый следующий уровень к этому шансу прибавляется ещё ${percent(PIERCING_STRIKE.chancePerLevel)}. Такой удар наносит ${percent(PIERCING_STRIKE.damageMultiplier)} исходного урона до применения обычной защиты. Если он отнимает здоровье или запас поглощения щита, может наложить «Оглушение».`,
       `С ${ANTI_AFK.unlockLevel}-го уровня ${ANTI_AFK.idleDuration} с с полной энергией при наличии живых пауков дают +${ANTI_AFK.damagePerStack}% урона от их ударов. Пока штраф растёт, каждый прорыв добавляет столько же, даже если удар предотвращён. Расход энергии останавливает рост и запускает снятие штрафа через ${ANTI_AFK.recoveryDuration} с. Повторное бездействие во время снятия сохраняет накопленный штраф. Бесплатные действия и сжигание энергии пауком не запускают снятие.`,
@@ -126,18 +130,20 @@ export function helpContent(): string {
     spiders:
       paragraphs(
         'Пауки появляются независимо на каждой линии. С уровнем растут вероятность появления, скорость и урон. Скорость и урон каждого паука получают отдельный случайный разброс. Ниже указаны скорость и урон относительно обычного паука до этого разброса.',
-        `На уровнях ${SPIDER_DURABILITY.map(({ level }) => level).join(' и ')} прочность всех пауков возрастает. Чем меньше паук после попаданий, тем меньше прочности у него осталось. Наведите на паука, чтобы увидеть его урон, скорость и эффекты. Каждое заполненное деление прочности означает одно оставшееся обычное попадание.`,
-        'Шансы особых видов проверяются по очереди; выбирается первый успешный. Поэтому указанный шанс условный: предыдущие виды уже могли сработать. Обычный появляется, если все проверки особых видов не сработали.',
-        `Порядок: ${SPECIAL_SPIDER_ORDER.map((id) => SPIDERS[id].name).join(' → ')} → ${SPIDERS.normal.name}.`,
+        'Наведите на паука, чтобы увидеть его урон, скорость и эффекты. Каждое заполненное деление прочности означает одно оставшееся обычное попадание.',
+        `Сначала проверяются особые виды. Если ни один не выпал, игра выбирает обычного, толстого, мегатолстого или бронированного паука. С ${DURABILITY_SPAWN.growthStartLevel}-го уровня обычные постепенно уступают место прочным, а с ${DURABILITY_SPAWN.normalEndLevel}-го перестают появляться.`,
       ) +
-      (['normal', ...SPECIAL_SPIDER_ORDER] as const)
+      (['normal', 'fat', 'megaFat', 'titanium', 'godArmor', ...SPECIAL_SPIDER_ORDER] as const)
         .map((type) => {
           const spider = SPIDERS[type];
-          const chance = state.rules.spiderTypeProbability(type, spider.unlockLevel);
+          const armorChance =
+            type === 'titanium' || type === 'godArmor'
+              ? ` После проверок особых видов шанс составляет ${percent(state.rules.spiderTypeProbability(type, spider.unlockLevel))} на ${spider.unlockLevel}-м уровне и ${percent(state.rules.spiderTypeProbability(type, spider.unlockLevel + 1))} на следующем. Дальше он растёт с каждым уровнем.`
+              : '';
           return entry(
             spiderName(type),
             paragraphs(
-              `Открывается с уровня ${spider.unlockLevel}. ${type === 'normal' ? 'Шанс — остаток после особых видов.' : `Шанс при открытии ${percent(chance)}${spider.chanceGrowth ? `, +${spider.chanceGrowth.percent}% за каждые ${spider.chanceGrowth.levels} уровней после открытия` : ', без роста'}.`} Скорость ${100 + spider.speedPercent}%, урон ${100 + spider.damagePercent}%.`,
+              `Появляется с уровня ${spider.unlockLevel}.${armorChance} Прочность — ${spider.hits}. Скорость — ${100 + spider.speedPercent}%, урон — ${100 + spider.damagePercent}% от обычного паука.`,
               spiderEffect(type),
             ),
             `<img class="help__spider" src="${escapeHtml(spiderImageUrl(type))}" alt="" width="64" height="64" loading="lazy">`,

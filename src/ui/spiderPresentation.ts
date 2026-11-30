@@ -1,6 +1,6 @@
 import { DEBUFFS } from '../content/debuffs.js';
 import { PLAYER_EFFECTS } from '../content/playerEffects.js';
-import { spiderName } from '../content/spiders.js';
+import { SPIDERS, spiderName } from '../content/spiders.js';
 import type { GameState } from '../domain/model/GameState.js';
 import type { Spider } from '../domain/model/Spider.js';
 import {
@@ -12,7 +12,7 @@ import {
   lateSpiderDebuffDuration,
   poisonDuration,
 } from '../domain/rules/debuffs.js';
-import { PIERCING_STRIKE, piercingStrikeChance, spiderDurability } from '../domain/rules/world.js';
+import { PIERCING_STRIKE, piercingStrikeChance } from '../domain/rules/world.js';
 import { curseDescription, descriptionParagraphs, escapeHtml, formatStat } from './presenters.js';
 
 const decimal = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
@@ -70,18 +70,14 @@ function spiderEffects(spider: Spider, { level, rules, stats }: GameState): stri
 }
 
 export function spiderTooltip(spider: Spider, state: GameState): string {
-  const baseSpeed = spider.speed;
   const speed =
     spider.rootTimer > 0
       ? 0
       : spider.effectiveSpeed(state.stats.permafrostSlow, state.stats.globalSpiderSlow);
   const name = escapeHtml(spiderName(spider.originalType));
   const baseDamage = formatStat('spiderDamage', spider.damage);
-  const speedText = `${formatStat('spiderSpeed', speed)} поля/с`;
-  const baseSpeedText =
-    speed !== baseSpeed ? ` (базовая — ${formatStat('spiderSpeed', baseSpeed)} поля/с)` : '';
   const durability = Array.from(
-    { length: spiderDurability(spider.originalType, state.level) },
+    { length: SPIDERS[spider.originalType].hits },
     (_, index) =>
       `<span class="tooltip__spider-hit${index < spider.hits ? ' tooltip__spider-hit--remaining' : ''}"></span>`,
   ).join('');
@@ -91,13 +87,11 @@ export function spiderTooltip(spider: Spider, state: GameState): string {
     effects.push(
       `Пробивающий удар — шанс ${decimal.format(piercing * 100)}%, урон ×${decimal.format(PIERCING_STRIKE.damageMultiplier)}. Может оглушить при нанесении урона.`,
     );
-  if (effects.length === 0) effects.push('Дополнительных эффектов нет.');
   if (spider.rootTimer > 0) effects.unshift('Приморожен.');
-  else if (speed < baseSpeed) effects.unshift('Замедлен.');
   return [
     `<div class="tooltip__title">${name}</div>`,
     `<div class="tooltip__stat">Базовый урон — ${baseDamage}</div>`,
-    `<div class="tooltip__stat">Скорость — ${speedText}${baseSpeedText}</div>`,
+    `<div class="tooltip__stat">Скорость — ${formatStat('spiderSpeed', speed)}</div>`,
     `<div class="tooltip__spider-durability"><span>Прочность</span><span class="tooltip__spider-hits" aria-hidden="true">${durability}</span></div>`,
     descriptionParagraphs(effects.join('\n')),
   ].join('');

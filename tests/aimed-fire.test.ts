@@ -117,7 +117,7 @@ describe('aimed fire through session commands', () => {
     }
   });
 
-  it('critical ability arrows pierce and reward every kill through the usual combat rules', () => {
+  it('critical ability arrows pierce without refunding energy without Volley Mastery', () => {
     const session = arena([{ id: 'piercingReward', rank: 7 }]);
     session.state.character.setModifiers('test', [
       { stat: 'spawnProbability', kind: 'percent', value: -100 },
@@ -131,7 +131,7 @@ describe('aimed fire through session commands', () => {
     session.tick(1);
     session.tick(0.4);
     expect(session.state.spiders.size).toBe(0);
-    expect(session.state.energy).toBe(energy + 14);
+    expect(session.state.energy).toBe(energy);
   });
 
   it('rolls improvement on a guaranteed critical even without the critical-shot talent', () => {
@@ -345,7 +345,7 @@ describe('progression and compatibility', () => {
     expect(loaded.state.getAbility('aimedFire').isReady).toBe(true);
     expect(loaded.state.aimedFireWaves).toEqual([]);
     const current = snapshot(loaded);
-    expect(current.version).toBe(35);
+    expect(current.version).toBe(36);
     expect(snapshot(restore(parseSave(current)!))).toEqual(current);
   });
 });

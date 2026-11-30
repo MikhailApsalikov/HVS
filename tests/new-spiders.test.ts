@@ -60,7 +60,7 @@ describe('mega-fat spiders through session commands', () => {
     expect(rewards(session)).toEqual([
       { type: 'coinDrop', spiderId: spider.id, coins: 3, jackpot: false },
     ]);
-    expect(session.state).toMatchObject({ hp: hp + 7, energy: energy + 11, coins: coins + 3 });
+    expect(session.state).toMatchObject({ hp: hp + 7, energy, coins: coins + 3 });
     session.tick(0.31);
     expect(rewards(session)).toEqual([]);
     expect(behind.dying).toBe(false);

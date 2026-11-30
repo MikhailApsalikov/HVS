@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GameSession } from '../src/domain/GameSession.js';
 import { parseSave, restore, snapshot } from '../src/domain/save.js';
 import type { Difficulty, SpiderType } from '../src/domain/types.js';
-import { SPIDERS } from '../src/content/spiders.js';
+import { DURABILITY_SPIDERS, SPIDERS } from '../src/content/spiders.js';
 import { addSpider, game, previousSpiders } from './helpers.js';
 
 const priority = [
@@ -29,110 +29,188 @@ function encounter(level: number, rolls: number[], difficulty: Difficulty = 'nor
   return session;
 }
 
+const specialPriority = priority.filter(([type]) => type !== 'fat' && type !== 'megaFat');
+const testRules = game().state.rules;
+
 function speciesRolls(type: SpiderType, level: number, roll: number) {
   const rolls = [0];
-  for (const [candidate, unlock] of priority) {
+  for (const [candidate, unlock] of specialPriority) {
     if (level < unlock) continue;
-    rolls.push(candidate === type ? roll : 0.999999);
-    if (candidate === type) break;
+    if (candidate === type) return [...rolls, roll, 0.5, 0.5, 0.5];
+    rolls.push(0.999999);
+  }
+  const shares = testRules.spiderSpawnShares(level);
+  const group = DURABILITY_SPIDERS.reduce((sum, candidate) => sum + shares[candidate], 0);
+  if (group > shares.normal) {
+    const before = DURABILITY_SPIDERS.slice(
+      0,
+      DURABILITY_SPIDERS.findIndex((candidate) => candidate === type),
+    );
+    const offset = before.reduce((sum, candidate) => sum + shares[candidate], 0);
+    rolls.push((offset + shares[type] / 2) / group);
   }
   return [...rolls, 0.5, 0.5, 0.5];
 }
 
 describe('spider generation through session ticks', () => {
-  it.each([
-    [74, { 1: 1, 2: 2, 3: 3 }],
-    [75, { 1: 2, 2: 3, 3: 5 }],
-    [99, { 1: 2, 2: 3, 3: 5 }],
-    [100, { 1: 3, 2: 6, 3: 10 }],
-  ] as const)('spawns all species with their expected durability at level %i', (level, hits) => {
-    for (const [type, definition] of Object.entries(SPIDERS)) {
-      const session = encounter(level, speciesRolls(type as SpiderType, level, 0));
-      session.tick(0.02);
-      expect([...session.state.spiders.values()]).toEqual([
-        expect.objectContaining({ type, hits: hits[definition.hits] }),
-      ]);
-    }
-  });
-
-  it('takes ten ordinary shots to kill a level 100 mega-fat spider', () => {
-    const session = encounter(100, speciesRolls('megaFat', 100, 0));
-    session.state.character.setModifiers('test:instantShots', [
-      { stat: 'shootCooldown', kind: 'percent', value: -100 },
-    ]);
-    session.refreshStats();
-    session.tick(0.02);
-    const spider = [...session.state.spiders.values()][0];
-    spider.y = spider.previousY = 0.95;
-    for (let shot = 1; shot <= 10; shot++) {
-      session.state.energy = session.state.maxEnergy;
-      expect(session.shootLane(0)).toBe('shot');
-      session.tick(0.001);
-      expect(spider).toMatchObject({ type: 'megaFat', hits: 10 - shot, dying: shot === 10 });
-    }
-    session.tick(0.3);
-    expect(session.drainEvents().filter((event) => event.type === 'coinDrop')).toHaveLength(1);
-  });
-
-  it.each([
-    [74, 'fat', 'normal', 2],
-    [99, 'fat', 'fat', 5],
-  ] as const)(
-    'reinforces living wounded spiders when leaving level %i',
-    (level, type, woundedType, hits) => {
-      const session = game(level);
-      const spider = addSpider(session, type, 0, 0.95);
-      const dying = addSpider(session, 'normal', 1);
-      dying.startDying();
-      expect(session.shootLane(0)).toBe('shot');
-      session.state.levelTimer = 0.001;
-      session.tick(0.001);
-      expect(session.state.phase).toBe('levelUp');
-      expect(spider.type).toBe(woundedType);
-      const loaded = restore(parseSave(snapshot(session))!, () => 0.999999);
-      expect(loaded.upgradeTalent('hunterMastery')).toBe(true);
-      expect(loaded.confirmLevelUp()).toBe(true);
-      expect(loaded.state.spiders.get(spider.id)).toMatchObject({ type, hits, dying: false });
-      expect(loaded.state.spiders.get(dying.id)?.hits).toBe(dying.hits);
+  it.each([74, 75, 99, 100, 119])(
+    'spawns eligible spiders at level %i with fixed durability',
+    (level) => {
+      for (const [type, definition] of Object.entries(SPIDERS)) {
+        if (testRules.spiderSpawnShares(level)[type as SpiderType] === 0) continue;
+        const session = encounter(level, speciesRolls(type as SpiderType, level, 0));
+        session.tick(0.02);
+        expect([...session.state.spiders.values()]).toEqual([
+          expect.objectContaining({ type, hits: definition.hits }),
+        ]);
+      }
     },
   );
+
+  it.each([
+    ['titanium', 75, ['titanium', 'megaFat', 'fat', 'normal', 'normal'], 0.7],
+    [
+      'godArmor',
+      100,
+      ['godArmor', 'godArmor', 'titanium', 'titanium', 'megaFat', 'fat', 'normal', 'normal'],
+      0.6,
+    ],
+  ] as const)(
+    'sheds each layer of %s and keeps its speed and damage',
+    (type, level, forms, speedFactor) => {
+      const session = encounter(level, speciesRolls(type, level, 0));
+      session.state.character.setModifiers('test:instantShots', [
+        { stat: 'shootCooldown', kind: 'percent', value: -100 },
+      ]);
+      session.refreshStats();
+      session.tick(0.02);
+      const spider = [...session.state.spiders.values()][0];
+      const ordinary = session.state.rules.spiderStats('normal', level, 0.5, 0.5);
+      expect(spider.speed).toBeCloseTo(ordinary.speed * speedFactor, 6);
+      spider.y = spider.previousY = 0.95;
+      for (const [step, appearance] of forms.entries()) {
+        session.state.energy = session.state.maxEnergy;
+        expect(session.shootLane(0)).toBe('shot');
+        session.tick(0.001);
+        expect(spider).toMatchObject({
+          originalType: type,
+          type: appearance,
+          hits: forms.length - step - 1,
+          damage: ordinary.damage,
+          dying: step === forms.length - 1,
+        });
+        expect(spider.speed).toBeCloseTo(ordinary.speed * speedFactor, 6);
+      }
+      session.tick(0.3);
+      const events = session.drainEvents();
+      expect(events).toContainEqual({
+        type: 'spiderKilled',
+        spiderId: spider.id,
+        spiderType: type,
+      });
+      expect(events.filter((event) => event.type === 'coinDrop')).toHaveLength(1);
+    },
+  );
+
+  it.each([74, 99])('leaves wounded spiders at one hit after leveling up from %i', (level) => {
+    const session = game(level);
+    const spider = addSpider(session, 'fat', 0, 0.95);
+    expect(session.shootLane(0)).toBe('shot');
+    session.state.levelTimer = 0.001;
+    session.tick(0.001);
+    expect(session.state.phase).toBe('levelUp');
+    const loaded = restore(parseSave(snapshot(session))!, () => 0.999999);
+    expect(loaded.upgradeTalent('hunterMastery')).toBe(true);
+    expect(loaded.confirmLevelUp()).toBe(true);
+    expect(loaded.state.spiders.get(spider.id)).toMatchObject({
+      originalType: 'fat',
+      type: 'normal',
+      hits: 1,
+      dying: false,
+    });
+  });
 
   it.each([
     [75, 2, 5],
     [100, 5, 10],
   ] as const)(
-    'migrates live v34 spiders at level %i while retaining their wounds',
+    'removes v35 reinforcement at level %i while retaining wounds',
     (level, woundedHits, fullHits) => {
       const session = game(level);
       const wounded = addSpider(session, 'diseased');
-      const full = addSpider(session, 'megaFat');
+      const full = addSpider(session, 'megaFat', 1, 0.4, 100, 0.25);
       const dead = addSpider(session, 'golden');
       dead.startDying();
       const previous = {
         ...snapshot(session),
-        version: 34,
-        spiders: snapshot(session).spiders.map(({ originalType: _originalType, ...spider }) => ({
+        version: 35,
+        spiders: snapshot(session).spiders.map(({ killEnergy: _killEnergy, ...spider }) => ({
           ...spider,
-          hits: spider.id === full.id ? 3 : 1,
+          hits: spider.id === full.id ? fullHits : spider.id === wounded.id ? woundedHits : 1,
         })),
       };
       const migrated = parseSave(previous)!;
-      expect(migrated.version).toBe(35);
+      expect(migrated.version).toBe(36);
       const loaded = restore(migrated, () => 0.999999);
-      expect(loaded.state.spiders.get(wounded.id)).toMatchObject({
-        hits: woundedHits,
-        type: 'diseased',
+      expect(loaded.state.spiders.get(wounded.id)).toMatchObject({ hits: 1, type: 'diseased' });
+      expect(loaded.state.spiders.get(full.id)).toMatchObject({
+        hits: 3,
+        type: 'megaFat',
+        speed: 0.2,
       });
-      expect(loaded.state.spiders.get(full.id)).toMatchObject({ hits: fullHits, type: 'megaFat' });
       expect(loaded.state.spiders.get(dead.id)).toMatchObject({ hits: 1, dying: true });
       expect(parseSave(snapshot(loaded))).toEqual(migrated);
+    },
+  );
+
+  it.each([
+    [70, [0.8742, 0.099, 0.0268, 0, 0]],
+    [75, [0.7116, 0.1707, 0.0977, 0.02, 0]],
+    [99, [0.0261, 0.4898, 0.4161, 0.068, 0]],
+    [100, [0, 0.4968, 0.4232, 0.07, 0.01]],
+    [119, [0, 2 / 7, 5 / 7 - 0.156, 0.108, 0.048]],
+  ] as const)(
+    'uses the agreed conditional shares at level %i without disturbing special types',
+    (level, expected) => {
+      const session = encounter(level, []);
+      const { rules } = session.state;
+      const shares = rules.spiderSpawnShares(level);
+      let remaining = 1;
+      for (const [type] of priority) {
+        const previousShare = remaining * rules.spiderTypeProbability(type, level);
+        remaining -= previousShare;
+        if (type !== 'fat' && type !== 'megaFat')
+          expect(shares[type]).toBeCloseTo(previousShare, 12);
+      }
+      const group = DURABILITY_SPIDERS.reduce((sum, type) => sum + shares[type], 0);
+      const groupTypes = ['normal', 'fat', 'megaFat', 'titanium', 'godArmor'] as const;
+      for (const [index, type] of groupTypes.entries())
+        expect(shares[type] / group).toBeCloseTo(expected[index], 4);
+      let start = 0;
+      for (const type of DURABILITY_SPIDERS) {
+        const width = shares[type] / group;
+        if (width === 0) continue;
+        for (const roll of [start + 1e-10, start + width - 1e-10]) {
+          const attempt = encounter(level, [
+            0,
+            ...specialPriority.filter(([, unlock]) => unlock <= level).map(() => 0.999999),
+            roll,
+            0.5,
+            0.5,
+            0.5,
+          ]);
+          attempt.tick(0.02);
+          expect([...attempt.state.spiders.values()][0]?.type).toBe(type);
+        }
+        start += width;
+      }
     },
   );
 
   it.each(['diseased', 'cursing'] as const)(
     'spawns %s at level 55 with 60 percent speed and 130 percent damage',
     (type) => {
-      const session = encounter(55, speciesRolls(type, 55, 0.009999));
+      const session = encounter(55, speciesRolls(type, 55, 0));
       session.tick(0.02);
       expect([...session.state.spiders.values()][0]).toMatchObject({
         type,
@@ -140,7 +218,7 @@ describe('spider generation through session ticks', () => {
         damage: 751,
         hits: 2,
       });
-      const failure = encounter(55, speciesRolls(type, 55, 0.01));
+      const failure = encounter(55, speciesRolls(type, 55, 0.5));
       failure.tick(0.02);
       expect([...failure.state.spiders.values()][0].type).toBe('normal');
     },
@@ -175,8 +253,8 @@ describe('spider generation through session ticks', () => {
   ] as const)(
     'reduces every eligible species speed by 20 percent on %s at level %i',
     (difficulty, level, minimumSpeed, averageSpeed, maximumSpeed) => {
-      for (const [type, unlock] of [['normal', 1], ...priority] as const) {
-        if (level < unlock) continue;
+      for (const type of Object.keys(SPIDERS) as SpiderType[]) {
+        if (testRules.spiderSpawnShares(level)[type] === 0) continue;
         for (const [roll, speed] of [
           [0, minimumSpeed],
           [0.5, averageSpeed],
@@ -188,8 +266,7 @@ describe('spider generation through session ticks', () => {
           session.tick(0.02);
           expect(session.state.spiders.size).toBe(1);
           const spider = [...session.state.spiders.values()][0];
-          const speciesMultiplier =
-            type === 'fast' ? 3 : ['tank', 'diseased', 'cursing'].includes(type) ? 0.6 : 1;
+          const speciesMultiplier = 1 + SPIDERS[type].speedPercent / 100;
           expect(spider.type).toBe(type);
           expect(spider.speed).toBeCloseTo(speed * speciesMultiplier, 6);
           const before = spider.y;
@@ -219,19 +296,11 @@ describe('spider generation through session ticks', () => {
     expect([...session.state.spiders.values()][0]).toMatchObject({ type, damage });
   });
 
-  it.each([
-    ['golden', [0, 0, 0, 0, 0, 0, 0]],
-    ['tank', [0.99, 0, 0, 0, 0, 0, 0]],
-    ['burner', [0.99, 0.99, 0, 0, 0, 0, 0]],
-    ['megaFat', [0.99, 0.99, 0.99, 0, 0, 0, 0]],
-    ['fat', [0.99, 0.99, 0.99, 0.99, 0, 0, 0]],
-    ['fast', [0.99, 0.99, 0.99, 0.99, 0.99, 0, 0]],
-    ['poisonous', [0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0, 0]],
-    ['cleanser', [0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0, 0]],
-    ['ninja', [0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0]],
-    ['normal', [0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99]],
-  ] as const)('chooses %s before every later eligible type', (type, rolls) => {
-    const session = encounter(50, [0, ...rolls]);
+  it.each(specialPriority)('checks %s before selecting a common or armored spider', (type) => {
+    const session = encounter(
+      100,
+      speciesRolls(type, 100, 0).map((roll) => (roll === 0.5 ? 0 : roll)),
+    );
     session.tick(0.02);
     expect([...session.state.spiders.values()][0].type).toBe(type);
   });
@@ -279,12 +348,7 @@ describe('spider generation through session ticks', () => {
     ['ninja', 70, 0.03],
     ['ninja', 105, 0.04],
   ] as const)('%s at level %i uses chance %s', (type, level, probability) => {
-    const success = encounter(level, speciesRolls(type, level, probability - 0.000001));
-    success.tick(0.02);
-    expect([...success.state.spiders.values()][0].type).toBe(type);
-    const failure = encounter(level, speciesRolls(type, level, probability));
-    failure.tick(0.02);
-    expect([...failure.state.spiders.values()][0].type).toBe('normal');
+    expect(testRules.spiderTypeProbability(type, level)).toBe(probability);
   });
 
   it.each(priority)('does not select %s before level %i', (type, unlock) => {
@@ -294,40 +358,6 @@ describe('spider generation through session ticks', () => {
     expect(session.state.rules.spiderTypeProbability(type, unlock - 1)).toBe(0);
     expect(session.state.rules.spiderTypeProbability('normal', unlock)).toBe(0);
   });
-
-  it.each(['easy', 'normal', 'hard'] as const)(
-    'uses the same new-species chances and ordinary speed and damage on %s',
-    (difficulty) => {
-      for (const [type, level, probability, hits] of [
-        ['golden', 40, 0.005, 1],
-        ['poisonous', 8, 0.01, 1],
-        ['poisonous', 16, 0.02, 1],
-        ['cleanser', 45, 0.01, 1],
-        ['cleanser', 500, 0.01, 3],
-        ['megaFat', 50, 0.01, 3],
-        ['megaFat', 90, 0.02, 5],
-      ] as const) {
-        const normal = encounter(level, speciesRolls('normal', level, 0), difficulty);
-        normal.tick(0.02);
-        const ordinary = [...normal.state.spiders.values()][0];
-        const success = encounter(
-          level,
-          speciesRolls(type, level, probability - 0.000001),
-          difficulty,
-        );
-        success.tick(0.02);
-        expect([...success.state.spiders.values()][0]).toMatchObject({
-          type,
-          hits,
-          speed: ordinary.speed,
-          damage: ordinary.damage,
-        });
-        const failure = encounter(level, speciesRolls(type, level, probability), difficulty);
-        failure.tick(0.02);
-        expect([...failure.state.spiders.values()][0].type).toBe('normal');
-      }
-    },
-  );
 
   it('caps a growing species chance at 100 percent', () => {
     const session = encounter(1500, [0, 0.999999, 0.999999, 0.5, 0.5, 0.5]);
@@ -537,9 +567,11 @@ describe('ninja jumps and saved progress', () => {
         spiders: previousSpiders(current).map((spider) => ({ ...spider, hasJumped })),
       };
       const migrated = parseSave(previous)!;
-      expect(migrated.version).toBe(35);
+      expect(migrated.version).toBe(36);
       expect(migrated.state).toEqual(current.state);
-      expect(migrated.arrows).toEqual(current.arrows);
+      expect(migrated.arrows).toEqual(
+        current.arrows.map((arrow) => ({ ...arrow, killEnergyBudget: undefined })),
+      );
       const loaded = restore(migrated, () => 0.999999);
       const spider = [...loaded.state.spiders.values()][0];
       expect(spider).toMatchObject({ jumpLimit: 1, jumpsMade: hasJumped ? 1 : 0 });

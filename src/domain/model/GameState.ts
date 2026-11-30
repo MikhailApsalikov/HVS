@@ -17,11 +17,12 @@ import { clamp } from '../rules/numbers.js';
 import { Cooldown } from './Cooldown.js';
 import { Character } from './Character.js';
 import { Spider } from './Spider.js';
-import { Arrow } from './Arrow.js';
+import { Arrow, type KillEnergyBudget } from './Arrow.js';
 import { activePlayerEffects, type PlayerEffect } from './PlayerEffect.js';
 
 export type ArmageddonPhase = 'none' | 'charging' | 'firing';
 export interface AimedFireWave {
+  readonly killEnergyBudget?: KillEnergyBudget;
   readonly remaining: number;
   readonly guaranteedCritical: boolean;
 }
@@ -149,7 +150,7 @@ export class GameState {
     return this.initialTalentPick ? this.level : this.level + 1;
   }
   hitSpider(spider: Spider, power: number): number {
-    const damage = spider.takeHit(power, this.level);
+    const damage = spider.takeHit(power);
     if (damage > 0 && spider.dying) this.onSpiderDefeated(spider);
     return damage;
   }

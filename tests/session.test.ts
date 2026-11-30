@@ -332,8 +332,10 @@ describe('enemy types and rewards', () => {
       const expected = {
         normal: [0.064, 13],
         golden: [0.064, 13],
-        megaFat: [0.064, 13],
-        fat: [0.064, 13],
+        megaFat: [0.0512, 13],
+        fat: [0.0576, 13],
+        titanium: [0.0448, 13],
+        godArmor: [0.0384, 13],
         fast: [0.192, 6],
         poisonous: [0.064, 13],
         diseased: [0.0384, 16],
@@ -356,7 +358,6 @@ describe('enemy types and rewards', () => {
     const candidates = [
       ['tank', 15],
       ['burner', 5],
-      ['fat', 10],
       ['fast', 20],
       ['poisonous', 8],
       ['ninja', 35],
@@ -367,6 +368,7 @@ describe('enemy types and rewards', () => {
       rolls.push(candidate === type ? 0 : 0.999999);
       if (candidate === type) break;
     }
+    if (type === 'fat') rolls.push(0.999999);
     rolls.push(0.5, 0.5, 0.5);
     const session = new GameSession('normal', () => rolls.shift() ?? 0.999999);
     session.upgradeTalent('hunterMastery');

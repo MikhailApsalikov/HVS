@@ -202,7 +202,7 @@ describe('learning from mistakes through session commands', () => {
       expect(session.activateAbility('stand')).toBe('level_locked');
       expect(session.state.energy).toBe(energy);
       expect(session.state.getAbility('stand').isReady).toBe(true);
-      expect(abilityDescription(session.state, 'stand')).toContain('Истощения');
+      expect(abilityDescription(session.state, 'stand')).not.toContain('Истощения');
       expect(session.activateAbility('eagleEye')).toBe('activated');
       expect(session.state.exhaustionTimer).toBe(exhaustion);
       session.state.hp = 100;

@@ -458,9 +458,7 @@ describe('spider debuffs through session commands', () => {
     const hp = session.state.hp;
     session.tick(5);
     expect(session.state.hp).toBe(hp);
-    expect(abilityDescription(session.state, 'stand')).toContain(
-      'Снимает дебаффы от пауков и штраф за бездействие',
-    );
+    expect(abilityDescription(session.state, 'stand')).toContain('Даёт неуязвимость на 7 с.');
   });
 
   it('leaves one health after a poison tick and allows the level to complete', () => {
@@ -593,7 +591,7 @@ describe('debuff save compatibility', () => {
       };
       const parsed = parseSave(previous)!;
       expect(parsed).not.toBeNull();
-      expect(parsed.version).toBe(35);
+      expect(parsed.version).toBe(36);
       expect(parsed.state).toEqual({ ...previous.state, poisonTimer: expectedTimer });
       const loaded = restore(parsed, () => 0.999999);
       expect(loaded.state.stats['poison.tickDamage']).toBe(180);

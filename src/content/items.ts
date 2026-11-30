@@ -1120,8 +1120,8 @@ const LEGENDARY_ITEMS: readonly ItemConfig[] = [
     abilityMod: {
       abilityId: 'adrenaline',
       modType: 'effectBoost',
-      value: 15,
-      description: '«Адреналин»: +15 бесплатных стрел',
+      value: 35,
+      description: '«Адреналин»: +35 бесплатных стрел',
     },
   },
   {

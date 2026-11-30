@@ -24,7 +24,7 @@ describe('early damage rebalance through session generation', () => {
     ['hard', 0.15, 1000],
   ] as const)('uses a base of 10 and rounded growth on %s', (difficulty, growth, reference) => {
     for (const roll of [0, 0.5, 1]) {
-      const rolls = [0, ...SPECIAL_SPIDER_ORDER.map(() => 0.999999), 0.5, roll, 0.5];
+      const rolls = [0, ...SPECIAL_SPIDER_ORDER.map(() => 0.999999), 0.5, 0.5, roll, 0.5];
       const session = playing(difficulty, 60, rolls);
       const { spiderDamageBase, spiderDamageGrowth } = session.state.config;
       expect(spiderDamageBase).toBe(10);

@@ -80,6 +80,10 @@
     {
       "id": "spider-durability-milestones-20261128",
       "type": "balance"
+    },
+    {
+      "id": "armored-spiders-shot-refunds-20261130",
+      "type": "balance"
     }
   ]
 }

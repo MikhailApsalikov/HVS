@@ -463,7 +463,7 @@ describe('Masochism low-health buff', () => {
   it.each([1, 2, 3, 4, 5])('grants 60 agility per rank, refreshes and expires: %s', (rank) => {
     const session = arena([{ id: 'masochism', rank }]);
     const agility = session.state.stats.agility;
-    session.state.hp = session.state.maxHp * 0.3 + 1;
+    session.state.hp = session.state.maxHp * 0.45 + 1;
     breach(session, 1);
     expect(session.state.masochismTimer).toBe(0);
     breach(session, 1);
@@ -666,7 +666,7 @@ describe('storm save compatibility', () => {
       },
     };
     const parsed = parseSave(previous);
-    expect(parsed?.version).toBe(35);
+    expect(parsed?.version).toBe(36);
     const loaded = restore(parsed!, () => 0.999999);
     expect(loaded.talents.getRank('killingStreak')).toBe(5);
     expect(loaded.state.pendingTalentPoints).toBe(saved.state.pendingTalentPoints + 3);

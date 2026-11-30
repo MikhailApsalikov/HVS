@@ -293,14 +293,14 @@ describe('ice arrow save compatibility', () => {
       spiders: data.spiders.map(({ rootTimer: _timer, ...spider }) => spider),
     };
     const parsed = parseSave(previous);
-    expect(parsed?.version).toBe(35);
+    expect(parsed?.version).toBe(36);
     const loaded = restore(parsed!, () => 0.999999);
     expect(loaded.talents.getRank('iceArrows')).toBe(0);
     expect(loaded.state.lightningCharges).toEqual(data.state.lightningCharges);
     const spider = [...loaded.state.spiders.values()][0];
     expect(spider.rootTimer).toBe(0);
     loaded.tick(1);
-    expect(spider.y).toBeCloseTo(0.3);
+    expect(spider.y).toBeCloseTo(0.29);
     expect(snapshot(restore(parseSave(snapshot(loaded))!))).toEqual(snapshot(loaded));
   });
 

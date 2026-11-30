@@ -3,7 +3,7 @@ import type { EmitEvent } from '../events.js';
 import type { RandomSource } from '../rules/random.js';
 import type { SpiderType } from '../types.js';
 import { randomInt } from '../rules/random.js';
-import { PIERCING_STRIKE, WORLD, piercingStrikeChance, spiderDurability } from '../rules/world.js';
+import { PIERCING_STRIKE, WORLD, piercingStrikeChance } from '../rules/world.js';
 import {
   BEST_DEFENSE_COOLDOWN,
   HUNTER_REWARD,
@@ -12,7 +12,7 @@ import {
   STATS,
 } from '../rules/stats.js';
 import { calculate } from '../rules/numbers.js';
-import { SPIDERS, SPECIAL_SPIDER_ORDER } from '../../content/spiders.js';
+import { DURABILITY_SPIDERS, SPIDERS, SPECIAL_SPIDER_ORDER } from '../../content/spiders.js';
 import { Spider } from '../model/Spider.js';
 import { fireVolley } from './AbilitySystem.js';
 import { applySpiderDebuff, applyPiercingStun } from './DebuffSystem.js';
@@ -20,23 +20,37 @@ import { clearPlayerBuffs } from './BuffSystem.js';
 import { protectFromBreach, shieldAfterBreach } from './LearningFromMistakesSystem.js';
 import { absorbLightningShield, applyIceArrows, startChainLightning } from './MagicSystem.js';
 
+function chooseSpider(
+  shares: Readonly<Record<SpiderType, number>>,
+  random: RandomSource,
+): SpiderType {
+  let remaining = 1;
+  for (const type of SPECIAL_SPIDER_ORDER) {
+    const chance = shares[type];
+    if (chance > 0 && random() * remaining < chance) return type;
+    remaining -= chance;
+  }
+  if (shares.fat + shares.megaFat + shares.titanium + shares.godArmor === 0) return 'normal';
+  let roll = random() * remaining;
+  for (const type of DURABILITY_SPIDERS) {
+    if (roll < shares[type]) return type;
+    roll -= shares[type];
+  }
+  return shares.normal > 0 ? 'normal' : 'megaFat';
+}
+
 /** Returns the time within this tick when a live spider first occupies the field. */
 export function spawnSpiders(state: GameState, dt: number, random: RandomSource): number {
   let occupiedAt = [...state.spiders.values()].some((spider) => !spider.dying) ? 0 : Infinity;
   state.spawnAccumulator += dt;
   const interval = state.stats.spawnInterval;
+  let shares: Readonly<Record<SpiderType, number>> | undefined;
   while (state.spawnAccumulator + Number.EPSILON >= interval) {
     state.spawnAccumulator = Math.max(0, state.spawnAccumulator - interval);
     for (let lane = 0; lane < WORLD.lanes; lane++) {
       if (random() >= state.rules.spawnProbability(state.level)) continue;
-      let type: SpiderType = 'normal';
-      for (const candidate of SPECIAL_SPIDER_ORDER) {
-        if (state.level < SPIDERS[candidate].unlockLevel) continue;
-        if (random() < state.rules.spiderTypeProbability(candidate, state.level)) {
-          type = candidate;
-          break;
-        }
-      }
+      shares ??= state.rules.spiderSpawnShares(state.level);
+      const type = chooseSpider(shares, random);
       const stats = state.rules.spiderStats(type, state.level, random(), random());
       const jump = WORLD.ninjaJumpMin + random() * (WORLD.ninjaJumpMax - WORLD.ninjaJumpMin);
       const spider = new Spider(
@@ -45,7 +59,7 @@ export function spawnSpiders(state: GameState, dt: number, random: RandomSource)
         lane,
         stats.speed,
         stats.damage,
-        spiderDurability(type, state.level),
+        SPIDERS[type].hits,
         jump,
         state.rules.spiderJumpLimit(type, state.level),
       );
@@ -97,9 +111,15 @@ export function tickArrows(
     }
     collisions.sort((a, b) => a.time - b.time);
     for (const { spider: hit } of collisions) {
+      if (hit.dying) continue;
       const damage = state.hitSpider(hit, arrow.power);
       if (hit.dying) {
         hit.killedByArrow = true;
+        const budget = arrow.killEnergyBudget;
+        if (budget) {
+          hit.killEnergy = Math.min(budget.remaining, state.stats.energyPerKill);
+          budget.remaining -= hit.killEnergy;
+        }
         arrowKills.push(hit);
       }
       arrow.power -= damage;
@@ -193,7 +213,8 @@ export function resolveBreaches(
       const previousFatalShield = state.fatalShieldTimer;
       hp = protectFromBreach(state, hp);
       state.modifyHp(-hp);
-      if (previousHp > 0 && state.hp === 0) state.fatalHit = { spider: spider.type, damage: hp };
+      if (previousHp > 0 && state.hp === 0)
+        state.fatalHit = { spider: spider.originalType, damage: hp };
       const lostHealth = state.hp < previousHp;
       if (
         lostHealth &&
@@ -270,12 +291,12 @@ export function collectDeadSpiders(
     spider.dyingTimer -= dt;
     if (spider.dyingTimer > 0) continue;
     if (!spider.reachedCastle) {
-      emit({ type: 'spiderKilled', spiderId: id, spiderType: spider.type });
+      emit({ type: 'spiderKilled', spiderId: id, spiderType: spider.originalType });
       if (spider.killedByArrow)
         state.advanceKillingStreak(state.stats['killingStreak.killAdvance']);
       const previousHp = state.hp;
       const previousEnergy = state.energy;
-      state.modifyEnergy(state.stats.energyPerKill);
+      state.modifyEnergy(spider.killEnergy);
       if (state.hp > 0) state.modifyHp(state.stats.hpPerKill);
       const gainedHp = state.hp - previousHp;
       const gainedEnergy = state.energy - previousEnergy;

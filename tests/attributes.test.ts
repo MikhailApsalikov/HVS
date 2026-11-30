@@ -242,16 +242,19 @@ describe('primary attributes through the session API', () => {
     addSpider(session, 'normal', 0, 1, 10);
     session.tick(0.01);
     expect(session.state.energy).toBe(2);
-    addSpider(session, 'normal', 1).startDying();
-    session.tick(0.3);
-    expect(session.state.energy).toBe(3);
+    session.state.energy = 80;
+    const cost = session.state.currentShootCost;
+    addSpider(session, 'normal', 1, 0.95);
+    expect(session.shootLane(1)).toBe('shot');
+    session.tick(0.31);
+    expect(session.state.energy).toBe(81 - cost);
     expect(session.drainEvents()).toContainEqual({
       type: 'coinDrop',
       spiderId: 'spider-2',
       coins: 6,
       jackpot: false,
     });
-    expect(session.state.coins + session.state.coinAccumulator).toBeCloseTo(256 + 4.6 * 0.31);
+    expect(session.state.coins + session.state.coinAccumulator).toBeCloseTo(256 + 4.6 * 0.32);
     session.state.levelTimer = 0;
     session.tick(0.01);
     session.upgradeTalent('hunterMastery');

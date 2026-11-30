@@ -32,6 +32,7 @@ function formatPercent(value: number): string {
   return `${Number(value.toFixed(4))}%`;
 }
 export function formatStat(id: StatId, value: number): string {
+  if (id === 'spiderSpeed' || id === 'arrowSpeed') return String(Math.round(value * 1000));
   if (id === 'damageFactor' || id === 'armorReduction')
     return `${Number((value * 100).toFixed(1))}%`;
   if (
@@ -54,7 +55,8 @@ export function formatStat(id: StatId, value: number): string {
     id === 'jackpotChance' ||
     id === 'goldenJackpotChance' ||
     id === 'breachRewardFraction' ||
-    id === 'spawnProbability'
+    id === 'spawnProbability' ||
+    id === 'volleyKillRefund'
   )
     return formatPercent(value * 100);
   return String(Number(value.toFixed(STATS[id].policy.digits)));
@@ -164,7 +166,9 @@ export function attributeDescription(state: GameState, id: PrimaryStatId | 'armo
   const contributions = state.rules.attributeEffects[id]
     .filter(
       (effect) =>
-        effect.stat !== 'arrowSpeed' && effect.stat !== 'aimedFire.cooldown' && effect.value !== 0,
+        effect.stat !== 'arrowSpeed' &&
+        effect.stat !== 'aimedFire.cooldown' &&
+        (effect.stat === 'blockPower' || effect.value !== 0),
     )
     .map(attributeEffectDescription);
   if (id === 'intellect') {
@@ -240,9 +244,6 @@ export function abilityDescription(state: GameState, id: AbilityId): string {
   const resuming = id === 'freeze' && state.freezeActive;
   const reasons = [
     ...(state.isAbilityBlockedByStun(id) ? ['Недоступно во время «Оглушения».'] : []),
-    ...(id === 'stand' && state.exhaustionTimer > 0
-      ? ['Нельзя получить эффекты неуязвимости во время «Истощения».']
-      : []),
     ...(!state.isAbilityUnlocked(id) ? [abilityUnlockDescription(id)] : []),
     ...(cooldown.isOnCooldown
       ? [`Будет готово через ${formatSeconds(cooldown.remainingCooldown)} с`]
@@ -253,7 +254,7 @@ export function abilityDescription(state: GameState, id: AbilityId): string {
   ];
   const activeTimer = state.abilityActiveTimer(id);
   const description = resuming
-    ? 'Возобновляет игру без расхода энергии.'
+    ? 'Возобновляет игру.'
     : [abilityEffectDescription(id, state.stats), abilityUsageDescription(id, state.stats)].join(
         '\n',
       );
@@ -390,14 +391,14 @@ export function activeDebuffs(state: GameState) {
 export function shootDescription(state: GameState, lane: number): string {
   return `<div class="tooltip__title">Лучник ${lane}</div>${descriptionParagraphs(
     [
-      'Выпускает стрелу по этой линии. Критическая стрела может поразить нескольких пауков, пока у неё остаётся сила.',
+      'Выпускает стрелу по этой линии.',
       ...(state.isStunned ? ['Нельзя стрелять во время «Оглушения».'] : []),
       state.currentShootCost > 0
         ? `Выстрел расходует ${formatStat('shootCost', state.currentShootCost)} энергии.`
         : 'Выстрел не расходует энергию.',
       (state.rules.criticalShotLearned || state.eagleEyeActive) &&
       state.currentCriticalShotChance > 0
-        ? `Общий шанс критического выстрела — ${formatStat('criticalShotChance', state.currentCriticalShotChance)}.`
+        ? `Шанс критического выстрела — ${formatStat('criticalShotChance', state.currentCriticalShotChance)}. Критическая стрела может поразить нескольких пауков на линии.`
         : '',
       (state.rules.criticalShotLearned || state.eagleEyeActive) &&
       state.currentImprovedCriticalShotChance > 0
@@ -425,7 +426,7 @@ export function killingStreakDescription(state: GameState): string {
         ? `Стоимость выстрела снижена на ${discount} энергии.`
         : '',
       state.killingStreakStacks > 0 && state.stats.enthusiasmChance > 0
-        ? `«Увлечённость»: ${formatStat('enthusiasmChance', state.stats.enthusiasmChance)} шанс избежать урона, расходуя один эффект.`
+        ? `«Увлечённость» даёт ${formatStat('enthusiasmChance', state.stats.enthusiasmChance)} шанса избежать урона.`
         : '',
       state.stats['killingStreak.killAdvance'] > 0
         ? `Каждое убийство стрелой приближает следующий эффект на ${formatStat('killingStreak.killAdvance', state.stats['killingStreak.killAdvance'])} с.`

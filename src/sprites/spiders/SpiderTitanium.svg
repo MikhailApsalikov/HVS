@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="spiderTitaniumPlate" x2="1" y2="1">
+      <stop stop-color="#e4edf5"/>
+      <stop offset=".44" stop-color="#849dab"/>
+      <stop offset="1" stop-color="#334550"/>
+    </linearGradient>
+  </defs>
+  <path d="M16 28 7 23 3 13m12 22L4 33 2 27m14 14L7 47 3 54m20-6-7 6-3 7M48 28l9-5 4-10M49 35l11-2 2-6M48 41l9 6 4 7m-20-6 7 6 3 7" fill="none" stroke="#718896" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 9 48 15 56 29 53 48 43 58H21L11 48 8 29l8-14Z" fill="url(#spiderTitaniumPlate)" stroke="#19252e" stroke-width="2"/>
+  <path d="M12 31 32 39 52 31M12 43l20 9 20-9M32 25v28" fill="none" stroke="#304652" stroke-width="2"/>
+  <path d="m17 38 15 6 15-6M18 49l14 6 14-6" fill="none" stroke="#b7c9d4" opacity=".7"/>
+  <path d="M18 23 22 12l10-5 10 5 4 11-6 7H24Z" fill="#344650" stroke="#9dafbb" stroke-width="1.5"/>
+  <path d="m23 18 5 2-4 2m17-4-5 2 4 2" fill="none" stroke="#bdfaff" stroke-width="2.5" stroke-linecap="round"/>
+  <path class="shell-crack" d="m13 33 11 3 4 8 9-3 4 8 12 2m-25-7-5 5 3 6" fill="none" stroke="#182832" stroke-width="2.5"/>
+</svg>

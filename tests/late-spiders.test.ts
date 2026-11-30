@@ -112,10 +112,14 @@ describe('late spider debuffs through session commands', () => {
     session.state.energy = 0;
     session.tick(1);
     expect(session.state.energy).toBeCloseTo(base.energyRegen - 2);
-    session.state.energy = 0;
-    addSpider(session).startDying();
-    session.tick(0.3);
-    expect(session.state.energy).toBeCloseTo(base.energyPerKill - 2 + (base.energyRegen - 2) * 0.3);
+    session.state.energy = 100;
+    const cost = session.state.currentShootCost;
+    addSpider(session, 'normal', 0, 0.95);
+    expect(session.shootLane(0)).toBe('shot');
+    session.tick(0.31);
+    expect(session.state.energy).toBeCloseTo(
+      100 - cost + base.energyPerKill - 2 + (base.energyRegen - 2) * 0.31,
+    );
     const remaining = session.state.diseaseTimer;
     const before = session.state.energy;
     session.tick(remaining);
@@ -333,9 +337,14 @@ describe('late spider saves and descriptions', () => {
     void [diseaseTimer, curseTimer];
     const previous = { ...saved, version: 29, state };
     const parsed = parseSave(previous)!;
-    expect(parsed.version).toBe(35);
-    expect(snapshot(restore(parsed))).toEqual(saved);
-    expect(snapshot(restore(parseSave(parsed)!))).toEqual(saved);
+    expect(parsed.version).toBe(36);
+    const migrated = {
+      ...saved,
+      arrows: saved.arrows.map((arrow) => ({ ...arrow, killEnergyBudget: undefined })),
+      killEnergyBudgets: [],
+    };
+    expect(snapshot(restore(parsed))).toEqual(migrated);
+    expect(snapshot(restore(parseSave(parsed)!))).toEqual(migrated);
   });
 
   it.each([

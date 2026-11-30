@@ -13,8 +13,8 @@ import {
   type StatBases,
   type ResolvedStats,
 } from './stats.js';
-import { calculate, type Calculation, type Modifier } from './numbers.js';
-import { SPIDERS } from '../../content/spiders.js';
+import { calculate, clamp, type Calculation, type Modifier } from './numbers.js';
+import { DURABILITY_SPAWN, SPECIAL_SPIDER_ORDER, SPIDERS } from '../../content/spiders.js';
 import { WORLD } from './world.js';
 import { armorReduction, attributeModifiers } from './attributes.js';
 
@@ -218,6 +218,63 @@ export class GameRules {
           : 0,
       },
     ]);
+  }
+  private baseSpiderShares(level: number): Record<SpiderType, number> {
+    const shares = Object.fromEntries(Object.keys(SPIDERS).map((type) => [type, 0])) as Record<
+      SpiderType,
+      number
+    >;
+    let remaining = 1;
+    const allocate = (type: SpiderType) => {
+      shares[type] = remaining * this.spiderTypeProbability(type, level);
+      remaining -= shares[type];
+    };
+    for (const type of SPECIAL_SPIDER_ORDER) {
+      // Calibrate the early shares of the fast spider and later checks to the original odds.
+      if (type === 'fast') {
+        allocate('megaFat');
+        allocate('fat');
+      }
+      allocate(type);
+    }
+    shares.normal = remaining;
+    return shares;
+  }
+  spiderSpawnShares(level: number): Readonly<Record<SpiderType, number>> {
+    const shares = this.baseSpiderShares(level);
+    const { growthStartLevel, normalEndLevel, finalFatToHeavierRatio } = DURABILITY_SPAWN;
+    const group = shares.normal + shares.fat + shares.megaFat;
+    if (level < growthStartLevel || group === 0) return shares;
+
+    const titanium = Math.min(shares.normal, group * this.spiderTypeProbability('titanium', level));
+    const godArmor = Math.min(
+      shares.normal - titanium,
+      group * this.spiderTypeProbability('godArmor', level),
+    );
+    const ordinary = shares.normal - titanium - godArmor;
+    const firstLevel = growthStartLevel - 1;
+    const growth = clamp((level - firstLevel) / (normalEndLevel - firstLevel), 0, 1);
+    const normal = ordinary * (1 - growth);
+    let fat = shares.fat + (ordinary * growth) / 2;
+    if (level > normalEndLevel) {
+      const start = this.spiderSpawnShares(normalEndLevel);
+      const startGroup = start.fat + start.megaFat + start.titanium + start.godArmor;
+      const startShare = startGroup > 0 ? start.fat / startGroup : 0;
+      const finalShare = finalFatToHeavierRatio / (1 + finalFatToHeavierRatio);
+      const shift = clamp((level - normalEndLevel) / (WORLD.maxLevel - 1 - normalEndLevel), 0, 1);
+      fat = Math.min(
+        group - titanium - godArmor,
+        group * (startShare + (finalShare - startShare) * shift),
+      );
+    }
+    return {
+      ...shares,
+      normal,
+      fat,
+      titanium,
+      godArmor,
+      megaFat: group - normal - fat - titanium - godArmor,
+    };
   }
   spiderJumpLimit(type: SpiderType, level: number): number {
     const step = SPIDERS[type].jumpLevelStep;

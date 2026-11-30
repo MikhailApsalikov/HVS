@@ -144,13 +144,13 @@ describe('defense requirements and compatibility', () => {
       state: { ...state, adrenalineTimer: 18, adrenalineShots: 19 },
       archers: current.archers.map(() => ({ duration: 3, remainingCooldown: 1 })),
     })!;
-    expect(data.version).toBe(35);
+    expect(data.version).toBe(36);
     const loaded = restore(data, () => 0);
     expect(loaded.state.bestDefenseCooldown).toBe(0);
     expect(loaded.state.adrenalineTimer).toBe(18);
     expect(loaded.state.adrenalineShots).toBe(19);
     expect(loaded.state.stats.shootCooldown).toBe(0);
-    expect(abilityDescription(loaded.state, 'adrenaline')).toContain('100%');
+    expect(abilityDescription(loaded.state, 'adrenaline')).toContain('без перезарядки');
     expect(loaded.state.archers.every((archer) => archer.isReady)).toBe(true);
     expect(loaded.state.getAbility('adrenaline').remainingCooldown).toBe(118);
     expect(loaded.talents.getRank('spiderArmor')).toBe(10);

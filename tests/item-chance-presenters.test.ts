@@ -79,7 +79,7 @@ describe('item chance tooltips through session commands', () => {
     shootingBase(session);
     learn(session, 'criticalShot');
     expect(shootDescription(session.state, 1)).toContain(
-      `Общий шанс критического выстрела — ${formatStat('criticalShotChance', session.state.stats.criticalShotChance)}.`,
+      `Шанс критического выстрела — ${formatStat('criticalShotChance', session.state.stats.criticalShotChance)}.`,
     );
     expect(session.state.stats.criticalShotChance).toBeGreaterThan(0.13);
     expect(shootDescription(session.state, 1)).toContain(
@@ -121,9 +121,7 @@ describe('item chance tooltips through session commands', () => {
     start(session);
     session.state.energy = session.state.maxEnergy;
     expect(session.activateAbility('eagleEye')).toBe('activated');
-    expect(shootDescription(session.state, 1)).toContain(
-      'Общий шанс критического выстрела — 100%.',
-    );
+    expect(shootDescription(session.state, 1)).toContain('Шанс критического выстрела — 100%.');
     expect(shootDescription(session.state, 1)).toContain(
       'Шанс тройного крита среди критических выстрелов — 42.475%.',
     );
@@ -132,7 +130,7 @@ describe('item chance tooltips through session commands', () => {
     expect(session.state.eagleEyeActive).toBe(false);
     const tooltip = shootDescription(session.state, 1);
     expect(tooltip).toContain(
-      `Общий шанс критического выстрела — ${formatStat('criticalShotChance', session.state.stats.criticalShotChance)}.`,
+      `Шанс критического выстрела — ${formatStat('criticalShotChance', session.state.stats.criticalShotChance)}.`,
     );
     expect(tooltip).toContain('Шанс тройного крита среди критических выстрелов — 39.7%.');
   });

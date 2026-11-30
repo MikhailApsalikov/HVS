@@ -37,8 +37,8 @@ describe('titan preparation through session commands', () => {
     expect(talentDescription('titanPreparation', rank, session.state.stats)).toContain(
       `до ${rank * 2}`,
     );
-    expect(talentDescription('titanPreparation', rank, session.state.stats)).not.toMatch(
-      /1[.,]5|спада|максимум/,
+    expect(talentDescription('titanPreparation', rank, session.state.stats)).toContain(
+      'Эффекты сверх максимума со временем исчезают.',
     );
     expect(killingStreakDescription(session.state)).toContain('временных эффектов');
   });

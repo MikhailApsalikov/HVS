@@ -384,7 +384,7 @@ describe('vampirism and gold', () => {
         session.tick(0.4);
         expect(session.state.hp).toBe(1 + healing);
         expect(talentDescription('vampirism', rank, session.state.stats)).toBe(
-          `При убийстве паука восстанавливает ${rank * 5} здоровья и дополнительно ${rank} за каждые 40 единиц ловкости.\nПрибавка от ловкости рассчитывается точно; итоговое лечение округляется до целого.`,
+          `При убийстве паука восстанавливает ${rank * 5} здоровья и дополнительно ${rank} за каждые 40 единиц ловкости.`,
         );
       }
       expect(
@@ -513,7 +513,7 @@ describe('version eleven saves', () => {
         talents: [...current.talents, { id: 'volleyMastery', rank: 3 }],
       };
       const parsed = parseSave(old)!;
-      expect(parsed.version).toBe(35);
+      expect(parsed.version).toBe(36);
       const loaded = restore(parsed, () => 0);
       expect(loaded.state.eagleEyeActive).toBe(false);
       expect(loaded.state.getAbility('eagleEye').isReady).toBe(true);

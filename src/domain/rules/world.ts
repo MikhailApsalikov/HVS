@@ -1,5 +1,3 @@
-import { SPIDERS } from '../../content/spiders.js';
-import type { SpiderType } from '../types.js';
 import { clamp } from './numbers.js';
 
 export const WORLD = {
@@ -16,21 +14,6 @@ export const WORLD = {
   ninjaJumpMin: 0.1,
   ninjaJumpMax: 0.5,
 } as const;
-
-export const SPIDER_DURABILITY = [
-  { level: 75, hits: { 1: 2, 2: 3, 3: 5 } },
-  { level: 100, hits: { 1: 3, 2: 6, 3: 10 } },
-] as const;
-
-export function spiderDurability(type: SpiderType, level: number): number {
-  const base = SPIDERS[type].hits;
-  let hits: number = base;
-  for (const tier of SPIDER_DURABILITY) {
-    if (level < tier.level) break;
-    hits = tier.hits[base];
-  }
-  return hits;
-}
 
 export const PIERCING_STRIKE = {
   unlockLevel: 61,

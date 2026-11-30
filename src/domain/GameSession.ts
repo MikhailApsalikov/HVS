@@ -24,7 +24,7 @@ import {
   tickLearningFromMistakes,
 } from './systems/LearningFromMistakesSystem.js';
 import { CRITICAL_HEALTH, RECHARGE_COOLDOWN_PER_USE } from './rules/stats.js';
-import { SPIDER_DURABILITY, WORLD } from './rules/world.js';
+import { WORLD } from './rules/world.js';
 import { buffModifiers, nextBuffBoundary, tickBuffs } from './systems/BuffSystem.js';
 import {
   clearResistedSpiderDebuffs,
@@ -209,11 +209,7 @@ export class GameSession {
       (state.pendingTalentPoints > 0 && this.talents.hasAvailableUpgrades())
     )
       return false;
-    const level = state.levelAfterConfirm;
-    if (level !== state.level && SPIDER_DURABILITY.some((tier) => tier.level === level)) {
-      for (const spider of state.spiders.values()) spider.reinforce(state.level, level);
-    }
-    state.level = level;
+    state.level = state.levelAfterConfirm;
     state.initialTalentPick = false;
     this.refreshStats();
     state.record = Math.max(state.record, state.level);
@@ -227,6 +223,7 @@ export class GameSession {
     const archer = state.archers[lane];
     if (!Number.isInteger(lane) || state.phase !== 'playing' || state.isStunned || !archer?.isReady)
       return 'blocked';
+    const energySpent = Math.min(state.energy, state.currentShootCost);
     if (!state.spendEnergy(state.currentShootCost, 'shoot')) return 'not_enough_energy';
     archer.start(state.stats.shootCooldown);
     if (state.adrenalineActive) {
@@ -246,7 +243,10 @@ export class GameSession {
       state.eagleEyeShots -= 1;
       if (state.eagleEyeShots === 0) state.eagleEyeTimer = 0;
     }
-    if (arrow) state.arrows.set(arrow.id, arrow);
+    if (arrow) {
+      if (energySpent > 0) arrow.killEnergyBudget = { remaining: energySpent };
+      state.arrows.set(arrow.id, arrow);
+    }
     return 'shot';
   }
   activateAbility(id: AbilityId): AbilityResult {

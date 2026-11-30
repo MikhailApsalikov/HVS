@@ -335,7 +335,7 @@ describe('presentation uses the actual resolved stats', () => {
     expect(abilityDescription(state, 'armageddon')).toContain('Через 2.5 с');
     state.energy = state.stats['freeze.cost'];
     expect(session.activateAbility('freeze')).toBe('activated');
-    expect(abilityDescription(state, 'freeze')).toContain('Возобновляет игру без расхода энергии.');
+    expect(abilityDescription(state, 'freeze')).toContain('Возобновляет игру.');
     expect(abilityDescription(state, 'freeze')).not.toContain('Недостаточно энергии');
     expect(session.activateAbility('freeze')).toBe('deactivated');
   });

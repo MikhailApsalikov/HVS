@@ -1,8 +1,13 @@
 import { CRITICAL_SHOT_POWER, IMPROVED_CRITICAL_SHOT_POWER, STATS } from '../rules/stats.js';
 
+export interface KillEnergyBudget {
+  remaining: number;
+}
+
 export class Arrow {
   y = 1;
   previousY = 1;
+  killEnergyBudget?: KillEnergyBudget;
   constructor(
     readonly id: string,
     readonly lane: number,

@@ -63,7 +63,7 @@ export const MASOCHISM = {
   minHpFraction: [0.9, 0.8, 0.7, 0.6, 0.5],
   agilityPerRank: 60,
   duration: 75,
-  triggerHpFraction: 0.3,
+  triggerHpFraction: 0.45,
 } as const;
 export function masochismHealthPerEnergy(rank: number): number {
   return MASOCHISM.healthPerEnergy[rank - 1] ?? 0;
@@ -158,7 +158,7 @@ export const STATS = {
   energyRegen: stat('Восстановление энергии/с', 8, decimal),
   shootCost: stat('Стоимость выстрела', 35, integer),
   shootCooldown: stat('Перезарядка выстрела, с', 3, duration),
-  arrowSpeed: stat('Скорость стрелы, поля/с', 1 / 3, speed),
+  arrowSpeed: stat('Скорость стрелы', 1 / 3, speed),
   criticalShotChance: stat('Шанс критического выстрела', 0, probability),
   'agileCriticalShot.duration': stat('Длительность: Ловкий критический выстрел, с', 0, duration),
   improvedCriticalShotChance: stat('Шанс усиления критического выстрела', 0, probability),
@@ -184,7 +184,7 @@ export const STATS = {
   spawnProbability: stat('Вероятность появления паука', 0, probability),
   spiderTypeProbability: stat('Вероятность выбора вида паука', 0, probability),
   spawnInterval: stat('Интервал появления, с', 0.02, { ...duration, min: 0.01 }),
-  spiderSpeed: stat('Скорость паука, поля/с', 0, speed),
+  spiderSpeed: stat('Скорость паука', 0, speed),
   permafrostSlow: stat('Замедление: Вечная мерзлота', 0, { ...probability, max: 0.4 }),
   globalSpiderSlow: stat('Замедление пауков от предметов', 0, probability),
   'iceArrows.chance': stat('Шанс: Ледяные стрелы', 0, probability),
@@ -214,6 +214,7 @@ export const STATS = {
   'volley.cost': stat('Стоимость: Залп', 100, integer),
   'volley.cooldown': stat('Перезарядка: Залп, с', 36, duration),
   'volley.lanes': stat('Количество стрел: Залп', 4, { ...integer, max: WORLD.lanes }),
+  volleyKillRefund: stat('Возврат энергии за убийства залпом', 0, probability),
   'aimedFire.cost': stat('Стоимость: Прицельный огонь', 100, integer),
   'aimedFire.cooldown': stat('Перезарядка: Прицельный огонь, с', 240, duration),
   'aimedFire.waves': stat('Выстрелов каждого лучника: Прицельный огонь', 3, { ...integer, max: 5 }),
@@ -271,7 +272,7 @@ export const STATS = {
     ...duration,
     max: ADRENALINE_DURATION,
   }),
-  'adrenaline.shots': stat('Бесплатные выстрелы: Адреналин', 30, { ...integer, max: 45 }),
+  'adrenaline.shots': stat('Бесплатные выстрелы: Адреналин', 30, { ...integer, max: 65 }),
   'adrenaline.shootCooldownReduction': stat('Сокращение перезарядки выстрела: Адреналин, %', 100, {
     ...integer,
     max: 100,

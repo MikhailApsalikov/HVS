@@ -2,9 +2,9 @@ import type { Difficulty, TalentId } from './types.js';
 import type { PrimaryStatId, StatModifier } from './rules/stats.js';
 import { GameSession } from './GameSession.js';
 import { clearResistedSpiderDebuffs } from './systems/DebuffSystem.js';
-import type { GameState } from './model/GameState.js';
+import type { AimedFireWave, GameState } from './model/GameState.js';
 import { Spider } from './model/Spider.js';
-import { Arrow } from './model/Arrow.js';
+import { Arrow, type KillEnergyBudget } from './model/Arrow.js';
 import {
   disorientationDuration,
   lateSpiderDebuffDuration,
@@ -31,10 +31,11 @@ import {
   CRITICAL_HEALTH,
 } from './rules/stats.js';
 import { TALENTS } from '../content/talents.js';
-import { SPIDERS } from '../content/spiders.js';
+import { SPIDERS, spiderAppearance } from '../content/spiders.js';
 import { DEBUFFS, STUN_RESISTANCE } from '../content/debuffs.js';
 import { DIFFICULTIES } from '../content/difficulties.js';
-import { PIERCING_STRIKE, WORLD, spiderDurability } from './rules/world.js';
+import { PIERCING_STRIKE, WORLD } from './rules/world.js';
+import { calculate } from './rules/numbers.js';
 import type { RandomSource } from './rules/random.js';
 
 const STATE_FIELDS = [
@@ -86,7 +87,6 @@ const STATE_FIELDS = [
   'killingStreakStacks',
   'killingStreakProgress',
   'killingStreakDecayProgress',
-  'aimedFireWaves',
   'lightningCharges',
   'chainLightning',
   'antiAfkIdleTimer',
@@ -99,7 +99,12 @@ const STATE_FIELDS = [
   'spawnAccumulator',
   'nextEntityId',
 ] as const;
-type SavedState = Pick<GameState, (typeof STATE_FIELDS)[number]>;
+interface SavedAimedFireWave extends Omit<AimedFireWave, 'killEnergyBudget'> {
+  readonly killEnergyBudget?: number;
+}
+type SavedState = Pick<GameState, (typeof STATE_FIELDS)[number]> & {
+  readonly aimedFireWaves: readonly SavedAimedFireWave[];
+};
 type SavedSpider = Pick<
   Spider,
   | 'id'
@@ -119,6 +124,7 @@ type SavedSpider = Pick<
   | 'dyingTimer'
   | 'reachedCastle'
   | 'killedByArrow'
+  | 'killEnergy'
   | 'jumpsMade'
   | 'jumpLimit'
 >;
@@ -135,13 +141,13 @@ type SavedArrow = Pick<
   | 'previousY'
   | 'lightningJumps'
   | 'lightningDelay'
->;
+> & { readonly killEnergyBudget?: number };
 interface SavedCooldown {
   readonly duration: number;
   readonly remainingCooldown: number;
 }
 export interface SaveData {
-  readonly version: 35;
+  readonly version: 36;
   readonly difficulty: Difficulty;
   readonly state: SavedState;
   readonly talents: readonly { id: TalentId; rank: number }[];
@@ -150,24 +156,49 @@ export interface SaveData {
   readonly characterModifiers: readonly StatModifier[];
   readonly spiders: readonly SavedSpider[];
   readonly arrows: readonly SavedArrow[];
+  readonly killEnergyBudgets: readonly number[];
   readonly archers: readonly SavedCooldown[];
   readonly abilities: readonly SavedCooldown[];
 }
 
 export function snapshot(session: GameSession): SaveData {
   const state = session.state;
-  const fields = Object.fromEntries(STATE_FIELDS.map((key) => [key, state[key]])) as SavedState;
+  const fields = Object.fromEntries(STATE_FIELDS.map((key) => [key, state[key]])) as Omit<
+    SavedState,
+    'aimedFireWaves'
+  >;
   fields.lightningCharges = [...state.lightningCharges];
+  const budgetIds = new Map<KillEnergyBudget, number>();
+  const killEnergyBudgets: number[] = [];
+  const saveBudget = (budget?: KillEnergyBudget): number | undefined => {
+    if (!budget || budget.remaining === 0) return undefined;
+    const existing = budgetIds.get(budget);
+    if (existing !== undefined) return existing;
+    const id = killEnergyBudgets.length;
+    budgetIds.set(budget, id);
+    killEnergyBudgets.push(budget.remaining);
+    return id;
+  };
   return {
-    version: 35,
+    version: 36,
     difficulty: state.difficulty,
-    state: fields,
+    state: {
+      ...fields,
+      aimedFireWaves: state.aimedFireWaves.map(({ killEnergyBudget, ...wave }) => ({
+        ...wave,
+        killEnergyBudget: saveBudget(killEnergyBudget),
+      })),
+    },
     talents: session.talents.toSaveData(),
     inventory: session.items.toSaveData(),
     character: { ...state.character.base },
     characterModifiers: state.character.getModifiers(),
     spiders: [...state.spiders.values()].map((spider) => ({ ...spider })),
-    arrows: [...state.arrows.values()].map((arrow) => ({ ...arrow })),
+    arrows: [...state.arrows.values()].map(({ killEnergyBudget, ...arrow }) => ({
+      ...arrow,
+      killEnergyBudget: saveBudget(killEnergyBudget),
+    })),
+    killEnergyBudgets,
     archers: state.archers.map((cooldown) => ({ ...cooldown })),
     abilities: ABILITY_ORDER.map((id) => ({ ...state.getAbility(id) })),
   };
@@ -176,6 +207,14 @@ export function snapshot(session: GameSession): SaveData {
 export function restore(data: SaveData, random?: RandomSource): GameSession {
   const session = new GameSession(data.difficulty, random);
   const state = session.state;
+  const budgets: KillEnergyBudget[] =
+    data.version >= 36 ? data.killEnergyBudgets.map((remaining) => ({ remaining })) : [];
+  const restoreBudget = (id?: number): KillEnergyBudget | undefined =>
+    id === undefined ? undefined : budgets[id];
+  state.aimedFireWaves = (data.state.aimedFireWaves ?? []).map(({ killEnergyBudget, ...wave }) => ({
+    ...wave,
+    killEnergyBudget: restoreBudget(killEnergyBudget),
+  }));
   state.level = data.state.level;
   state.rechargeUses = data.version < 29 ? 0 : data.state.rechargeUses;
   state.lastHopeTimer = data.state.lastHopeTimer;
@@ -278,20 +317,38 @@ export function restore(data: SaveData, random?: RandomSource): GameSession {
       state.hp > 0 &&
       state.hp <= state.maxHp * CRITICAL_HEALTH.triggerFraction;
   for (const entry of data.spiders) {
-    const hits =
-      data.version < 35 && !entry.dying
-        ? entry.hits + spiderDurability(entry.type, state.level) - SPIDERS[entry.type].hits
-        : entry.hits;
+    const originalType = data.version < 35 ? entry.type : entry.originalType;
+    const baseHits = SPIDERS[originalType].hits;
+    // Version 35 increased existing spiders' max HP at levels 75 and 100.
+    const oldMax = state.level >= 100 ? [3, 6, 10] : state.level >= 75 ? [2, 3, 5] : [];
+    const extraHits =
+      data.version >= 35 && data.version < 36 ? (oldMax[baseHits - 1] ?? baseHits) - baseHits : 0;
+    const hits = entry.dying ? entry.hits : Math.max(1, entry.hits - extraHits);
+    const speedChanged = originalType === 'fat' || originalType === 'megaFat';
+    const speed =
+      data.version < 36 && speedChanged
+        ? calculate(
+            entry.speed,
+            [
+              {
+                source: `species:${originalType}`,
+                kind: 'percent',
+                value: SPIDERS[originalType].speedPercent,
+              },
+            ],
+            STATS.spiderSpeed.policy,
+          ).value
+        : entry.speed;
     const spider = new Spider(
       entry.id,
-      entry.type,
+      extraHits > 0 && !entry.dying ? spiderAppearance(originalType, hits) : entry.type,
       entry.lane,
-      entry.speed,
+      speed,
       entry.damage,
       hits,
       entry.jumpThreshold,
       entry.jumpLimit,
-      data.version < 35 ? entry.type : entry.originalType,
+      originalType,
     );
     for (const key of [
       'y',
@@ -307,6 +364,7 @@ export function restore(data: SaveData, random?: RandomSource): GameSession {
     }
     spider.rootTimer = data.version < 27 ? 0 : entry.rootTimer;
     spider.killedByArrow = data.version >= 32 && entry.killedByArrow;
+    spider.killEnergy = data.version >= 36 ? entry.killEnergy : 0;
     state.spiders.set(spider.id, spider);
   }
   for (const entry of data.arrows) {
@@ -321,6 +379,7 @@ export function restore(data: SaveData, random?: RandomSource): GameSession {
       data.version < 26 ? STATS['lightningArrows.delay'].base : entry.lightningDelay,
       data.version >= 34 ? entry.triple : entry.power === IMPROVED_CRITICAL_SHOT_POWER,
     );
+    arrow.killEnergyBudget = restoreBudget(entry.killEnergyBudget);
     arrow.y = entry.y;
     arrow.previousY = entry.previousY;
     state.arrows.set(arrow.id, arrow);
@@ -423,12 +482,18 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
   if (
     ![
       3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
-      28, 29, 30, 31, 32, 33, 34, 35,
+      28, 29, 30, 31, 32, 33, 34, 35, 36,
     ].includes(value.version as number) ||
     !object(value.state)
   )
     return null;
   const state = value.state;
+  const budgetValues = value.killEnergyBudgets;
+  if ((value.version as number) >= 36 && !arrayOf(budgetValues, number)) return null;
+  const validBudget = (id: unknown) =>
+    (value.version as number) < 36 ||
+    id === undefined ||
+    (Array.isArray(budgetValues) && integer(id) && id < budgetValues.length);
   if (
     (value.version as number) >= 34 &&
     (!number(state.agileCriticalShotTimer) ||
@@ -594,7 +659,8 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
           number(wave.remaining) &&
           wave.remaining > 0 &&
           wave.remaining <= aimedFireDuration(STATS['aimedFire.waves'].policy.max!) &&
-          typeof wave.guaranteedCritical === 'boolean',
+          typeof wave.guaranteedCritical === 'boolean' &&
+          validBudget(wave.killEnergyBudget),
       ))
   )
     return null;
@@ -765,6 +831,8 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
           (typeof entry.killedByArrow === 'boolean' &&
             (!entry.killedByArrow ||
               (entry.dying === true && entry.reachedCastle === false && entry.hits === 0)))) &&
+        ((value.version as number) < 36 ||
+          (number(entry.killEnergy) && (entry.killEnergy === 0 || entry.killedByArrow === true))) &&
         ((value.version as number) < 27 ||
           (number(entry.rootTimer) && entry.rootTimer <= ICE_ARROWS.duration)) &&
         ((value.version as number) < 12
@@ -790,6 +858,7 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
         number(entry.y) &&
         number(entry.previousY) &&
         typeof entry.fromVolley === 'boolean' &&
+        validBudget(entry.killEnergyBudget) &&
         ((value.version as number) < 34 ||
           (typeof entry.triple === 'boolean' &&
             (entry.triple
@@ -906,7 +975,7 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
   if (value.version === 27) return snapshot(restore(value as unknown as SaveData));
   if (value.version === 28) return snapshot(restore(value as unknown as SaveData));
   if (value.version === 29) return snapshot(restore(value as unknown as SaveData));
-  if ([30, 31, 32, 33, 34].includes(value.version as number))
+  if ([30, 31, 32, 33, 34, 35].includes(value.version as number))
     return snapshot(restore(value as unknown as SaveData));
   return value as unknown as SaveData;
 }

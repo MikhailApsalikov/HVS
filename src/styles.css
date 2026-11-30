@@ -617,7 +617,7 @@ body {
 .spider svg {
   width: 100%;
   height: 100%;
-  transform: rotate(180deg) scale(var(--spider-scale, 1));
+  transform: rotate(180deg);
   transition: transform 0.15s ease-out;
 }
 
@@ -627,6 +627,32 @@ body {
 
 .spider--wounded svg {
   transform: rotate(180deg) scale(0.7);
+}
+
+.spider .shell-crack {
+  opacity: 0;
+  transition: opacity 0.12s ease-out;
+}
+
+.spider--cracked .shell-crack {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spider--shedding svg {
+    animation: spider-shed-shell 0.24s ease-out;
+  }
+}
+
+@keyframes spider-shed-shell {
+  from {
+    transform: rotate(180deg) scale(1.13);
+    filter: brightness(1.7);
+  }
+  to {
+    transform: rotate(180deg);
+    filter: brightness(1);
+  }
 }
 
 .spider--slowed {
@@ -1411,6 +1437,7 @@ body {
 .level-up-footer {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 16px;
   justify-content: center;
   padding: 12px 0 0;
@@ -1443,25 +1470,66 @@ body {
 }
 
 .level-up-notice {
-  flex-shrink: 0;
-  width: min(100%, calc(95vw - 4px));
-  padding: 9px 16px 10px;
+  position: fixed;
+  inset: auto 0 5rem;
+  width: min(28rem, calc(100vw - 24px));
+  max-height: min(55vh, 24rem);
+  margin: 0 auto;
+  padding: 12px 16px 14px;
+  overflow-y: auto;
   background: #312516;
-  border-bottom: 1px solid #654925;
+  border: 1px solid #986d3a;
+  border-radius: 8px;
+  box-shadow: 0 6px 28px #000b;
   color: #e8d5b7;
   font-size: 0.875rem;
   line-height: 1.35;
 }
 
 .level-up-notice h2 {
-  margin: 0 0 4px;
+  margin: 0 0 9px;
   color: #ffcc80;
   font-size: 1rem;
 }
 
 .level-up-notice ul {
+  display: grid;
+  gap: 8px;
   margin: 0;
-  padding-left: 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.level-up-notice li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.level-up-notice__icon {
+  display: flex;
+  flex: 0 0 28px;
+  height: 28px;
+}
+
+.level-up-notice__icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.level-up-notice__toggle {
+  padding: 7px 11px;
+  border: 1px solid #876740;
+  border-radius: 6px;
+  background: #281f16;
+  color: #ffdcad;
+  font: inherit;
+  cursor: pointer;
+}
+
+.level-up-notice__toggle:hover,
+.level-up-notice__toggle:focus-visible {
+  background: #45311c;
 }
 
 .talent-panel__title {

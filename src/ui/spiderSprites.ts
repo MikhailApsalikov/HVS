@@ -5,6 +5,8 @@ export const SPIDER_SPRITE_MAP: Readonly<Record<SpiderType, string>> = {
   golden: 'SpiderGolden',
   megaFat: 'SpiderMegaFat',
   fat: 'SpiderFat',
+  titanium: 'SpiderTitanium',
+  godArmor: 'SpiderGodArmor',
   fast: 'SpiderFast',
   poisonous: 'SpiderPoisonous',
   diseased: 'SpiderDiseased',

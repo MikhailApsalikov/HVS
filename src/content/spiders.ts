@@ -18,7 +18,7 @@ interface SpiderDefinition {
   >;
   readonly speedPercent: number;
   readonly damagePercent: number;
-  readonly hits: 1 | 2 | 3;
+  readonly hits: number;
   readonly chanceGrowth?: { readonly levels: number; readonly percent: number };
   readonly burnsEnergy?: boolean;
   readonly clearsBuffs?: boolean;
@@ -40,7 +40,7 @@ export const SPIDERS: Readonly<Record<SpiderType, SpiderDefinition>> = {
     unlockLevel: 50,
     chanceKey: 'spiderChanceMegaFat',
     chanceGrowth: { levels: 40, percent: 1 },
-    speedPercent: 0,
+    speedPercent: -20,
     damagePercent: 0,
     hits: 3,
   },
@@ -49,9 +49,29 @@ export const SPIDERS: Readonly<Record<SpiderType, SpiderDefinition>> = {
     unlockLevel: 10,
     chanceKey: 'spiderChanceFat',
     chanceGrowth: { levels: 25, percent: 1 },
-    speedPercent: 0,
+    speedPercent: -10,
     damagePercent: 0,
     hits: 2,
+  },
+  titanium: {
+    name: 'С титановым панцирем',
+    fullName: 'Паук с титановым панцирем',
+    unlockLevel: 75,
+    chance: 0.02,
+    chanceGrowth: { levels: 1, percent: 0.2 },
+    speedPercent: -30,
+    damagePercent: 0,
+    hits: 5,
+  },
+  godArmor: {
+    name: 'С панцирем богов',
+    fullName: 'Паук с панцирем богов',
+    unlockLevel: 100,
+    chance: 0.01,
+    chanceGrowth: { levels: 1, percent: 0.2 },
+    speedPercent: -40,
+    damagePercent: 0,
+    hits: 8,
   },
   fast: {
     name: 'Быстрый',
@@ -136,8 +156,6 @@ export const SPECIAL_SPIDER_ORDER: readonly SpiderType[] = [
   'golden',
   'tank',
   'burner',
-  'megaFat',
-  'fat',
   'fast',
   'poisonous',
   'cleanser',
@@ -145,3 +163,23 @@ export const SPECIAL_SPIDER_ORDER: readonly SpiderType[] = [
   'diseased',
   'cursing',
 ];
+
+export const DURABILITY_SPIDERS = ['normal', 'fat', 'titanium', 'godArmor', 'megaFat'] as const;
+export const DURABILITY_SPAWN = {
+  growthStartLevel: 70,
+  normalEndLevel: 100,
+  finalFatToHeavierRatio: 0.4,
+} as const;
+
+export function spiderAppearance(type: SpiderType, hits: number): SpiderType {
+  if (!(DURABILITY_SPIDERS as readonly SpiderType[]).includes(type)) return type;
+  return hits <= SPIDERS.normal.hits
+    ? 'normal'
+    : hits <= SPIDERS.fat.hits
+      ? 'fat'
+      : hits <= SPIDERS.megaFat.hits
+        ? 'megaFat'
+        : hits <= SPIDERS.titanium.hits
+          ? 'titanium'
+          : 'godArmor';
+}

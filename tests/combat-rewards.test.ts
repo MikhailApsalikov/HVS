@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GameSession } from '../src/domain/GameSession.js';
 import { addNearbySpider as addSpider } from './helpers.js';
 
-function arena() {
+function arena(paid = false) {
   const session = new GameSession('normal', () => 0.999999, { level: 50 });
   session.state.character.setModifiers('test:arena', [
     { stat: 'spawnProbability', kind: 'percent', value: -100 },
@@ -11,7 +11,7 @@ function arena() {
     { stat: 'maxHp', kind: 'flat', value: 10000 },
     { stat: 'hpRegen', kind: 'percent', value: -100 },
     { stat: 'energyRegen', kind: 'percent', value: -100 },
-    { stat: 'shootCost', kind: 'percent', value: -100 },
+    { stat: 'shootCost', kind: 'percent', value: paid ? 0 : -100 },
     { stat: 'shootCooldown', kind: 'percent', value: -100 },
     { stat: 'hpPerKill', kind: 'flat', value: 25 },
     { stat: 'energyPerKill', kind: 'flat', value: 11 },
@@ -32,12 +32,15 @@ function kill(session: GameSession, lane = 0) {
 
 describe('actual combat resource gain events through session commands', () => {
   it('emits health and energy together beside a kill reward, once per killed spider', () => {
-    const session = arena();
+    const session = arena(true);
     session.state.hp -= 100;
-    session.state.energy -= 100;
+    session.state.energy = session.state.maxEnergy;
     const { hp, energy } = session.state;
     const spider = kill(session);
-    expect(session.state).toMatchObject({ hp: hp + 25, energy: energy + 11 });
+    expect(session.state).toMatchObject({
+      hp: hp + 25,
+      energy: energy - session.state.currentShootCost + 11,
+    });
     const events = session.drainEvents();
     expect(events).toEqual([
       { type: 'spiderKilled', spiderId: spider.id, spiderType: 'normal' },
@@ -49,10 +52,12 @@ describe('actual combat resource gain events through session commands', () => {
   });
 
   it('reports only restored resources near the health and energy caps', () => {
-    const session = arena();
+    const session = arena(true);
     session.state.hp -= 3;
-    session.state.energy -= 2;
-    const spider = kill(session);
+    const spider = addSpider(session, 'normal', 0, 0.9);
+    expect(session.shootLane(0)).toBe('shot');
+    session.state.energy = session.state.maxEnergy - 2;
+    session.tick(0.31);
     expect(session.state.hp).toBe(session.state.maxHp);
     expect(session.state.energy).toBe(session.state.maxEnergy);
     expect(session.drainEvents()).toContainEqual({

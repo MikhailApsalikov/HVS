@@ -161,7 +161,7 @@ describe('player effect tooltips through session commands', () => {
     const html = killingStreakDescription(session.state);
     expect(session.state.killingStreakStacks).toBe(2);
     expect(html).toContain('Стоимость выстрела снижена на 2 энергии.');
-    expect(html).toContain('«Увлечённость»: 60% шанс избежать урона, расходуя один эффект.');
+    expect(html).toContain('«Увлечённость» даёт 60% шанса избежать урона.');
     expect(html).toContain(
       `Каждое убийство стрелой приближает следующий эффект на ${formatStat('killingStreak.killAdvance', session.state.stats['killingStreak.killAdvance'])} с.`,
     );

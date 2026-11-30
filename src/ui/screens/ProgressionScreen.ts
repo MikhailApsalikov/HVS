@@ -34,21 +34,6 @@ export class LevelUpScreen {
     const panel = document.createElement('div');
     panel.className = 'talent-panel';
     panel.innerHTML = `<div class="talent-panel__title-bar"><div class="talent-panel__title">Дерево талантов — уровень ${state.level}</div><div class="talent-panel__points talent-panel__points--has-points">Очков таланта: ${state.pendingTalentPoints}</div></div>`;
-    const changes = levelMilestones(state);
-    if (changes.length) {
-      const notice = document.createElement('section');
-      notice.className = 'level-up-notice';
-      const title = document.createElement('h2');
-      title.textContent = `Изменения на уровне ${state.levelAfterConfirm}`;
-      const list = document.createElement('ul');
-      for (const change of changes) {
-        const item = document.createElement('li');
-        item.textContent = change;
-        list.append(item);
-      }
-      notice.append(title, list);
-      panel.append(notice);
-    }
     const tree = document.createElement('div');
     tree.className = 'talent-tree';
     for (const branch of Object.keys(TALENT_BRANCHES) as TalentBranch[]) {
@@ -140,6 +125,31 @@ export class LevelUpScreen {
     layout.append(panel, this.shop.container);
     const footer = document.createElement('div');
     footer.className = 'level-up-footer';
+    const changes = levelMilestones(state);
+    if (changes.length) {
+      const notice = document.createElement('section');
+      notice.className = 'level-up-notice';
+      notice.popover = 'auto';
+      const title = document.createElement('h2');
+      title.textContent = `Что меняется на ${state.levelAfterConfirm}-м уровне`;
+      const list = document.createElement('ul');
+      for (const change of changes) {
+        const item = document.createElement('li');
+        const icon = document.createElement('span');
+        icon.className = 'level-up-notice__icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.innerHTML = this.sprites.get(change.icon);
+        item.append(icon, change.text);
+        list.append(item);
+      }
+      notice.append(title, list);
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'level-up-notice__toggle';
+      toggle.textContent = `Что нового на ${state.levelAfterConfirm}-м?`;
+      toggle.popoverTargetElement = notice;
+      footer.append(toggle, notice);
+    }
     const confirm = document.createElement('button');
     confirm.className = 'talent-panel__confirm';
     confirm.type = 'button';

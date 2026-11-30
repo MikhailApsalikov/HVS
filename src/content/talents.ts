@@ -1,7 +1,6 @@
 import type { TalentId, TalentBranch } from '../domain/types.js';
 import type { StatModifier, PrimaryStatId } from '../domain/rules/stats.js';
 import {
-  ATTRIBUTE_RULES,
   BEST_DEFENSE_COOLDOWN,
   CRITICAL_SHOT_POWER,
   HUNTER_REWARD,
@@ -12,7 +11,6 @@ import {
   ICE_ARROWS,
   AGILE_CRITICAL_SHOT,
   IMPROVED_CRITICAL_SHOT,
-  STATS,
 } from '../domain/rules/stats.js';
 import { ABILITY_ORDER } from './abilities.js';
 
@@ -112,7 +110,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     name: 'Критический выстрел',
     sprite: 'TalentCriticalShot',
     effects: [flat('criticalShotChance', 0.03)],
-    description: `Добавляет {criticalShotChance} к шансу критического выстрела. Стрелы «Залпа» не бывают критическими.\nКритическая стрела имеет ${CRITICAL_SHOT_POWER} единицы силы и может убить нескольких пауков на одной линии. Энергия за убийство начисляется за каждого убитого паука.`,
+    description: `Добавляет {criticalShotChance} к шансу критического выстрела. Стрелы «Залпа» не бывают критическими.\nКритическая стрела имеет ${CRITICAL_SHOT_POWER} единицы силы и может убить нескольких пауков на одной линии.`,
   },
   eagleEye: {
     branch: 'shooting',
@@ -145,7 +143,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
         },
       ],
     },
-    description: `Даёт {scaling.base} шанса усилить уже критическую стрелу до ${IMPROVED_CRITICAL_SHOT_POWER} единиц силы.\n+{scaling.value} к этому шансу за каждые {scaling.step} полных единиц ловкости. «Зоркость» увеличивает базовый бонус таланта и вклад ловкости на ${IMPROVED_CRITICAL_SHOT.eagleEyeBonus * 100}%.\nЕсли тройная стрела тратит всю силу на попадания, вы получаете стак на ${IMPROVED_CRITICAL_SHOT.duration} с. Каждый стак добавляет {tripleArrowStackChance} к шансу тройной стрелы. До ${IMPROVED_CRITICAL_SHOT.maxStacks} стаков с общим таймером.`,
+    description: `Даёт {scaling.base} шанса усилить уже критическую стрелу до ${IMPROVED_CRITICAL_SHOT_POWER} единиц силы.\n+{scaling.value} к этому шансу за каждые {scaling.step} полных единиц ловкости. «Зоркость» увеличивает базовый бонус таланта и вклад ловкости на ${IMPROVED_CRITICAL_SHOT.eagleEyeBonus * 100}%.\nЕсли тройная стрела тратит всю силу на попадания, шанс тройной стрелы увеличивается на {tripleArrowStackChance} на ${IMPROVED_CRITICAL_SHOT.duration} с. Эффект складывается до ${IMPROVED_CRITICAL_SHOT.maxStacks} раз.`,
   },
   agileCriticalShot: {
     branch: 'shooting',
@@ -174,7 +172,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
       effect: flat('hpPerKill', 1),
     },
     description:
-      'При убийстве паука восстанавливает {scaling.base} здоровья и дополнительно {scaling.value} за каждые {scaling.step} единиц ловкости.\nПрибавка от ловкости рассчитывается точно; итоговое лечение округляется до целого.',
+      'При убийстве паука восстанавливает {scaling.base} здоровья и дополнительно {scaling.value} за каждые {scaling.step} единиц ловкости.',
   },
   masochism: {
     branch: 'shooting',
@@ -260,7 +258,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     sprite: 'TalentTitanPreparation',
     effects: [flat('prep.stacks', 2)],
     description:
-      '«Подготовка» доводит число эффектов «Череды убийств» как минимум до {prep.stacks}, даже без изученной «Череды убийств».',
+      '«Подготовка» доводит число эффектов «Череды убийств» как минимум до {prep.stacks}, даже без изученной «Череды убийств».\nЭффекты сверх максимума со временем исчезают.',
   },
   aimedFire: {
     branch: 'shooting',
@@ -277,7 +275,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     sprite: 'TalentKillingStreak',
     effects: [flat('killingStreak.interval', -12)],
     description:
-      'Каждые {streakInterval} с без потери здоровья от прорывов получаете эффект «Череды убийств». Каждый эффект снижает стоимость обычного выстрела на 1 энергию.\nБазовый максимум — {streakBaseStacks} эффектов. Если удар паука отнимает здоровье, он снимает один эффект и сбрасывает отсчёт следующего.',
+      'Каждые {streakInterval} с без потери здоровья от прорывов получаете эффект «Череды убийств». Каждый эффект снижает стоимость обычного выстрела на 1 энергию.\nМаксимум {streakBaseStacks} эффектов. Если удар паука отнимает здоровье, один эффект снимается.',
   },
   enthusiasm: {
     branch: 'shooting',
@@ -287,7 +285,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     prerequisite: { id: 'killingStreak', rank: 5 },
     effects: [flat('enthusiasmChance', 0.2)],
     description:
-      'Если после брони, блока и обычного уклонения от удара ещё остаётся урон и есть эффект «Череды убийств», даёт {enthusiasmChance} шанса уклониться. Успешное уклонение расходует один эффект.',
+      'Если после брони, блока и обычного уклонения от удара ещё остаётся урон и есть эффект «Череды убийств», даёт {enthusiasmChance} шанса уклониться.',
   },
   improvedKillingStreak: {
     branch: 'shooting',
@@ -305,9 +303,9 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     column: 3,
     name: 'Искусный залп',
     sprite: 'TalentVolleyMastery',
-    effects: [flat('volley.lanes', 1), flat('volley.cost', -4)],
+    effects: [flat('volley.lanes', 1), flat('volley.cost', -4), flat('volleyKillRefund', 0.1)],
     description:
-      'Увеличивает число стрел «Залпа» на {volley.lanes} и снижает его стоимость на {volley.cost} энергии.',
+      'Увеличивает число стрел «Залпа» на {volley.lanes} и снижает его стоимость на {volley.cost} энергии.\nУбийства стрелами «Залпа» и «Прицельного огня» возвращают до {volleyKillRefund} энергии, потраченной на применение способности.',
   },
   rapidFire: {
     branch: 'shooting',
@@ -459,7 +457,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     sprite: 'TalentShieldBlock',
     column: 2,
     effects: [flat('blockChance', 0.07)],
-    description: `Позволяет заблокировать атаку паука с вероятностью {blockChance}.\nБазовая сила блока — ${STATS.blockPower.base}, ещё 1 за каждые ${ATTRIBUTE_RULES.endurance.blockStep} выносливости.`,
+    description: 'Позволяет заблокировать атаку паука с вероятностью {blockChance}.',
   },
   lastHope: {
     name: 'Блок последней надежды',
@@ -489,7 +487,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     column: 2,
     sprite: 'TalentBestDefense',
     effects: [flat('blockVolleyChance', 0.006)],
-    description: `Когда паук доходит до вас, с вероятностью {blockVolleyChance} выпускает бесплатный «Залп» со всеми улучшениями, даже если удар предотвращён.\nСрабатывает не чаще одного раза в ${BEST_DEFENSE_COOLDOWN} с. Во время «Оглушения» ответный залп недоступен.`,
+    description: `Когда паук доходит до вас, с вероятностью {blockVolleyChance} выпускает бесплатный «Залп».\nСрабатывает не чаще одного раза в ${BEST_DEFENSE_COOLDOWN} с.`,
   },
   warriorArmor: {
     name: 'Броня воина',
@@ -520,7 +518,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     branch: 'shooting',
     column: 3,
     sprite: 'TalentWillToWin',
-    effects: [flat('levelDuration', -15), flat('shopDiscount', 8)],
+    effects: [flat('levelDuration', -15), flat('shopDiscount', 7)],
     description:
       'Сокращает длительность уровня на {levelDuration} с.\nСнижает цену покупки всех предметов в лавке на {shopDiscount}%. Цена продажи не меняется.',
   },
