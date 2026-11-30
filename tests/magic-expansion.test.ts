@@ -369,12 +369,12 @@ describe('fire explosion through session commands', () => {
     expect(session.drainEvents().filter((event) => event.type === 'fireExplosion')).toHaveLength(3);
   });
 
-  it('describes the actual radius and fractional improvement values', () => {
+  it('describes the explosion chance, its growing area and fractional improvement values', () => {
     const session = arena();
-    expect(talentDescription('fireExplosion', 1, session.state.stats)).toContain(
-      'Каждый ранг увеличивает область взрыва',
-    );
-    expect(talentDescription('fireExplosion', 10, session.state.stats)).toContain('с 6-го ранга');
+    const explosionDescription =
+      'Убийство стрелой с вероятностью 35% вызывает огненный взрыв, поражающий пауков рядом. Каждый ранг увеличивает область взрыва.';
+    expect(talentDescription('fireExplosion', 1, session.state.stats)).toBe(explosionDescription);
+    expect(talentDescription('fireExplosion', 10, session.state.stats)).toBe(explosionDescription);
     expect(talentDescription('improvedLightning', 5, session.state.stats)).toContain(
       'уменьшает задержку между ними на 0.25 с',
     );

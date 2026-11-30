@@ -51,7 +51,7 @@ describe('magic costs and item effectiveness through the session API', () => {
     session.tick(0.001);
     expect(target.dying).toBe(true);
     expect(session.state.energy).toBe(183);
-    expect(abilityDescription(session.state, 'lightningShield')).toContain('17 энергии');
+    expect(abilityDescription(session.state, 'lightningShield')).toContain('17 единиц энергии');
   });
   it.each([1, 2, 3, 4, 5])('applies one Economy discount to every cost at rank %s', (rank) => {
     const plain = arena();

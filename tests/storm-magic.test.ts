@@ -176,7 +176,9 @@ describe('Lightning Shield through session commands', () => {
       expect(session.state.energy).toBeCloseTo(energy - (procs ? 20 : 0));
       const description = abilityDescription(session.state, 'lightningShield');
       expect(description).toContain('больше 100 энергии');
-      expect(description).toContain('расходует 20 энергии');
+      expect(description).toContain('ответную молнию такой же силы');
+      expect(description).toContain('не чаще раза в 2 секунды');
+      expect(description).toContain('расходует 20 единиц энергии, только если поразила цель');
     },
   );
 
@@ -211,7 +213,9 @@ describe('Lightning Shield through session commands', () => {
     expect(session.state.lightningShieldAbsorption).toBe(capacity);
     expect(session.state.getAbility('lightningShield').remainingCooldown).toBe(300);
     expect(session.activateAbility('lightningShield')).toBe('on_cooldown');
-    expect(abilityDescription(session.state, 'lightningShield')).toContain(String(capacity));
+    expect(abilityDescription(session.state, 'lightningShield')).toContain(
+      `На 5 минут даёт щит, поглощающий до ${capacity} единиц урона.`,
+    );
     expect(attributeDescription(session.state, 'intellect')).toContain('Щита молний');
     expect(
       playerEffectDescription(

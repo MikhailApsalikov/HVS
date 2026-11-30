@@ -90,10 +90,9 @@ export function talentDescription(id: TalentId, rank: number, stats: ResolvedSta
       if (key === 'masochismHealthPerEnergy') return String(masochismHealthPerEnergy(rank));
       if (key === 'masochismAgility') return String(MASOCHISM.agilityPerRank * rank);
       if (key === 'explosionChance') {
-        const chance = stats['fireExplosion.chance'];
-        return chance > 0
-          ? formatStat('fireExplosion.chance', chance)
-          : `${formatStat('fireExplosion.chance', talentEffectValue(id, rank, 'fireExplosion.chance'))} до бонусов предметов`;
+        const chance =
+          stats['fireExplosion.chance'] || talentEffectValue(id, rank, 'fireExplosion.chance');
+        return formatStat('fireExplosion.chance', chance);
       }
       if (key === 'masochismMinHpPercent') return String(masochismMinHpFraction(rank) * 100);
       if (key === 'streakInterval')
@@ -202,10 +201,7 @@ function abilityEffectDescription(id: AbilityId, stats: ResolvedStats): string {
   const result = fillDescription(description, (key) =>
     formatStat(key as StatId, stats[key as StatId]),
   );
-  if (
-    (id === 'lightningArrows' || id === 'lightningShield') &&
-    stats['lightningArrows.sameLane'] > 0
-  )
+  if (id === 'lightningArrows' && stats['lightningArrows.sameLane'] > 0)
     return (
       result + '\nЕсли на соседних линиях нет целей, молния может выбрать паука текущей линии.'
     );

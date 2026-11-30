@@ -256,6 +256,7 @@ describe('ice arrows through session commands', () => {
     expect(description).toContain('вероятностью 60%');
     expect(description).toContain('входит 20%');
     expect(description).toContain('на 4 с');
+    expect(description).not.toContain('Действует со стрелами');
     expect(description).not.toContain('{');
   });
 });

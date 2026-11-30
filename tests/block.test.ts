@@ -96,6 +96,9 @@ describe('defense talent abilities through session commands', () => {
       buy(session, 'shieldBlock');
       expect(session.state.stats.blockChance).toBeCloseTo(rank * 0.07);
       expect(session.state.stats.blockPower).toBe(52);
+      expect(talentDescription('shieldBlock', rank, session.state.stats)).toBe(
+        `С вероятностью ${rank * 7}% позволяет заблокировать атаку паука, снизив урон на 50 единиц.`,
+      );
     }
     expect(session.upgradeTalent('shieldBlock')).toBe(false);
     expect(session.state.rules.explain('blockPower').modifiers).toEqual([

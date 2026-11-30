@@ -11,6 +11,7 @@ import {
   ICE_ARROWS,
   AGILE_CRITICAL_SHOT,
   IMPROVED_CRITICAL_SHOT,
+  STATS,
 } from '../domain/rules/stats.js';
 import { ABILITY_ORDER } from './abilities.js';
 
@@ -233,7 +234,8 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     sprite: 'TalentFireExplosion',
     effects: [flat('fireExplosion.radius', 0.12 * 1.3)],
     fixedEffects: [flat('fireExplosion.chance', FIRE_EXPLOSION.chance)],
-    description: `Прямое убийство стрелой может вызвать огненный взрыв, поражающий пауков рядом. Шанс взрыва — {explosionChance}. Каждый ранг увеличивает область взрыва, а с ${FIRE_EXPLOSION.adjacentRank}-го ранга он задевает и соседние линии. Не расходует энергию.`,
+    description:
+      'Убийство стрелой с вероятностью {explosionChance} вызывает огненный взрыв, поражающий пауков рядом. Каждый ранг увеличивает область взрыва.',
   },
   improvedArmageddon: {
     branch: 'magic',
@@ -371,7 +373,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     sprite: 'TalentIceArrows',
     prerequisite: { id: 'blizzardMastery', rank: 6 },
     effects: [flat('iceArrows.chance', 0.12), flat('iceArrows.adjacentChance', 0.04)],
-    description: `При каждом попадании любой стрелы с вероятностью {iceArrows.chance} примораживает к земле всех живых пауков на линии попадания на ${ICE_ARROWS.duration} с.\nВ эту вероятность входит {iceArrows.adjacentChance} на одновременную заморозку своей и соседних линий. Действует со стрелами залпа, критическими и электрическими стрелами.`,
+    description: `При каждом попадании любой стрелы с вероятностью {iceArrows.chance} примораживает к земле всех живых пауков на линии попадания на ${ICE_ARROWS.duration} с.\nВ эту вероятность входит {iceArrows.adjacentChance} на одновременную заморозку своей и соседних линий.`,
   },
   hunterArsenal: {
     branch: 'magic',
@@ -457,7 +459,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     sprite: 'TalentShieldBlock',
     column: 2,
     effects: [flat('blockChance', 0.07)],
-    description: 'Позволяет заблокировать атаку паука с вероятностью {blockChance}.',
+    description: `С вероятностью {blockChance} позволяет заблокировать атаку паука, снизив урон на ${STATS.blockPower.base} единиц.`,
   },
   lastHope: {
     name: 'Блок последней надежды',

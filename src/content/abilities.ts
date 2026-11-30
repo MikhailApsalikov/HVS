@@ -160,7 +160,7 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     sprite: 'AbilityLightningShield',
     unlockLevel: 30,
     talent: 'lightningShield',
-    description: `На {lightningShield.duration} с даёт щит, поглощающий до {lightningShield.absorption} урона. Поглощённый удар всё равно может наложить дебафф. Щит поглощает и урон яда.\nЕсли изучены «Стрелы молний» и у вас больше ${LIGHTNING_SHIELD.energyThreshold} энергии, поглощение урона может выпустить ответную молнию. Она выбирает цель на соседней линии, а при поглощении яда — среди всех живых пауков. Срабатывает не чаще раза в {lightningShield.procCooldown} с. Ответная молния расходует {lightningShield.procCost} энергии, только если найдена цель.`,
+    description: `На ${LIGHTNING_SHIELD.duration / 60} минут даёт щит, поглощающий до {lightningShield.absorption} единиц урона.\nЕсли у вас больше ${LIGHTNING_SHIELD.energyThreshold} энергии и изучены «Стрелы молний», поглощение урона может выпустить ответную молнию такой же силы. Она срабатывает не чаще раза в {lightningShield.procCooldown} секунды. Молния расходует {lightningShield.procCost} единиц энергии, только если поразила цель.`,
   },
 };
 /** Stable storage order; the HUD has its own order by level, then keyboard position. */
