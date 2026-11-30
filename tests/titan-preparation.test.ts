@@ -129,7 +129,7 @@ describe('titan preparation through session commands', () => {
     expect(session.state.killingStreakStacks).toBe(0);
   });
 
-  it('caps every stack source at ten, including oversized modifiers and assignments', () => {
+  it('caps Preparation at ten and the overall streak at twelve', () => {
     const session = arena(5, true);
     session.state.character.setModifiers('test:cap', [
       { stat: 'prep.stacks', kind: 'flat', value: 1000 },
@@ -139,16 +139,16 @@ describe('titan preparation through session commands', () => {
     session.refreshStats();
     session.activateAbility('prep');
     expect(session.state.stats['prep.stacks']).toBe(10);
-    expect(session.state.stats['killingStreak.maxStacks']).toBe(10);
+    expect(session.state.stats['killingStreak.maxStacks']).toBe(12);
     expect(session.state.killingStreakStacks).toBe(10);
     session.state.killingStreakStacks = 999;
-    expect(session.state.killingStreakStacks).toBe(10);
+    expect(session.state.killingStreakStacks).toBe(12);
     session.state.killingStreakStacks = 0;
     session.tick(250);
-    expect(session.state.killingStreakStacks).toBe(10);
+    expect(session.state.killingStreakStacks).toBe(12);
     addSpider(session).startDying();
     session.tick(0.4);
-    expect(session.state.killingStreakStacks).toBe(10);
+    expect(session.state.killingStreakStacks).toBe(12);
   });
 
   it('keeps energy recovery when no stack change is needed and grants no stacks without the new talent', () => {

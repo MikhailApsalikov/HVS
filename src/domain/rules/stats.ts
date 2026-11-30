@@ -41,7 +41,7 @@ export function learningFatalShieldDuration(rank: number): number {
 export function learningDamageThreshold(rank: number): number {
   return LEARNING_FROM_MISTAKES.damageThresholds[rank - 1] ?? 1;
 }
-export const KILLING_STREAK = { maxStacks: 10, decayInterval: 1.5 } as const;
+export const KILLING_STREAK = { maxStacks: 12, decayInterval: 1.5 } as const;
 export const AIMED_FIRE = { firstDelay: 1, interval: 2 } as const;
 export const MAGIC_HIT_DAMAGE = 1;
 export const ICE_ARROWS = { duration: 4 } as const;
@@ -206,7 +206,7 @@ export const STATS = {
   'prep.instant': stat('Мгновенное восстановление энергии: Подготовка', 0, integer),
   'prep.stacks': stat('Эффекты Череды убийств: Подготовка титана', 0, {
     ...integer,
-    max: KILLING_STREAK.maxStacks,
+    max: 10,
   }),
   'heal.cost': stat('Стоимость: Лечение', 100, integer),
   'heal.cooldown': stat('Перезарядка: Лечение, с', 17, duration),

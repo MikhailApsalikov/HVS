@@ -88,6 +88,10 @@
     {
       "id": "combat-tooltip-copy-20261130",
       "type": "cosmetic"
+    },
+    {
+      "id": "flawless-hunt-trophy-stacks-20261130",
+      "type": "balance"
     }
   ]
 }

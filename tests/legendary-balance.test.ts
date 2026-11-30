@@ -203,28 +203,52 @@ describe('six new legendary items', () => {
     expect(parseSave(snapshot(session))).not.toBeNull();
   });
 
-  it('adds two to the learned Killing Streak maximum and to its improved maximum', () => {
+  it('adds two to the base Killing Streak maximum after learning the talent', () => {
     const session = shop();
     expect(session.buyItem('l025')).toBe(true);
     expect(session.state.killingStreakMaximum).toBe(0);
-    session.talents.loadFromSave([{ id: 'killingStreak', rank: 8 }]);
+    session.talents.loadFromSave([{ id: 'killingStreak', rank: 5 }]);
     session.refreshStats();
     expect(session.state.killingStreakMaximum).toBe(7);
     play(session);
     session.tick(84);
     expect(session.state.killingStreakStacks).toBe(7);
+  });
+
+  it('opens two more permanent stacks at a full Improved Killing Streak', () => {
+    const session = shop();
     session.talents.loadFromSave([
-      { id: 'killingStreak', rank: 8 },
+      { id: 'killingStreak', rank: 5 },
+      { id: 'enthusiasm', rank: 5 },
       { id: 'improvedKillingStreak', rank: 5 },
     ]);
     session.refreshStats();
-    session.tick(50);
+    play(session);
+    session.tick(120);
     expect(session.state.killingStreakStacks).toBe(10);
     expect(session.state.killingStreakMaximum).toBe(10);
     session.state.phase = 'levelUp';
-    expect(session.sellItem(0)).toBe(true);
+    expect(session.buyItem('l025')).toBe(true);
+    expect(session.state.killingStreakMaximum).toBe(12);
     expect(session.state.killingStreakStacks).toBe(10);
-    expect(parseSave(snapshot(session))).not.toBeNull();
+
+    play(session);
+    session.tick(12);
+    expect(session.state.killingStreakStacks).toBe(11);
+    session.tick(12);
+    expect(session.state.killingStreakStacks).toBe(12);
+    expect(session.state.killingStreakDisplayMaximum).toBe(12);
+    expect(session.state.killingStreakExcess).toBe(0);
+    expect(session.state.currentShootCost).toBe(session.state.stats.shootCost - 12);
+
+    const saved = snapshot(session);
+    const loaded = restore(parseSave(saved)!, () => 0.999999);
+    expect(snapshot(loaded)).toEqual(saved);
+    expect(parseSave({ ...saved, inventory: [] })).toBeNull();
+    loaded.state.phase = 'levelUp';
+    expect(loaded.sellItem(0)).toBe(true);
+    expect(loaded.state.killingStreakMaximum).toBe(10);
+    expect(loaded.state.killingStreakStacks).toBe(10);
   });
 
   it('adds waves precisely at seven and nine seconds, preserves critical rules and saves', () => {
