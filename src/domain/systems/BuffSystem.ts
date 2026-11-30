@@ -76,6 +76,7 @@ const buffTimers = [
   'stunResistanceTimer',
   'agileCriticalShotTimer',
   'improvedCriticalShotTimer',
+  'enthusiasmTimer',
 ] as const;
 
 /** Returns whether an expiring buff requires resolved stats to be refreshed. */
@@ -89,6 +90,7 @@ export function tickBuffs(state: GameState, dt: number): boolean {
   if (state.lightningShieldTimer === 0) state.lightningShieldAbsorption = 0;
   if (state.stunResistanceTimer === 0) state.stunResistanceStacks = 0;
   if (state.improvedCriticalShotTimer === 0) state.improvedCriticalShotStacks = 0;
+  if (state.enthusiasmTimer === 0) state.enthusiasmCharges = 0;
   return changed;
 }
 

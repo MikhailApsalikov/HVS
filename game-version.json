@@ -92,6 +92,14 @@
     {
       "id": "flawless-hunt-trophy-stacks-20261130",
       "type": "balance"
+    },
+    {
+      "id": "shooting-agility-audit-20261130",
+      "type": "none"
+    },
+    {
+      "id": "shooting-agility-enthusiasm-balance-20261130",
+      "type": "balance"
     }
   ]
 }

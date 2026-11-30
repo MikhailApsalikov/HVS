@@ -159,8 +159,11 @@ export function resolveBreaches(
     if (spider.dying || spider.y < 1) continue;
     spider.reachedCastle = true;
     onBreach();
-    let blockedOrDodged = false;
-    if (state.isInvulnerable) emit({ type: 'absorb' });
+    if (state.enthusiasmCharges === 0) state.resetKillingStreak();
+    let blockedOrDodged = state.consumeEnthusiasmCharge();
+    if (blockedOrDodged)
+      emit({ type: 'damage', spiderId: spider.id, hp: 0, energy: 0, dodged: true });
+    else if (state.isInvulnerable) emit({ type: 'absorb' });
     else {
       const definition = SPIDERS[spider.type];
       const piercingChance = piercingStrikeChance(state.level);
@@ -192,21 +195,11 @@ export function resolveBreaches(
         ? state.rules.value('incomingDamage', rawDamage) - hp
         : undefined;
       const canDodge = hp > 0 || definition.burnsEnergy === true || definition.clearsBuffs === true;
-      let dodged = canDodge && state.stats.dodgeChance > 0 && random() < state.stats.dodgeChance;
-      if (hp > 0 && !dodged) {
-        if (state.killingStreakStacks > 0) {
-          dodged = state.stats.enthusiasmChance > 0 && random() < state.stats.enthusiasmChance;
-          if (dodged) state.killingStreakStacks -= 1;
-        }
-      }
+      const dodged = canDodge && state.stats.dodgeChance > 0 && random() < state.stats.dodgeChance;
       if (dodged) hp = 0;
       blockedOrDodged = blocked || dodged;
       const absorbedDamage = absorbLightningShield(state, hp, spider.lane, random, emit);
       hp -= absorbedDamage;
-      if (hp > 0) {
-        if (state.killingStreakStacks > 0) state.killingStreakStacks -= 1;
-        state.killingStreakProgress = 0;
-      }
       const energy =
         definition.burnsEnergy && !dodged ? Math.min(state.energy, state.stats.burnerEnergy) : 0;
       const previousHp = state.hp;
@@ -292,7 +285,7 @@ export function collectDeadSpiders(
     if (spider.dyingTimer > 0) continue;
     if (!spider.reachedCastle) {
       emit({ type: 'spiderKilled', spiderId: id, spiderType: spider.originalType });
-      if (spider.killedByArrow)
+      if (spider.killedByArrow && state.enthusiasmCharges === 0)
         state.advanceKillingStreak(state.stats['killingStreak.killAdvance']);
       const previousHp = state.hp;
       const previousEnergy = state.energy;

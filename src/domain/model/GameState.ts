@@ -5,6 +5,7 @@ import {
   ANTI_AFK,
   CRITICAL_HEALTH,
   KILLING_STREAK,
+  ENTHUSIASM,
   LEARNING_FROM_MISTAKES,
   masochismHealthPerEnergy,
   masochismMinHpFraction,
@@ -86,6 +87,9 @@ export class GameState {
   eagleEyeTimer = 0;
   eagleEyeShots = 0;
   killingStreakLearned = false;
+  enthusiasmRank = 0;
+  enthusiasmTimer = 0;
+  enthusiasmCharges = 0;
   masochismRank = 0;
   fireExplosionRank = 0;
   private streakStacks = 0;
@@ -205,6 +209,23 @@ export class GameState {
     this.streakStacks = clamp(Math.floor(value), 0, KILLING_STREAK.maxStacks);
     if (this.killingStreakFull) this.killingStreakProgress = 0;
     if (this.killingStreakExcess === 0) this.killingStreakDecayProgress = 0;
+  }
+  get enthusiasmChargeLimit(): number {
+    return this.enthusiasmRank >= ENTHUSIASM.unlimitedRank
+      ? KILLING_STREAK.maxStacks
+      : this.enthusiasmRank;
+  }
+  resetKillingStreak(): void {
+    this.enthusiasmCharges = Math.min(this.killingStreakStacks, this.enthusiasmChargeLimit);
+    if (this.enthusiasmCharges > 0) this.enthusiasmTimer = ENTHUSIASM.duration;
+    this.killingStreakStacks = 0;
+    this.killingStreakProgress = 0;
+  }
+  consumeEnthusiasmCharge(): boolean {
+    if (this.enthusiasmCharges === 0) return false;
+    this.enthusiasmCharges -= 1;
+    if (this.enthusiasmCharges === 0) this.enthusiasmTimer = 0;
+    return true;
   }
   get killingStreakMaximum(): number {
     return this.killingStreakLearned ? this.stats['killingStreak.maxStacks'] : 0;

@@ -44,9 +44,9 @@ describe('talent strength and independent sources', () => {
       { id: 'improvedPrep', rank: 1 },
     ]);
     session.refreshStats();
-    expect(session.state.stats['volley.cooldown']).toBe(29.63); // 36 × .86 × .97 × 2^(-23/1200)
+    expect(session.state.stats['volley.cooldown']).toBe(31.01); // 36 × .90 × .97 × 2^(-23/1200)
     expect(session.state.stats['prep.cooldown']).toBe(56.2); // 60 × .97 − 2
-    expect(session.state.stats.shootCooldown).toBe(2.53);
+    expect(session.state.stats.shootCooldown).toBe(2.66);
   });
   it('adds flat item, intellect and tireless regeneration', () => {
     const session = new GameSession('normal');
@@ -104,6 +104,7 @@ describe('talent strength and independent sources', () => {
         TALENTS[id].scaling !== undefined ||
         id === 'masochism' || // Resource payment is handled by the session's combat commands.
         id === 'learningFromMistakes' ||
+        id === 'enthusiasm' ||
         ABILITY_ORDER.some((ability) => ABILITIES[ability].talent === id),
     ).toBe(true);
   });

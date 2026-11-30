@@ -21,8 +21,7 @@ export function attributeModifiers(
     value: number,
     kind: StatModifier['kind'] = 'flat',
   ): StatModifier => ({ source: `attribute:${attribute}`, stat, kind, value });
-  const shotPercent = (1 - 2 ** (-a / ar.shotCooldownHalfLife)) * 100;
-  const volleyPercent = Math.min(ar.percentCap, (1 - 2 ** (-a / ar.volleyCooldownHalfLife)) * 100);
+  const cooldownReduction = (1 - 2 ** (-a / ar.cooldownHalfLife)) * 100;
   return {
     endurance: [
       effect('endurance', 'maxHp', Math.max(0, e - er.healthThreshold) * er.healthPerPoint),
@@ -44,9 +43,9 @@ export function attributeModifiers(
           STATS.dodgeChance.policy,
         ).value,
       ),
-      effect('agility', 'shootCooldown', -shotPercent, 'percent'),
-      effect('agility', 'volley.cooldown', -volleyPercent, 'percent'),
-      effect('agility', 'aimedFire.cooldown', -volleyPercent, 'percent'),
+      effect('agility', 'shootCooldown', -cooldownReduction, 'percent'),
+      effect('agility', 'volley.cooldown', -cooldownReduction, 'percent'),
+      effect('agility', 'aimedFire.cooldown', -cooldownReduction, 'percent'),
       effect('agility', 'energyPerKill', Math.floor(a / ar.killEnergyStep)),
       ...(criticalShotLearned
         ? [effect('agility', 'criticalShotChance', Math.floor(a / ar.criticalShotStep) / 100)]

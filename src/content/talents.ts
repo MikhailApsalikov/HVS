@@ -11,6 +11,7 @@ import {
   ICE_ARROWS,
   AGILE_CRITICAL_SHOT,
   IMPROVED_CRITICAL_SHOT,
+  ENTHUSIASM,
   STATS,
 } from '../domain/rules/stats.js';
 import { ABILITY_ORDER } from './abilities.js';
@@ -277,7 +278,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     sprite: 'TalentKillingStreak',
     effects: [flat('killingStreak.interval', -12)],
     description:
-      'Каждые {streakInterval} с без потери здоровья от прорывов получаете эффект «Череды убийств». Каждый эффект снижает стоимость обычного выстрела на 1 энергию.\nМаксимум {streakBaseStacks} эффектов. Если удар паука отнимает здоровье, один эффект снимается.',
+      'Каждые {streakInterval} с получаете эффект «Череды убийств», до {streakBaseStacks} эффектов. Каждый эффект снижает стоимость обычного выстрела на 1 энергию.\nПрорыв паука сбрасывает все эффекты и запускает отсчёт заново.',
   },
   enthusiasm: {
     branch: 'shooting',
@@ -285,9 +286,8 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     name: 'Увлеченность',
     sprite: 'TalentEnthusiasm',
     prerequisite: { id: 'killingStreak', rank: 5 },
-    effects: [flat('enthusiasmChance', 0.2)],
-    description:
-      'Если после брони, блока и обычного уклонения от удара ещё остаётся урон и есть эффект «Череды убийств», даёт {enthusiasmChance} шанса уклониться.',
+    effects: [],
+    description: `При сбросе «Череды убийств» каждый потерянный эффект даёт заряд на ${ENTHUSIASM.duration} с{enthusiasmLimit}.\nКаждый заряд гарантирует уклонение от одного паука. Первый срабатывает сразу, остальные защищают новую череду от сброса.`,
   },
   improvedKillingStreak: {
     branch: 'shooting',
@@ -298,7 +298,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     effects: [flat('killingStreak.maxStacks', 1)],
     scaling: { attribute: 'agility', step: 100, effect: flat('killingStreak.killAdvance', 0.01) },
     description:
-      'Увеличивает максимум эффектов «Череды убийств» на {killingStreak.maxStacks}.\nКаждое убийство стрелой обычного выстрела, «Залпа» или «Прицельного огня» приближает следующий эффект на {scaling.value} с за каждые {scaling.step} ловкости.',
+      'Увеличивает максимум эффектов «Череды убийств» на {killingStreak.maxStacks}.\nВне «Увлеченности» каждое убийство стрелой обычного выстрела, «Залпа» или «Прицельного огня» приближает следующий эффект на {scaling.value} с за каждые {scaling.step} ловкости.',
   },
   volleyMastery: {
     branch: 'shooting',
@@ -315,12 +315,11 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     name: 'Скорострельность',
     sprite: 'TalentRapidFire',
     effects: [
-      percent('shootCooldown', -7),
-      percent('volley.cooldown', -7),
-      percent('aimedFire.cooldown', -7),
+      percent('shootCooldown', -5),
+      percent('volley.cooldown', -5),
+      percent('aimedFire.cooldown', -5),
     ],
-    description:
-      'Сокращает перезарядку выстрела на {shootCooldown}, а «Залпа» и «Прицельного огня» — на {volley.cooldown}.',
+    description: 'Сокращает перезарядку выстрела, «Залпа» и «Прицельного огня» на {shootCooldown}.',
   },
   dutyBound: {
     branch: 'defense',

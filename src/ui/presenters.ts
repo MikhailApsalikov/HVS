@@ -14,6 +14,7 @@ import {
   learningDamageThreshold,
   learningFatalShieldDuration,
   tripleArrowStackChance,
+  ENTHUSIASM,
 } from '../domain/rules/stats.js';
 import { ABILITIES, ABILITY_ORDER } from '../content/abilities.js';
 import { TALENTS, TALENT_ORDER } from '../content/talents.js';
@@ -38,7 +39,6 @@ export function formatStat(id: StatId, value: number): string {
   if (
     id === 'blockChance' ||
     id === 'dodgeChance' ||
-    id === 'enthusiasmChance' ||
     id === 'eagleEye.improvedCriticalShotChance' ||
     id === 'criticalShotChance' ||
     id === 'improvedCriticalShotChance' ||
@@ -98,6 +98,8 @@ export function talentDescription(id: TalentId, rank: number, stats: ResolvedSta
       if (key === 'streakInterval')
         return formatSeconds(talentEffectValue(id, rank, 'killingStreak.interval'));
       if (key === 'streakBaseStacks') return String(STATS['killingStreak.maxStacks'].base);
+      if (key === 'enthusiasmLimit')
+        return rank < ENTHUSIASM.unlimitedRank ? `, до ${rank} за один сброс` : '';
       if (key === 'tripleArrowStackChance')
         return formatStat('improvedCriticalShotChance', tripleArrowStackChance(rank));
       if (key === 'scaling.step') return String(definition.scaling!.step);
@@ -132,12 +134,11 @@ const ATTRIBUTE_EFFECT_TEXT: Partial<Record<StatId, string>> = {
   coinsPerSec: 'Приносит дополнительно {value} монет каждую секунду.',
   blockPower: 'Увеличивает силу блока на {value} единиц.',
   hpPerKill: 'Каждое убийство восстанавливает {value} здоровья.',
-  dodgeChance: 'Даёт {value} вероятности уклониться от удара.',
+  dodgeChance: 'Повышает шанс уклонения на {value}.',
   'killingStreak.killAdvance':
     'Каждое убийство стрелой приближает следующий эффект «Череды убийств» на {value} с.',
   armor: 'Увеличивает броню на {value} единиц.',
-  shootCooldown: 'Сокращает перезарядку выстрела на {value}.',
-  'volley.cooldown': 'Сокращает перезарядку «Залпа» и «Прицельного огня» на {value}.',
+  shootCooldown: 'Сокращает перезарядку выстрела, «Залпа» и «Прицельного огня» на {value}.',
   energyPerKill: 'Каждый убитый паук восстанавливает дополнительно {value} энергии.',
   criticalShotChance: '+{value} к шансу Критического выстрела',
   improvedCriticalShotChance: '+{value} к шансу тройного критического выстрела.',
@@ -166,6 +167,7 @@ export function attributeDescription(state: GameState, id: PrimaryStatId | 'armo
     .filter(
       (effect) =>
         effect.stat !== 'arrowSpeed' &&
+        effect.stat !== 'volley.cooldown' &&
         effect.stat !== 'aimedFire.cooldown' &&
         (effect.stat === 'blockPower' || effect.value !== 0),
     )
@@ -327,6 +329,8 @@ function playerEffectDetail(effect: PlayerEffect): string {
       return `Поглощает ещё ${effect.details!.absorption} урона.`;
     case 'masochism':
       return `Ловкость увеличена на ${effect.details!.agility}.`;
+    case 'enthusiasm':
+      return `Гарантирует уклонение при прорыве и сохраняет «Череду убийств». Осталось зарядов — ${effect.stacks}.`;
     case 'learningShield':
     case 'fatalShield':
       return 'Неуязвимость. Фиксированная длительность, нельзя продлить.';
@@ -417,20 +421,20 @@ export function killingStreakDescription(state: GameState): string {
   const discount = state.stats.shootCost - state.currentShootCost;
   return `<div class="tooltip__title">Череда убийств</div>${descriptionParagraphs(
     [
-      state.killingStreakLearned ? 'Эффекты накапливаются без потери здоровья от прорывов.' : '',
+      state.killingStreakLearned
+        ? `Новый эффект каждые ${formatSeconds(state.stats['killingStreak.interval'])} с.`
+        : '',
       !state.adrenalineActive && discount > 0
         ? `Стоимость выстрела снижена на ${discount} энергии.`
         : '',
-      state.killingStreakStacks > 0 && state.stats.enthusiasmChance > 0
-        ? `«Увлечённость» даёт ${formatStat('enthusiasmChance', state.stats.enthusiasmChance)} шанса избежать урона.`
-        : '',
+      state.enthusiasmRank > 0 ? 'Заряды «Увлеченности» защищают череду от сброса.' : '',
       state.stats['killingStreak.killAdvance'] > 0
-        ? `Каждое убийство стрелой приближает следующий эффект на ${formatStat('killingStreak.killAdvance', state.stats['killingStreak.killAdvance'])} с.`
+        ? `Вне «Увлеченности» убийство стрелой приближает следующий эффект на ${formatStat('killingStreak.killAdvance', state.stats['killingStreak.killAdvance'])} с.`
         : '',
       state.killingStreakExcess > 0
         ? 'Избыток временных эффектов «Подготовки титана» постепенно исчезает.'
         : '',
-      'Потеря здоровья от удара паука снимает один эффект и сбрасывает отсчёт следующего.',
+      'Прорыв паука сбрасывает все эффекты и запускает отсчёт заново.',
     ].join('\n'),
   )}`;
 }

@@ -72,11 +72,11 @@ describe('cleanser spiders through session ticks', () => {
     session.tick(0.001);
     expectBuffsCleared(session);
     expect(session.state.hp).toBe(hp - 100);
-    expect(session.state.killingStreakStacks).toBe(2);
+    expect(session.state.killingStreakStacks).toBe(0);
     expect(session.state.killingStreakProgress).toBe(0);
     expect(session.state.stats).toMatchObject({ shootCooldown, blockChance, blockPower });
     expect(session.state.currentEnergyRegen).toBe(session.state.stats.energyRegen);
-    expect(session.state.currentShootCost).toBe(session.state.stats.shootCost - 2);
+    expect(session.state.currentShootCost).toBe(session.state.stats.shootCost);
     expect(session.talents.toSaveData()).toEqual(talents);
     for (const [id, remaining] of cooldowns)
       expect(session.state.getAbility(id).remainingCooldown).toBeCloseTo(
@@ -116,13 +116,13 @@ describe('cleanser spiders through session ticks', () => {
       expectBuffsCleared(session);
       if (defense === 'partial block') expect(session.state.hp).toBeLessThan(before);
       else expect(session.state.hp).toBe(before);
-      expect(session.state.killingStreakStacks).toBe(defense === 'partial block' ? 7 : 8);
-      expect(session.state.killingStreakDecayProgress).toBeCloseTo(0.501);
+      expect(session.state.killingStreakStacks).toBe(0);
+      expect(session.state.killingStreakDecayProgress).toBe(0);
       expect(spider.reachedCastle).toBe(true);
     },
   );
 
-  it('keeps kill streak progress when cleansing causes no health damage', () => {
+  it('resets kill streak progress on a cleanser breach even without health damage', () => {
     const session = arena();
     applyBuffs(session);
     session.state.killingStreakStacks = 3;
@@ -130,8 +130,8 @@ describe('cleanser spiders through session ticks', () => {
     addSpider(session, 'cleanser', 0, 1, 0);
     session.tick(0.001);
     expectBuffsCleared(session);
-    expect(session.state.killingStreakStacks).toBe(3);
-    expect(session.state.killingStreakProgress).toBeCloseTo(4.001);
+    expect(session.state.killingStreakStacks).toBe(0);
+    expect(session.state.killingStreakProgress).toBe(0);
     expect(session.state.killingStreakDecayProgress).toBe(0);
   });
 
@@ -147,7 +147,7 @@ describe('cleanser spiders through session ticks', () => {
     expect(session.state.lastHopeTimer).toBeGreaterThan(0);
     expect(session.state.adrenalineActive).toBe(true);
     expect(session.state.eagleEyeActive).toBe(true);
-    expect(session.state.killingStreakStacks).toBe(8);
+    expect(session.state.killingStreakStacks).toBe(0);
     expect(session.drainEvents()).toEqual([
       { type: 'absorb' },
       {
@@ -191,8 +191,8 @@ describe('cleanser spiders through session ticks', () => {
     expect(session.state.poisonDamage).toEqual([100]);
     expect(session.state.maxEnergy).toBe(maxEnergy);
     expect(session.state.killingStreakLearned).toBe(true);
-    expect(session.state.killingStreakStacks).toBe(8);
-    expect(session.state.killingStreakDecayProgress).toBeCloseTo(0.501);
+    expect(session.state.killingStreakStacks).toBe(0);
+    expect(session.state.killingStreakDecayProgress).toBe(0);
   });
 
   it('removes an absorbing shield and keeps unused lightning charges', () => {
@@ -237,8 +237,8 @@ describe('cleanser spiders through session ticks', () => {
     cleanser.y = 1;
     loaded.tick(0.001);
     expectBuffsCleared(loaded);
-    expect(loaded.state.killingStreakStacks).toBe(7);
-    expect(loaded.state.killingStreakDecayProgress).toBeCloseTo(0.501);
+    expect(loaded.state.killingStreakStacks).toBe(0);
+    expect(loaded.state.killingStreakDecayProgress).toBe(0);
   });
 });
 
@@ -288,7 +288,7 @@ describe('dodge prevents burner and cleanser contact effects', () => {
         expect(session.state.lastHopeTimer).toBeGreaterThan(0);
         expect(session.state.adrenalineActive).toBe(true);
         expect(session.state.eagleEyeActive).toBe(true);
-        expect(session.state.killingStreakStacks).toBe(8);
+        expect(session.state.killingStreakStacks).toBe(0);
       }
     },
   );

@@ -260,7 +260,7 @@ describe('per-arrow kill energy budgets', () => {
     expect(session.state.energy).toBe(4.5);
   });
 
-  it.each([35, 36] as const)(
+  it.each([35, 36, 37] as const)(
     'restores an in-flight arrow and its pending victim from version %i',
     (version) => {
       const session = tripleShot(25, 10);
@@ -272,23 +272,27 @@ describe('per-arrow kill energy budgets', () => {
       expect(saved.arrows[0]).toMatchObject({ power: 2, killEnergyBudget: 0 });
       expect(saved.killEnergyBudgets).toEqual([15]);
       expect(saved.spiders[0]).toMatchObject({ dying: true, killEnergy: 10 });
+      const { enthusiasmTimer: _timer, enthusiasmCharges: _charges, ...state } = saved.state;
       const previous =
         version === 35
           ? {
               ...saved,
               version,
+              state,
               spiders: saved.spiders.map(({ killEnergy: _killEnergy, ...spider }) => spider),
               arrows: saved.arrows.map(
                 ({ killEnergyBudget: _killEnergyBudget, ...arrow }) => arrow,
               ),
             }
-          : saved;
+          : version === 36
+            ? { ...saved, version, state }
+            : saved;
       const parsed = parseSave(previous)!;
-      expect(parsed.version).toBe(36);
-      if (version === 36) expect(parsed).toEqual(saved);
+      expect(parsed.version).toBe(37);
+      if (version >= 36) expect(parsed).toEqual(saved);
       const resumed = restore(parsed, () => 0);
       resumed.tick(3);
-      expect(resumed.state.energy).toBe(saved.state.energy + (version === 36 ? 25 : 0));
+      expect(resumed.state.energy).toBe(saved.state.energy + (version >= 36 ? 25 : 0));
       expect(resumed.drainEvents().filter((event) => event.type === 'coinDrop')).toHaveLength(3);
     },
   );

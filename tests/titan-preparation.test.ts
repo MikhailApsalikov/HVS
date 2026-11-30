@@ -110,7 +110,7 @@ describe('titan preparation through session commands', () => {
     expect(session.state.killingStreakDecayRemaining).toBe(1.5);
   });
 
-  it('pauses decay for freeze and talent selection, and damage consumes a temporary stack', () => {
+  it('pauses decay for freeze and talent selection, and a breach clears the temporary stacks', () => {
     const session = arena(1);
     session.activateAbility('prep');
     session.tick(1);
@@ -121,12 +121,11 @@ describe('titan preparation through session commands', () => {
     session.state.phase = 'levelUp';
     session.tick(100);
     session.state.phase = 'playing';
+    expect(session.state.killingStreakDecayRemaining).toBeCloseTo(0.5);
     addSpider(session, 'normal', 8, 1, 10);
     session.tick(0.01);
-    expect(session.state.killingStreakStacks).toBe(1);
-    expect(session.state.killingStreakDecayRemaining).toBeCloseTo(0.49);
-    session.tick(0.49);
     expect(session.state.killingStreakStacks).toBe(0);
+    expect(session.state.killingStreakDecayRemaining).toBe(0);
   });
 
   it('caps Preparation at ten and the overall streak at twelve', () => {

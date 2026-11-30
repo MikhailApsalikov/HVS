@@ -1189,6 +1189,8 @@ const LEGENDARY_ITEMS: readonly ItemConfig[] = [
   },
 ];
 
+const FROZEN_TIME_ORB_SLOW = 0.15;
+
 const MAGIC_LEGENDARY_ITEMS: readonly ItemConfig[] = [
   {
     id: 'l028',
@@ -1254,9 +1256,9 @@ const MAGIC_LEGENDARY_ITEMS: readonly ItemConfig[] = [
     abilityMod: {
       abilityId: 'permafrost',
       modType: 'effectBoost',
-      value: 0.25,
-      description: 'Постоянно замедляет всех пауков на поле на 25%.',
-      effects: [{ stat: 'globalSpiderSlow', kind: 'flat', value: 0.25 }],
+      value: FROZEN_TIME_ORB_SLOW,
+      description: `Постоянно замедляет всех пауков на поле на ${FROZEN_TIME_ORB_SLOW * 100}%.`,
+      effects: [{ stat: 'globalSpiderSlow', kind: 'flat', value: FROZEN_TIME_ORB_SLOW }],
     },
   },
   {

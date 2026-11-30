@@ -153,10 +153,10 @@ describe('aimed fire through session commands', () => {
     ]);
     session.state.character.setBase('agility', 80); // 180 after level growth.
     session.refreshStats();
-    expect(session.state.stats['aimedFire.cooldown']).toBe(107); // 240 × 2^(-180/1200) × .51 × .97
+    expect(session.state.stats['aimedFire.cooldown']).toBe(136.38); // 240 × 2^(-180/1200) × .65 × .97
     expect(session.state.stats['aimedFire.cost']).toBe(100);
     session.activateAbility('aimedFire');
-    expect(session.state.getAbility('aimedFire').remainingCooldown).toBe(107);
+    expect(session.state.getAbility('aimedFire').remainingCooldown).toBe(136.38);
     session.tick(5);
     expect(session.state.arrows.size).toBe(18);
   });
@@ -345,7 +345,7 @@ describe('progression and compatibility', () => {
     expect(loaded.state.getAbility('aimedFire').isReady).toBe(true);
     expect(loaded.state.aimedFireWaves).toEqual([]);
     const current = snapshot(loaded);
-    expect(current.version).toBe(36);
+    expect(current.version).toBe(37);
     expect(snapshot(restore(parseSave(current)!))).toEqual(current);
   });
 });

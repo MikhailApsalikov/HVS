@@ -42,6 +42,7 @@ export function learningDamageThreshold(rank: number): number {
   return LEARNING_FROM_MISTAKES.damageThresholds[rank - 1] ?? 1;
 }
 export const KILLING_STREAK = { maxStacks: 12, decayInterval: 1.5 } as const;
+export const ENTHUSIASM = { duration: 30, unlimitedRank: 5 } as const;
 export const AIMED_FIRE = { firstDelay: 1, interval: 2 } as const;
 export const MAGIC_HIT_DAMAGE = 1;
 export const ICE_ARROWS = { duration: 4 } as const;
@@ -133,7 +134,6 @@ export const STATS = {
   armor: stat('Броня', 0, integer),
   blockChance: stat('Шанс блока', 0, probability),
   dodgeChance: stat('Шанс уклонения', 0, { ...probability, max: DODGE_CAP }),
-  enthusiasmChance: stat('Шанс уклонения: Увлечённость', 0, probability),
   'killingStreak.interval': stat('Время набора: Череда убийств, с', 72, { ...duration, min: 1 }),
   'killingStreak.maxStacks': stat('Максимум эффектов: Череда убийств', 5, {
     ...integer,
@@ -303,10 +303,8 @@ export const ATTRIBUTE_RULES = {
   },
   agility: {
     dodgeThreshold: 100,
-    dodgePerPoint: 0.00015,
-    shotCooldownHalfLife: 800,
-    volleyCooldownHalfLife: 1200,
-    percentCap: 70,
+    dodgePerPoint: 0.000225,
+    cooldownHalfLife: 1200,
     killEnergyStep: 240,
     criticalShotStep: 130,
   },

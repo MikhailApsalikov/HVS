@@ -11,6 +11,7 @@ export type PlayerEffectId =
   | 'stand'
   | 'lightningShield'
   | 'masochism'
+  | 'enthusiasm'
   | 'learningShield'
   | 'fatalShield'
   | 'exhaustion'
@@ -112,6 +113,13 @@ const LIFECYCLES: Readonly<Record<PlayerEffectId, EffectLifecycle>> = {
     }),
     clear: (state) => {
       state.masochismTimer = 0;
+    },
+  },
+  enthusiasm: {
+    read: (state) => ({ remaining: state.enthusiasmTimer, stacks: state.enthusiasmCharges }),
+    clear: (state) => {
+      state.enthusiasmTimer = 0;
+      state.enthusiasmCharges = 0;
     },
   },
   learningShield: {

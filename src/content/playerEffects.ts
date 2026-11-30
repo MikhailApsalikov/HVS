@@ -26,6 +26,13 @@ export const PLAYER_EFFECTS = {
     source: 'talent',
     removableByCleanser: true,
   },
+  enthusiasm: {
+    name: TALENTS.enthusiasm.name,
+    sprite: TALENTS.enthusiasm.sprite,
+    kind: 'buff',
+    source: 'talent',
+    removableByCleanser: false,
+  },
   learningShield: {
     name: ABILITIES.stand.name,
     sprite: ABILITIES.stand.sprite,

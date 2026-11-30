@@ -79,6 +79,7 @@ export class GameSession {
   refreshStats(grantHealthIncrease = true): void {
     const state = this.state;
     state.killingStreakLearned = this.talents.getRank('killingStreak') > 0;
+    state.enthusiasmRank = this.talents.getRank('enthusiasm');
     state.masochismRank = this.talents.getRank('masochism');
     state.improvedCriticalShotRank = this.talents.getRank('improvedCriticalShot');
     state.fireExplosionRank = this.talents.getRank('fireExplosion');

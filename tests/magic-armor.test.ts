@@ -132,7 +132,7 @@ describe('magic armor through session commands', () => {
       } else if (type === 'ninja') {
         expect(session.state.disorientationTimer).toBe(25);
         expect(session.state.stats.blockChance).toBe(0.546);
-        expect(session.state.stats.dodgeChance).toBe(0.171825);
+        expect(session.state.stats.dodgeChance).toBe(0.182738);
         expect(effect.details).toMatchObject({
           blockReductionPercent: 9,
           agilityDodgeReductionPercent: 3,
@@ -166,7 +166,7 @@ describe('magic armor through session commands', () => {
       else if (type === 'fast') expect(session.state.stats.healingReceived).toBe(0.5);
       else if (type === 'ninja') {
         expect(session.state.stats.blockChance).toBe(0.3);
-        expect(session.state.stats.dodgeChance).toBe(0.16125);
+        expect(session.state.stats.dodgeChance).toBe(0.166875);
       } else {
         breach(session, type, 100);
         expect(session.state.stats.armor).toBe(Math.round(armor * 0.5));
@@ -242,7 +242,7 @@ describe('magic armor through session commands', () => {
       coinsPerSec: 4.4,
       healingReceived: 1,
       blockChance: 0.6,
-      dodgeChance: 0.1725,
+      dodgeChance: 0.18375,
       'poison.tickDamage': 0,
     });
     session.state.character.removeModifiers('test:intellect-item');

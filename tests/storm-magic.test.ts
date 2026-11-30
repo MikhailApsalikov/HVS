@@ -233,7 +233,7 @@ describe('Lightning Shield through session commands', () => {
     expect(session.activateAbility('lightningShield')).toBe('activated');
   });
 
-  it('absorbs full and partial hits, consumes the last point and preserves streaks on full absorption', () => {
+  it('absorbs full and partial hits, resetting the streak even when absorption is complete', () => {
     const session = arena([...shield, { id: 'killingStreak', rank: 5 }]);
     session.activateAbility('lightningShield');
     session.state.killingStreakStacks = 2;
@@ -243,12 +243,12 @@ describe('Lightning Shield through session commands', () => {
     expect(breach(session)).toMatchObject({ hp: 0, absorbedDamage: 100 });
     expect(session.state.hp).toBe(hp);
     expect(session.state.lightningShieldAbsorption).toBe(capacity - 100);
-    expect(session.state.killingStreakStacks).toBe(2);
-    expect(session.state.killingStreakProgress).toBeGreaterThan(3);
+    expect(session.state.killingStreakStacks).toBe(0);
+    expect(session.state.killingStreakProgress).toBe(0);
     expect(breach(session, capacity)).toMatchObject({ hp: 100, absorbedDamage: capacity - 100 });
     expect(session.state.hp).toBe(hp - 100);
     expect(session.state.lightningShieldTimer).toBe(0);
-    expect(session.state.killingStreakStacks).toBe(1);
+    expect(session.state.killingStreakStacks).toBe(0);
     expect(breach(session, 10)).toMatchObject({ hp: 10 });
   });
 
@@ -308,6 +308,7 @@ describe('Lightning Shield through session commands', () => {
   it('applies piercing stun even when the shield absorbs the entire hit', () => {
     const session = arena(shield, 0.005);
     session.state.level = 61;
+    session.state.character.setBase('agility', 0);
     session.refreshStats();
     expect(session.activateAbility('lightningShield')).toBe('activated');
     const hp = session.state.hp;
@@ -600,9 +601,12 @@ describe('new legendary magic equipment', () => {
     equip(session, 'l031');
     const fresh = addSpider(session, 'normal', 1, 0.1, 0, 0.1);
     session.tick(1);
-    const expected = 0.1 + 0.1 * (1 - session.state.stats.permafrostSlow) * 0.75;
+    const expected = 0.1 + 0.1 * (1 - session.state.stats.permafrostSlow) * 0.85;
     expect(existing.y).toBeCloseTo(expected);
     expect(fresh.y).toBeCloseTo(expected);
+    expect(itemAbilityDescription(ITEM_MAP.get('l031')!)).toBe(
+      'Постоянно замедляет всех пауков на поле на 15%.',
+    );
     session.state.phase = 'levelUp';
     expect(session.sellItem(0)).toBe(true);
     expect(session.state.stats.globalSpiderSlow).toBe(0);
@@ -670,7 +674,7 @@ describe('storm save compatibility', () => {
       },
     };
     const parsed = parseSave(previous);
-    expect(parsed?.version).toBe(36);
+    expect(parsed?.version).toBe(37);
     const loaded = restore(parsed!, () => 0.999999);
     expect(loaded.talents.getRank('killingStreak')).toBe(5);
     expect(loaded.state.pendingTalentPoints).toBe(saved.state.pendingTalentPoints + 3);

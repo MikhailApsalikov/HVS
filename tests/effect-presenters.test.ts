@@ -161,9 +161,9 @@ describe('player effect tooltips through session commands', () => {
     const html = killingStreakDescription(session.state);
     expect(session.state.killingStreakStacks).toBe(2);
     expect(html).toContain('Стоимость выстрела снижена на 2 энергии.');
-    expect(html).toContain('«Увлечённость» даёт 60% шанса избежать урона.');
+    expect(html).toContain('Заряды «Увлеченности» защищают череду от сброса.');
     expect(html).toContain(
-      `Каждое убийство стрелой приближает следующий эффект на ${formatStat('killingStreak.killAdvance', session.state.stats['killingStreak.killAdvance'])} с.`,
+      `Вне «Увлеченности» убийство стрелой приближает следующий эффект на ${formatStat('killingStreak.killAdvance', session.state.stats['killingStreak.killAdvance'])} с.`,
     );
     expect(html).not.toMatch(/Эффектов:|Следующий эффект через|максимальное количество/);
     expect(html).not.toContain('Подготовки титана');
@@ -179,6 +179,6 @@ describe('player effect tooltips through session commands', () => {
       'Избыток временных эффектов «Подготовки титана» постепенно исчезает.',
     );
     expect(titanHtml).toContain('Стоимость выстрела снижена на 10 энергии.');
-    expect(titanHtml).not.toMatch(/Увлечённость|Каждое убийство|Эффектов:|Следующий эффект через/);
+    expect(titanHtml).not.toMatch(/Увлеченности|убийство стрелой|Эффектов:|Следующий эффект через/);
   });
 });

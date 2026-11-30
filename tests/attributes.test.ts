@@ -40,7 +40,7 @@ describe('primary attributes through the session API', () => {
     ]);
     session.refreshStats();
     session.state.energy = session.state.maxEnergy;
-    expect(session.state.stats.shootCooldown).toBe(0.38);
+    expect(session.state.stats.shootCooldown).toBe(0.77);
     session.shootLane(0);
     session.activateAbility('volley');
     session.activateAbility('aimedFire');
@@ -60,7 +60,7 @@ describe('primary attributes through the session API', () => {
       maxEnergy: 100,
       hpRegen: 6.88,
       energyRegen: 9.61,
-      shootCooldown: 2.94,
+      shootCooldown: 2.96,
       arrowSpeed: 0.333333,
       'volley.cooldown': 35.52,
       'heal.amount': 182,
@@ -135,34 +135,35 @@ describe('primary attributes through the session API', () => {
   });
 
   it.each([
-    [11, 'shootCooldown', 2.97],
-    [12, 'shootCooldown', 2.97],
-    [23, 'shootCooldown', 2.94],
-    [24, 'shootCooldown', 2.94],
-    [800, 'shootCooldown', 1.5],
-    [1600, 'shootCooldown', 0.75],
-    [2400, 'shootCooldown', 0.38],
-    [3200, 'shootCooldown', 0.19],
+    [11, 'shootCooldown', 2.98],
+    [12, 'shootCooldown', 2.98],
+    [23, 'shootCooldown', 2.96],
+    [24, 'shootCooldown', 2.96],
+    [1200, 'shootCooldown', 1.5],
+    [2400, 'shootCooldown', 0.75],
+    [3600, 'shootCooldown', 0.38],
+    [10000, 'shootCooldown', 0.01],
     [11, 'arrowSpeed', 0.333333],
     [12, 'arrowSpeed', 0.333333],
     [10000, 'arrowSpeed', 0.333333],
     [17, 'volley.cooldown', 35.65],
     [18, 'volley.cooldown', 35.63],
     [1200, 'volley.cooldown', 18],
-    [2400, 'volley.cooldown', 10.8],
-    [10000, 'volley.cooldown', 10.8],
+    [2400, 'volley.cooldown', 9],
+    [10000, 'volley.cooldown', 0.11],
     [1200, 'aimedFire.cooldown', 120],
-    [2400, 'aimedFire.cooldown', 72],
+    [2400, 'aimedFire.cooldown', 60],
+    [10000, 'aimedFire.cooldown', 0.74],
     [239, 'energyPerKill', 0],
     [240, 'energyPerKill', 1],
     [480, 'energyPerKill', 2],
     [0, 'dodgeChance', 0],
     [99, 'dodgeChance', 0],
     [100, 'dodgeChance', 0],
-    [101, 'dodgeChance', 0.00015],
-    [102, 'dodgeChance', 0.0003],
-    [5099, 'dodgeChance', 0.74985],
-    [5100, 'dodgeChance', 0.75],
+    [101, 'dodgeChance', 0.000225],
+    [102, 'dodgeChance', 0.00045],
+    [3433, 'dodgeChance', 0.749925],
+    [3434, 'dodgeChance', 0.75],
     [10000, 'dodgeChance', 0.75],
   ] as const)('agility %s resolves %s to %s at its threshold', (value, stat, expected) => {
     const session = new GameSession('normal');
@@ -171,9 +172,9 @@ describe('primary attributes through the session API', () => {
     expect(session.state.stats[stat]).toBe(expected);
   });
 
-  it('keeps shots uncapped and caps ability reductions, applying rapid fire independently', () => {
+  it('keeps all three cooldown reductions uncapped and applies Rapid Fire independently', () => {
     const session = game(20);
-    session.state.character.setBase('agility', 3200 - 32);
+    session.state.character.setBase('agility', 3600 - 32);
     session.talents.loadFromSave([
       { id: 'rapidFire', rank: 7 },
 
@@ -181,11 +182,11 @@ describe('primary attributes through the session API', () => {
     ]);
     session.refreshStats();
     expect(session.shootLane(0)).toBe('shot');
-    expect(session.state.archers[0].duration).toBe(0.1);
+    expect(session.state.archers[0].duration).toBe(0.24);
     expect([...session.state.arrows.values()][0].speed).toBe(0.333333);
     session.state.energy = session.state.maxEnergy;
     expect(session.activateAbility('volley')).toBe('activated');
-    expect(session.state.getAbility('volley').duration).toBe(5.34);
+    expect(session.state.getAbility('volley').duration).toBe(2.84);
     expect([...session.state.arrows.values()].every((arrow) => arrow.speed === 0.333333)).toBe(
       true,
     );

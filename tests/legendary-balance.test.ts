@@ -134,7 +134,7 @@ describe('updated legendary equipment through session purchases', () => {
       { id: 'quickInstinct', rank: 10 },
     ]);
     expect(session.buyItem('l009')).toBe(true);
-    const agilityReduction = Math.min(70, (1 - 2 ** (-session.state.stats.agility / 1200)) * 100);
+    const agilityReduction = (1 - 2 ** (-session.state.stats.agility / 1200)) * 100;
     const cooldown = Math.round(36 * (1 - agilityReduction / 100) * 0.8 * 0.85 * 100) / 100;
     play(session);
     expect(session.activateAbility('volley')).toBe('activated');

@@ -21,6 +21,7 @@ import {
   PRIMARY_STATS,
   STATS,
   KILLING_STREAK,
+  ENTHUSIASM,
   HUNTER_REWARD,
   LEARNING_FROM_MISTAKES,
   learningFatalShieldDuration,
@@ -87,6 +88,8 @@ const STATE_FIELDS = [
   'killingStreakStacks',
   'killingStreakProgress',
   'killingStreakDecayProgress',
+  'enthusiasmTimer',
+  'enthusiasmCharges',
   'lightningCharges',
   'chainLightning',
   'antiAfkIdleTimer',
@@ -147,7 +150,7 @@ interface SavedCooldown {
   readonly remainingCooldown: number;
 }
 export interface SaveData {
-  readonly version: 36;
+  readonly version: 37;
   readonly difficulty: Difficulty;
   readonly state: SavedState;
   readonly talents: readonly { id: TalentId; rank: number }[];
@@ -180,7 +183,7 @@ export function snapshot(session: GameSession): SaveData {
     return id;
   };
   return {
-    version: 36,
+    version: 37,
     difficulty: state.difficulty,
     state: {
       ...fields,
@@ -277,7 +280,12 @@ export function restore(data: SaveData, random?: RandomSource): GameSession {
           : data.state[key],
       ]),
     ),
-    { fatalSaves, ...criticalShotBuffs },
+    {
+      fatalSaves,
+      ...criticalShotBuffs,
+      enthusiasmTimer: data.version >= 37 ? data.state.enthusiasmTimer : 0,
+      enthusiasmCharges: data.version >= 37 ? data.state.enthusiasmCharges : 0,
+    },
   );
   state.poisonDamage = [...data.state.poisonDamage];
   if (state.stats.spiderDebuffResistance === 1) clearResistedSpiderDebuffs(state);
@@ -450,6 +458,7 @@ export function parseSave(value: unknown): SaveData | null {
       if (
         state.eagleEyeShots > STATS['eagleEye.shots'].policy.max! ||
         data.state.killingStreakStacks > KILLING_STREAK.maxStacks ||
+        state.enthusiasmCharges > state.enthusiasmChargeLimit ||
         state.killingStreakStacks >
           Math.max(state.killingStreakMaximum, state.stats['prep.stacks']) ||
         (state.killingStreakExcess > 0 && state.stats['prep.stacks'] === 0) ||
@@ -482,12 +491,21 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
   if (
     ![
       3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
-      28, 29, 30, 31, 32, 33, 34, 35, 36,
+      28, 29, 30, 31, 32, 33, 34, 35, 36, 37,
     ].includes(value.version as number) ||
     !object(value.state)
   )
     return null;
   const state = value.state;
+  if (
+    (value.version as number) >= 37 &&
+    (!number(state.enthusiasmTimer) ||
+      state.enthusiasmTimer > ENTHUSIASM.duration ||
+      !integer(state.enthusiasmCharges) ||
+      state.enthusiasmCharges > KILLING_STREAK.maxStacks ||
+      state.enthusiasmTimer > 0 !== state.enthusiasmCharges > 0)
+  )
+    return null;
   const budgetValues = value.killEnergyBudgets;
   if ((value.version as number) >= 36 && !arrayOf(budgetValues, number)) return null;
   const validBudget = (id: unknown) =>
@@ -975,7 +993,7 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
   if (value.version === 27) return snapshot(restore(value as unknown as SaveData));
   if (value.version === 28) return snapshot(restore(value as unknown as SaveData));
   if (value.version === 29) return snapshot(restore(value as unknown as SaveData));
-  if ([30, 31, 32, 33, 34, 35].includes(value.version as number))
+  if ([30, 31, 32, 33, 34, 35, 36].includes(value.version as number))
     return snapshot(restore(value as unknown as SaveData));
   return value as unknown as SaveData;
 }
