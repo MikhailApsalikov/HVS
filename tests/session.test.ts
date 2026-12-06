@@ -330,20 +330,20 @@ describe('enemy types and rewards', () => {
       const rules = new GameRules(normalConfig);
       const stats = rules.spiderStats(type, 1, 0.5, 0.5);
       const expected = {
-        normal: [0.064, 13],
-        golden: [0.064, 13],
-        megaFat: [0.0512, 13],
-        fat: [0.0576, 13],
-        titanium: [0.0448, 13],
-        godArmor: [0.0384, 13],
+        normal: [0.064, 12],
+        golden: [0.064, 12],
+        megaFat: [0.0512, 12],
+        fat: [0.0576, 12],
+        titanium: [0.0448, 12],
+        godArmor: [0.0384, 12],
         fast: [0.192, 6],
-        poisonous: [0.064, 13],
+        poisonous: [0.064, 12],
         diseased: [0.0384, 16],
         cursing: [0.0384, 16],
-        cleanser: [0.064, 13],
-        ninja: [0.064, 13],
+        cleanser: [0.064, 12],
+        ninja: [0.064, 12],
         burner: [0.064, 6],
-        tank: [0.0384, 125],
+        tank: [0.0384, 122],
       }[type];
       expect([stats.speed, stats.damage]).toEqual(expected);
     },

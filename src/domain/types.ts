@@ -123,6 +123,7 @@ export interface DifficultyConfig {
   readonly spawnTickInterval: number;
   readonly spawnP0: number;
   readonly spawnDP: number;
+  readonly spawnCurveGrowth: number;
 
   readonly spiderSpeedBase: number;
   readonly spiderSpeedStep: number;

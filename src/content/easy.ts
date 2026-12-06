@@ -1,5 +1,5 @@
 import type { DifficultyConfig } from '../domain/types.js';
-import { SPIDER_DAMAGE, SPIDER_SPEED } from '../domain/rules/stats.js';
+import { SPIDER_DAMAGE, SPIDER_SPAWN, SPIDER_SPEED } from '../domain/rules/stats.js';
 import { normalConfig } from './normal.js';
 
 export const easyConfig: DifficultyConfig = {
@@ -12,6 +12,7 @@ export const easyConfig: DifficultyConfig = {
   spiderSpeedStep: SPIDER_SPEED.easy.perLevel,
   spiderDamageBase: SPIDER_DAMAGE.base,
   spiderDamageGrowth: SPIDER_DAMAGE.growth.easy,
-  spawnP0: 0.0006,
-  spawnDP: 0.00002835,
+  spawnP0: SPIDER_SPAWN.easy.base,
+  spawnDP: SPIDER_SPAWN.easy.perLevel,
+  spawnCurveGrowth: SPIDER_SPAWN.easy.curveGrowth,
 };

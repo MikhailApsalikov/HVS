@@ -78,19 +78,30 @@ export function aimedFireDuration(waves: number): number {
 export const BURNER_ENERGY_PER_LEVEL = 2;
 export const GOLDEN_SPIDER_REWARD = { base: 50, perLevel: 5 } as const;
 export const HUNTER_REWARD = { duration: 15, incomePercent: 50, armorPercent: 50 } as const;
-/** Linear speed growth in fields per second for each difficulty. */
+export const SPIDER_SPAWN = {
+  minimumLevel: 40,
+  levelScale: 20,
+  minimumMultiplier: 0.7,
+  denominatorOffset: 0.5,
+  curveBase: 0.671,
+  easy: { base: 0.0006, perLevel: 0.00002835, curveGrowth: 0.1 },
+  normal: { base: 0.0006, perLevel: 0.0000405, curveGrowth: 0.131 },
+  hard: { base: 0.00065, perLevel: 0.00005265, curveGrowth: 0.151 },
+} as const;
+/** Speed and linear growth in fields per second, plus acceleration for late spawns. */
 export const SPIDER_SPEED = {
   easy: { base: 0.056, perLevel: 0.0024 },
   normal: { base: 0.064, perLevel: 0.0032 },
   hard: { base: 0.072, perLevel: 0.004 },
+  acceleration: { startLevel: 60, targetLevel: 100, targetIncrease: 0.25, exponent: 1.5 },
 } as const;
 /** Rounded quadratic damage growth for each difficulty, with a base of 10. */
 export const SPIDER_DAMAGE = {
   base: 10,
   growth: {
-    easy: 0.09,
-    normal: 0.12,
-    hard: 0.15,
+    easy: 0.08,
+    normal: 0.105,
+    hard: 0.13,
   },
 } as const;
 export const INITIAL_ASSISTANCE = {

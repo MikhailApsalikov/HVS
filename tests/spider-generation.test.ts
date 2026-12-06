@@ -215,7 +215,7 @@ describe('spider generation through session ticks', () => {
       expect([...session.state.spiders.values()][0]).toMatchObject({
         type,
         speed: 0.14208,
-        damage: 751,
+        damage: 597,
         hits: 2,
       });
       const failure = encounter(55, speciesRolls(type, 55, 0.5));
@@ -226,14 +226,14 @@ describe('spider generation through session ticks', () => {
 
   it.each([
     ['easy', 1, 12],
-    ['easy', 25, 106],
-    ['easy', 50, 303],
-    ['normal', 1, 13],
-    ['normal', 25, 160],
-    ['normal', 50, 490],
+    ['easy', 25, 90],
+    ['easy', 80, 548],
+    ['normal', 1, 12],
+    ['normal', 25, 131],
+    ['normal', 80, 884],
     ['hard', 1, 13],
-    ['hard', 25, 226],
-    ['hard', 50, 723],
+    ['hard', 25, 181],
+    ['hard', 80, 1300],
   ] as const)('spawns quadratic damage on %s at level %i: %i', (difficulty, level, damage) => {
     const session = encounter(level, speciesRolls('normal', level, 0), difficulty);
     session.tick(0.02);
@@ -242,16 +242,19 @@ describe('spider generation through session ticks', () => {
 
   it.each([
     ['easy', 1, 0.0392, 0.056, 0.0728],
-    ['easy', 50, 0.12152, 0.1736, 0.22568],
-    ['easy', 100, 0.20552, 0.2936, 0.38168],
+    ['easy', 60, 0.13832, 0.1976, 0.25688],
+    ['easy', 80, 0.190085573209, 0.27155081887, 0.35301606453],
+    ['easy', 100, 0.2569, 0.367, 0.4771],
     ['normal', 1, 0.0448, 0.064, 0.0832],
-    ['normal', 50, 0.15456, 0.2208, 0.28704],
-    ['normal', 100, 0.26656, 0.3808, 0.49504],
+    ['normal', 60, 0.17696, 0.2528, 0.32864],
+    ['normal', 80, 0.245320797949, 0.350458282784, 0.45559576762],
+    ['normal', 100, 0.3332, 0.476, 0.6188],
     ['hard', 1, 0.0504, 0.072, 0.0936],
-    ['hard', 50, 0.1876, 0.268, 0.3484],
-    ['hard', 100, 0.3276, 0.468, 0.6084],
+    ['hard', 60, 0.2156, 0.308, 0.4004],
+    ['hard', 80, 0.30055602269, 0.429365746699, 0.558175470709],
+    ['hard', 100, 0.4095, 0.585, 0.7605],
   ] as const)(
-    'reduces every eligible species speed by 20 percent on %s at level %i',
+    'applies level speed and variance to every eligible species on %s at level %i',
     (difficulty, level, minimumSpeed, averageSpeed, maximumSpeed) => {
       for (const type of Object.keys(SPIDERS) as SpiderType[]) {
         if (testRules.spiderSpawnShares(level)[type] === 0) continue;
@@ -277,17 +280,35 @@ describe('spider generation through session ticks', () => {
     },
   );
 
+  it('keeps existing speed and damage through level-up and reload while new spawns accelerate', () => {
+    const session = encounter(60, speciesRolls('golden', 60, 0));
+    session.tick(0.02);
+    const [first] = [...session.state.spiders.values()];
+    session.state.levelTimer = 0.001;
+    session.tick(0.001);
+    expect(session.upgradeTalent('hunterMastery')).toBe(true);
+    expect(session.confirmLevelUp()).toBe(true);
+    expect(session.state.level).toBe(61);
+    const nextRolls = speciesRolls('golden', 61, 0);
+    const loaded = restore(parseSave(snapshot(session))!, () => nextRolls.shift() ?? 0.999999);
+    loaded.tick(0.02);
+    expect([...loaded.state.spiders.values()]).toMatchObject([
+      { id: first.id, type: 'golden', speed: 0.2528, damage: 533 },
+      { type: 'golden', speed: 0.256376, damage: 548 },
+    ]);
+  });
+
   it.each([
-    ['normal', 0, 343],
-    ['normal', 1, 637],
-    ['fat', 0.5, 490],
-    ['megaFat', 0.5, 490],
-    ['golden', 0.5, 490],
-    ['poisonous', 0.5, 490],
-    ['ninja', 0.5, 490],
-    ['fast', 0, 172],
-    ['burner', 1, 319],
-    ['tank', 1, 6370],
+    ['normal', 0, 273],
+    ['normal', 1, 508],
+    ['fat', 0.5, 391],
+    ['megaFat', 0.5, 391],
+    ['golden', 0.5, 391],
+    ['poisonous', 0.5, 391],
+    ['ninja', 0.5, 391],
+    ['fast', 0, 137],
+    ['burner', 1, 254],
+    ['tank', 1, 5078],
   ] as const)('keeps species and variance modifiers for %s with roll %s', (type, roll, damage) => {
     const rolls = speciesRolls(type, 50, 0);
     rolls[rolls.length - 2] = roll;
@@ -367,17 +388,25 @@ describe('spider generation through session ticks', () => {
   });
 
   it.each([
-    ['easy', 1, 0.0006],
-    ['easy', 2, 0.000628],
-    ['easy', 50, 0.001989],
-    ['normal', 1, 0.0006],
-    ['normal', 2, 0.000641],
-    ['normal', 50, 0.002585],
-    ['hard', 1, 0.00065],
-    ['hard', 2, 0.000703],
-    ['hard', 50, 0.00323],
+    ['easy', 1, 0.000495],
+    ['easy', 40, 0.001194],
+    ['easy', 60, 0.002273],
+    ['easy', 80, 0.003488],
+    ['easy', 100, 0.004833],
+    ['normal', 1, 0.000463],
+    ['normal', 39, 0.0015],
+    ['normal', 40, 0.001526],
+    ['normal', 41, 0.001557],
+    ['normal', 60, 0.00299],
+    ['normal', 80, 0.004832],
+    ['normal', 100, 0.007028],
+    ['hard', 1, 0.000484],
+    ['hard', 40, 0.001892],
+    ['hard', 60, 0.003757],
+    ['hard', 80, 0.006255],
+    ['hard', 100, 0.009362],
   ] as const)(
-    'uses restored spawn base and reduced level growth on %s at level %i: %s',
+    'uses the curved spawn probability on %s at level %i: %s',
     (difficulty, level, probability) => {
       const spawned = encounter(level, [probability - 0.000001], difficulty);
       spawned.tick(0.01);
@@ -403,9 +432,9 @@ describe('spider generation through session ticks', () => {
 
 describe('burner damage and energy', () => {
   it.each([
-    ['easy', 5, 11, 100],
-    ['normal', 25, 80, 140],
-    ['hard', 50, 361, 190],
+    ['easy', 5, 10, 100],
+    ['normal', 25, 66, 140],
+    ['hard', 50, 281, 190],
   ] as const)(
     'spawns and breaches with scaled damage on %s level %i',
     (difficulty, level, damage, energy) => {

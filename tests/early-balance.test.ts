@@ -19,9 +19,9 @@ function playing(difficulty: Difficulty, level: number, rolls: number[] = []) {
 
 describe('early damage rebalance through session generation', () => {
   it.each([
-    ['easy', 0.09, 409.6],
-    ['normal', 0.12, 672.4],
-    ['hard', 0.15, 1000],
+    ['easy', 0.08, 336.4],
+    ['normal', 0.105, 532.9],
+    ['hard', 0.13, 774.4],
   ] as const)('uses a base of 10 and rounded growth on %s', (difficulty, growth, reference) => {
     for (const roll of [0, 0.5, 1]) {
       const rolls = [0, ...SPECIAL_SPIDER_ORDER.map(() => 0.999999), 0.5, 0.5, roll, 0.5];
@@ -40,7 +40,7 @@ describe('early damage rebalance through session generation', () => {
 
   it.each([
     ['easy', 12],
-    ['normal', 13],
+    ['normal', 12],
     ['hard', 13],
   ] as const)('uses the reduced starting damage on %s', (difficulty, damage) => {
     const session = playing(difficulty, 1, [0, 0.5, 0.5, 0.5]);

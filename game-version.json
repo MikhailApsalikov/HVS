@@ -108,6 +108,14 @@
     {
       "id": "spider-scaling-audit-20261206",
       "type": "none"
+    },
+    {
+      "id": "spider-power-curves-proposal-20261206",
+      "type": "none"
+    },
+    {
+      "id": "spider-spawn-damage-speed-20261206",
+      "type": "balance"
     }
   ]
 }

@@ -151,11 +151,16 @@ describe('content contracts', () => {
     for (const value of Object.values(rules.snapshot())) expect(Number.isFinite(value)).toBe(true);
     expect(salePrice(item.price)).toBe(Math.floor(item.price / 2));
   });
-  it.each(Object.entries(DIFFICULTIES))('uses difficulty config for %s', (_name, config) => {
+  it.each([
+    ['easy', 0.000495],
+    ['normal', 0.000463],
+    ['hard', 0.000484],
+  ] as const)('uses difficulty config for %s', (name, initialSpawnProbability) => {
+    const config = DIFFICULTIES[name];
     const rules = new GameRules(config);
     expect(rules.levelDuration(1)).toBe(16);
     expect(rules.levelDuration(20)).toBe(54);
-    expect(rules.spawnProbability(1)).toBe(config.spawnP0);
+    expect(rules.spawnProbability(1)).toBe(initialSpawnProbability);
     expect(rules.value('coinsPerSec')).toBeCloseTo(config.coinsPerSec);
     expect(rules.spawnProbability(1_000_000)).toBe(1);
   });

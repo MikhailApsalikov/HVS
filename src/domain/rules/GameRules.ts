@@ -7,6 +7,8 @@ import {
   initialAssistance,
   PRIMARY_STATS,
   PRIMARY_GROWTH,
+  SPIDER_SPAWN,
+  SPIDER_SPEED,
   type PrimaryStatId,
   type StatId,
   type StatModifier,
@@ -201,7 +203,15 @@ export class GameRules {
     );
   }
   spawnProbability(level: number): number {
-    return this.value('spawnProbability', this.config.spawnP0 + this.config.spawnDP * (level - 1));
+    const { minimumLevel, levelScale, minimumMultiplier, denominatorOffset, curveBase } =
+      SPIDER_SPAWN;
+    const distance = (level - minimumLevel) / levelScale;
+    const distanceSquared = distance ** 2;
+    const curve = curveBase + this.config.spawnCurveGrowth * (distance - 1);
+    const multiplier =
+      minimumMultiplier + (distanceSquared / (denominatorOffset + distanceSquared)) * curve ** 2;
+    const linearProbability = this.config.spawnP0 + this.config.spawnDP * (level - 1);
+    return this.value('spawnProbability', linearProbability * multiplier);
   }
   spiderTypeProbability(type: SpiderType, level: number): number {
     const definition = SPIDERS[type];
@@ -292,15 +302,18 @@ export class GameRules {
       kind: 'percent',
       value: (2 * roll - 1) * this.config.spiderVariance * 100,
     });
+    const { spiderSpeedBase, spiderSpeedStep } = this.config;
+    const { startLevel, targetLevel, targetIncrease, exponent } = SPIDER_SPEED.acceleration;
+    const linearSpeed = spiderSpeedBase + spiderSpeedStep * (level - 1);
+    const targetLinearSpeed = spiderSpeedBase + spiderSpeedStep * (targetLevel - 1);
+    const progress = Math.max(0, level - startLevel) / (targetLevel - startLevel);
+    const speedBeforeModifiers =
+      linearSpeed + targetIncrease * targetLinearSpeed * progress ** exponent;
     return {
-      speed: this.value(
-        'spiderSpeed',
-        this.config.spiderSpeedBase + this.config.spiderSpeedStep * (level - 1),
-        [
-          variance(speedRoll),
-          { source: `species:${type}`, kind: 'percent', value: definition.speedPercent },
-        ],
-      ),
+      speed: this.value('spiderSpeed', speedBeforeModifiers, [
+        variance(speedRoll),
+        { source: `species:${type}`, kind: 'percent', value: definition.speedPercent },
+      ]),
       damage: this.value(
         'spiderDamage',
         this.config.spiderDamageBase * (1 + this.config.spiderDamageGrowth * level) ** 2,
