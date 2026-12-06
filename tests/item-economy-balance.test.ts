@@ -109,13 +109,13 @@ describe('rebalanced equipment prices through session commands', () => {
     const volleyCost = session.state.stats['volley.cost'];
     session.state.coins = 33934;
     expect(session.buyItem('e-victors-chalice')).toBe(true);
-    expect(session.state.currentShootCost).toBe(baseCost - 2);
+    expect(session.state.currentShootCost).toBe(baseCost - 1);
     expect(session.state.stats['volley.cost']).toBe(volleyCost);
     expect(session.upgradeTalent('hunterMastery')).toBe(true);
     expect(session.confirmLevelUp()).toBe(true);
 
     const loaded = restore(parseSave(snapshot(session))!);
-    const discountedCost = baseCost - 4;
+    const discountedCost = baseCost - 2;
     expect(loaded.state.currentShootCost).toBe(discountedCost);
     loaded.state.energy = discountedCost - 1;
     expect(loaded.shootLane(0)).toBe('not_enough_energy');

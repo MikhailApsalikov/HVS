@@ -100,6 +100,14 @@
     {
       "id": "shooting-agility-enthusiasm-balance-20261130",
       "type": "balance"
+    },
+    {
+      "id": "shooting-energy-costs-20261206",
+      "type": "balance"
+    },
+    {
+      "id": "spider-scaling-audit-20261206",
+      "type": "none"
     }
   ]
 }

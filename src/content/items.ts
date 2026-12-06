@@ -776,8 +776,8 @@ const LEGENDARY_ITEMS: readonly ItemConfig[] = [
     abilityMod: {
       abilityId: 'shoot',
       modType: 'costReduction',
-      value: 2,
-      description: 'Каждый выстрел лучника расходует на 2 энергии меньше.',
+      value: 1,
+      description: 'Каждый выстрел лучника расходует на 1 энергии меньше.',
     },
   },
   {

@@ -211,14 +211,14 @@ describe('masochism through session commands', () => {
     session.refreshStats();
     session.state.killingStreakStacks = 5;
     session.state.energy = 2;
-    expect(session.state.currentShootCost).toBe(10); // 35 * .8 - 10 - 3 - 5.
+    expect(session.state.currentShootCost).toBe(15); // 35 * .8 - 5 - 3 - 5.
     expect(session.shootLane(0)).toBe('shot');
-    expect(session.state.hp).toBe(4952); // Eight missing energy at six health each.
+    expect(session.state.hp).toBe(4922); // Thirteen missing energy at six health each.
     expect(session.state.killingStreakStacks).toBe(5);
     expect(session.activateAbility('volley')).toBe('activated');
-    expect(session.state.hp).toBe(4652); // 50 energy.
+    expect(session.state.hp).toBe(4622); // 50 energy.
     expect(session.activateAbility('aimedFire')).toBe('activated');
-    expect(session.state.hp).toBe(4292); // 60 energy.
+    expect(session.state.hp).toBe(4262); // 60 energy.
     expect(session.state.energy).toBe(0);
   });
 

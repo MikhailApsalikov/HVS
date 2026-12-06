@@ -166,22 +166,22 @@ describe('Volley Mastery energy refunds', () => {
   }
 
   it.each([1, 2, 3, 4, 5])(
-    'shares the budget from rank %i across all arrows of one Volley',
+    'charges full Volley cost at rank %i and shares its refund budget across all arrows',
     (rank) => {
       const session = volleys(rank);
-      const cost = session.state.stats['volley.cost'];
+      const cost = 100;
       const before = session.state.energy;
       expect(session.activateAbility('volley')).toBe('activated');
+      expect(session.state.energy).toBe(before - cost);
       for (const { lane } of session.state.arrows.values()) addSpider(session, 'normal', lane);
       session.tick(0.4);
       expect(session.state.energy).toBeCloseTo(before - cost + (cost * rank) / 10, 10);
       if (rank === 5) {
-        expect(cost).toBe(80);
         expect(
           session
             .drainEvents()
             .flatMap((event) => (event.type === 'resourceGain' ? [event.energy] : [])),
-        ).toEqual([11, 11, 11, 7]);
+        ).toEqual([11, 11, 11, 11, 6]);
       }
     },
   );

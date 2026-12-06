@@ -603,7 +603,7 @@ describe('shooting rebalance, tooltips and save compatibility', () => {
     session.refreshStats();
     expect(session.activateAbility('volley')).toBe('activated');
   });
-  it('mastery reduces Volley cost while rapid fire reduces its cooldown', () => {
+  it('mastery increases Volley arrows and rapid fire reduces its cooldown', () => {
     const session = arena([
       { id: 'volleyMastery', rank: 5 },
       { id: 'rapidFire', rank: 7 },
@@ -611,7 +611,7 @@ describe('shooting rebalance, tooltips and save compatibility', () => {
     session.state.character.removeModifiers('test:quiet');
     session.refreshStats();
     expect(session.state.stats).toMatchObject({
-      'volley.cost': 80,
+      'volley.cost': 100,
       'volley.cooldown': 23.39,
       'volley.lanes': 9,
       shootCooldown: 1.95,
@@ -619,7 +619,7 @@ describe('shooting rebalance, tooltips and save compatibility', () => {
     });
     session.state.level = 8;
     expect(session.activateAbility('volley')).toBe('activated');
-    expect(session.state.energy).toBe(20);
+    expect(session.state.energy).toBe(0);
     expect(session.state.arrows.size).toBe(9);
   });
   it('describes the bonuses without leaking placeholders or rules internals', () => {
@@ -637,7 +637,10 @@ describe('shooting rebalance, tooltips and save compatibility', () => {
     expect(talentDescription('improvedKillingStreak', 5, session.state.stats)).toContain(
       '0.05 с за каждые 100 ловкости',
     );
-    expect(talentDescription('volleyMastery', 5, session.state.stats)).toContain('20 энергии');
+    const volleyMastery = talentDescription('volleyMastery', 5, session.state.stats);
+    expect(volleyMastery).toContain('число стрел «Залпа» на 5.');
+    expect(volleyMastery).toContain('до 50% энергии');
+    expect(volleyMastery).not.toContain('стоимость');
     expect(talentDescription('improvedCriticalShot', 8, session.state.stats)).toContain('75%');
     expect(talentDescription('agileCriticalShot', 5, session.state.stats)).toContain(
       '10 критических стрел',

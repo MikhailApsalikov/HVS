@@ -95,7 +95,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     column: 1,
     name: 'Мастерство охотника',
     sprite: 'TalentHunter',
-    effects: [flat('shootCost', -2)],
+    effects: [flat('shootCost', -1)],
     description: 'Каждый выстрел лучника расходует на {shootCost} энергии меньше.',
   },
   piercingReward: {
@@ -305,9 +305,9 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     column: 3,
     name: 'Искусный залп',
     sprite: 'TalentVolleyMastery',
-    effects: [flat('volley.lanes', 1), flat('volley.cost', -4), flat('volleyKillRefund', 0.1)],
+    effects: [flat('volley.lanes', 1), flat('volleyKillRefund', 0.1)],
     description:
-      'Увеличивает число стрел «Залпа» на {volley.lanes} и снижает его стоимость на {volley.cost} энергии.\nУбийства стрелами «Залпа» и «Прицельного огня» возвращают до {volleyKillRefund} энергии, потраченной на применение способности.',
+      'Увеличивает число стрел «Залпа» на {volley.lanes}.\nУбийства стрелами «Залпа» и «Прицельного огня» возвращают до {volleyKillRefund} энергии, потраченной на применение способности.',
   },
   rapidFire: {
     branch: 'shooting',

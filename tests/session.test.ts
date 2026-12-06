@@ -174,7 +174,7 @@ describe('shooting and collision', () => {
   it('charges energy and locks only the selected lane', () => {
     const session = game();
     expect(session.shootLane(0)).toBe('shot');
-    expect(session.state.energy).toBe(67);
+    expect(session.state.energy).toBe(66);
     expect(session.shootLane(0)).toBe('blocked');
     expect(session.shootLane(1)).toBe('shot');
     expect(session.shootLane(-1)).toBe('blocked');

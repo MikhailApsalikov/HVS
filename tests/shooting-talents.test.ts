@@ -67,8 +67,10 @@ describe('shooting and magic talent progression', () => {
     (difficulty) => {
       const session = new GameSession(difficulty);
       session.state.pendingTalentPoints = 100;
-      buy(session, 'hunterMastery', 5);
-      expect(session.state.stats.shootCost).toBe(25);
+      for (let rank = 1; rank <= 5; rank++) {
+        buy(session, 'hunterMastery', 1);
+        expect(session.state.stats.shootCost).toBe(35 - rank);
+      }
       expect(session.upgradeTalent('hunterMastery')).toBe(false);
       buy(session, 'improvedAgility', 2);
       expect(session.upgradeTalent('criticalShot')).toBe(false);
@@ -369,7 +371,7 @@ describe('critical shot saves', () => {
     expect(parsed.version).toBe(37);
     const loaded = restore(parsed);
     expect(loaded.talents.getRank('hunterMastery')).toBe(5);
-    expect(loaded.state.stats.shootCost).toBe(25);
+    expect(loaded.state.stats.shootCost).toBe(30);
     expect(loaded.state.pendingTalentPoints).toBe(5);
     expect(loaded.talents.getRank('tireless')).toBe(3);
     expect(loaded.talents.getRank('agility')).toBe(2);
