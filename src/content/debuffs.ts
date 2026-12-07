@@ -2,13 +2,13 @@ export const DEBUFFS = {
   disease: {
     name: 'Болезнь',
     duration: 20,
-    durationPerLevel: 20,
+    durationPerLevel: 4,
     energyPenalty: 2,
   },
   curse: {
     name: 'Проклятие',
     duration: 20,
-    durationPerLevel: 20,
+    durationPerLevel: 4,
     failureChance: 0.16,
   },
   stun: {
@@ -24,8 +24,8 @@ export const DEBUFFS = {
   },
   healingReduction: {
     name: 'Ослабленное лечение',
-    duration: 4,
-    durationPerLevel: 0.6,
+    duration: 10,
+    durationPerLevel: 0.3,
     healingPercentPerLevel: 1,
     maxHealingReductionPercent: 100,
   },
@@ -43,7 +43,7 @@ export const DEBUFFS = {
     name: 'Дезориентация',
     unlockLevel: 55,
     duration: 10,
-    durationPerLevel: 3,
+    durationPerLevel: 1,
     blockPercentPerLevel: 3,
     agilityDodgePercentPerLevel: 1,
     maxReductionPercent: 100,

@@ -5,12 +5,7 @@ import { clearResistedSpiderDebuffs } from './systems/DebuffSystem.js';
 import type { AimedFireWave, GameState } from './model/GameState.js';
 import { Spider } from './model/Spider.js';
 import { Arrow, type KillEnergyBudget } from './model/Arrow.js';
-import {
-  disorientationDuration,
-  lateSpiderDebuffDuration,
-  poisonDuration,
-  stunDuration,
-} from './rules/debuffs.js';
+import { poisonDuration, stunDuration } from './rules/debuffs.js';
 import { ABILITY_ORDER } from '../content/abilities.js';
 import {
   ANTI_AFK,
@@ -440,6 +435,12 @@ const talent = (entry: unknown, allowRetired = false) =>
 const lane = (value: unknown) => integer(value) && value < WORLD.lanes;
 const legacyPoisonUnlock = 8;
 const legacyCurseUnlock = 55;
+// Keep the bounds of timers that could already have been written before the duration rebalance.
+const savedDebuffLimits = {
+  late: (level: number, unlockLevel: number) => 20 + 20 * Math.max(0, level - unlockLevel),
+  disorientation: (level: number) => 10 + 3 * Math.max(0, level - 55),
+  healingReduction: (level: number) => 4 + 0.6 * level,
+};
 
 /** Validate at the trust boundary. Bad/future saves are left intact in storage. */
 export function parseSave(value: unknown): SaveData | null {
@@ -578,7 +579,7 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
       if (
         !number(timer) ||
         !number(state.level) ||
-        timer > lateSpiderDebuffDuration(id, state.level, unlockLevel) ||
+        timer > savedDebuffLimits.late(state.level, unlockLevel) ||
         (state.level < unlockLevel && timer > 0)
       )
         return null;
@@ -664,7 +665,7 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
     (value.version as number) >= 23 &&
     (!number(state.disorientationTimer) ||
       !number(state.level) ||
-      state.disorientationTimer > disorientationDuration(state.level) ||
+      state.disorientationTimer > savedDebuffLimits.disorientation(state.level) ||
       (state.level < DEBUFFS.disorientation.unlockLevel && state.disorientationTimer > 0))
   )
     return null;
@@ -677,8 +678,7 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
       state.healingReductionTimer >
         (value.version === 18
           ? 2 + 0.3 * state.level
-          : DEBUFFS.healingReduction.duration +
-            DEBUFFS.healingReduction.durationPerLevel * state.level) ||
+          : savedDebuffLimits.healingReduction(state.level)) ||
       !number(state.poisonTimer) ||
       state.poisonTimer >
         (value.version === 18

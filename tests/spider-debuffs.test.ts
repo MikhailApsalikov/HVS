@@ -73,7 +73,7 @@ describe('spider debuffs through session commands', () => {
         session.refreshStats();
         const income = session.state.stats.coinsPerSec;
         breach(session, type, 101);
-        const baseDuration = type === 'fast' ? 34 : type === 'poisonous' ? 23 : 40;
+        const baseDuration = type === 'fast' ? 22 : type === 'poisonous' ? 23 : 40;
         const duration = Number((baseDuration * (1 - 0.08 * rank)).toFixed(2));
         expect(activeDebuffs(session.state)[0].timer).toBe(duration);
         if (type === 'golden') expect(session.state.stats.coinsPerSec).toBe(0);
@@ -215,15 +215,25 @@ describe('spider debuffs through session commands', () => {
   });
 
   it.each([
-    [20, 16, 0.89],
-    [21, 16.6, 0.88],
-    [50, 34, 0.59],
-    [100, 64, 0.09],
-    [109, 69.4, 0],
-    [119, 75.4, 0],
-    [120, 76, 0],
+    [10, 10, 0.99],
+    [11, 10.3, 0.98],
+  ])('starts reduced healing at level %i for %s seconds', (level, duration, healingFraction) => {
+    const session = arena(level);
+    breach(session, 'fast');
+    expect(session.state.healingReductionTimer).toBe(duration);
+    expect(session.state.stats.healingReceived).toBe(healingFraction);
+  });
+
+  it.each([
+    [20, 13, 0.89],
+    [21, 13.3, 0.88],
+    [50, 22, 0.59],
+    [100, 37, 0.09],
+    [109, 39.7, 0],
+    [119, 42.7, 0],
+    [120, 43, 0],
   ])(
-    'uses the current level %i for %i seconds of reduced healing without stacking',
+    'uses the current level %i for %s seconds of reduced healing without stacking',
     (level, duration, healingFraction) => {
       const session = arena(level);
       session.state.character.setModifiers('test:regen', []);
@@ -428,7 +438,7 @@ describe('spider debuffs through session commands', () => {
     expect(loaded.confirmLevelUp()).toBe(true);
     expect(loaded.state.poisonTimer).toBe(levelUpSave.state.poisonTimer);
     breach(loaded, 'fast');
-    expect(loaded.state.healingReductionTimer).toBeCloseTo(34.6);
+    expect(loaded.state.healingReductionTimer).toBeCloseTo(22.3);
   });
 
   it('cleanses all debuffs and idle penalty only when divine shield successfully activates', () => {

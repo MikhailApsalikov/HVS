@@ -3,11 +3,8 @@ import { SPIDERS } from '../../content/spiders.js';
 import type { GameState } from '../model/GameState.js';
 import { PIERCING_STRIKE } from './world.js';
 
-export function lateSpiderDebuffDuration(
-  id: 'disease' | 'curse',
-  level: number,
-  unlockLevel = (id === 'disease' ? SPIDERS.diseased : SPIDERS.cursing).unlockLevel,
-): number {
+export function lateSpiderDebuffDuration(id: 'disease' | 'curse', level: number): number {
+  const unlockLevel = (id === 'disease' ? SPIDERS.diseased : SPIDERS.cursing).unlockLevel;
   return DEBUFFS[id].duration + DEBUFFS[id].durationPerLevel * Math.max(0, level - unlockLevel);
 }
 
@@ -61,7 +58,10 @@ export function healingReductionPercent(level: number, resistance = 0): number {
 }
 
 export function healingReductionDuration(level: number): number {
-  return DEBUFFS.healingReduction.duration + DEBUFFS.healingReduction.durationPerLevel * level;
+  return (
+    DEBUFFS.healingReduction.duration +
+    DEBUFFS.healingReduction.durationPerLevel * Math.max(0, level - SPIDERS.fast.unlockLevel)
+  );
 }
 
 export function disorientationDuration(level: number): number {

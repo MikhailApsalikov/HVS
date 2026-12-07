@@ -82,18 +82,23 @@ describe('late spider debuffs through session commands', () => {
     },
   );
 
-  it.each([65, 66, 75, 119])(
+  it.each([
+    [65, 60, 20],
+    [66, 64, 24],
+    [75, 100, 60],
+    [119, 276, 236],
+  ])(
     'applies both timers at current level %i and refreshes without stacking',
-    (level) => {
+    (level, diseaseDuration, curseDuration) => {
       const { session } = arena(level);
       breach(session, 'diseased');
       breach(session, 'cursing');
-      expect(session.state.diseaseTimer).toBeCloseTo(20 * (level - 54) - 0.001);
-      expect(session.state.curseTimer).toBe(20 * (level - 64));
+      expect(session.state.diseaseTimer).toBeCloseTo(diseaseDuration - 0.001);
+      expect(session.state.curseTimer).toBe(curseDuration);
       const stats = session.state.stats;
       session.tick(3);
       breach(session, 'diseased');
-      expect(session.state.diseaseTimer).toBe(20 * (level - 54));
+      expect(session.state.diseaseTimer).toBe(diseaseDuration);
       expect(session.state.stats).toEqual(stats);
       expect(activeDebuffs(session.state).map(({ name }) => name)).toEqual([
         'Болезнь',

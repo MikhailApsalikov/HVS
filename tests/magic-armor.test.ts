@@ -126,11 +126,11 @@ describe('magic armor through session commands', () => {
         expect(session.state.stats.coinsPerSec).toBe(2.2);
         expect(effect.details).toMatchObject({ incomePercent: -50 });
       } else if (type === 'fast') {
-        expect(session.state.healingReductionTimer).toBe(40);
+        expect(session.state.healingReductionTimer).toBe(25);
         expect(session.state.stats.healingReceived).toBe(0.745);
         expect(effect.details).toMatchObject({ healingReceived: 0.745 });
       } else if (type === 'ninja') {
-        expect(session.state.disorientationTimer).toBe(25);
+        expect(session.state.disorientationTimer).toBe(15);
         expect(session.state.stats.blockChance).toBe(0.546);
         expect(session.state.stats.dodgeChance).toBe(0.182738);
         expect(effect.details).toMatchObject({
@@ -250,7 +250,7 @@ describe('magic armor through session commands', () => {
     expect(session.state.stats.spiderDebuffResistance).toBe(0.5);
     expect(session.state.activeEffects.filter((effect) => effect.source === 'spider')).toEqual([]);
     breach(session, 'fast');
-    expect(session.state.healingReductionTimer).toBe(40);
+    expect(session.state.healingReductionTimer).toBe(25);
   });
 
   it.each(DEBUFF_SPIDERS)(
@@ -303,7 +303,7 @@ describe('magic armor through session commands', () => {
     const session = arena(60, 1999);
     breach(session, 'fast');
     expect(session.state.stats.spiderDebuffResistance).toBe(0.9995);
-    expect(session.state.healingReductionTimer).toBe(40);
+    expect(session.state.healingReductionTimer).toBe(25);
     expect(session.state.stats.healingReceived).toBe(0.999745);
     expect(session.state.activeEffects.filter((effect) => effect.source === 'spider')).toHaveLength(
       1,

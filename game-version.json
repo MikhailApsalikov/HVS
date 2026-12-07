@@ -124,6 +124,14 @@
     {
       "id": "spider-variants-progression-20261207",
       "type": "balance"
+    },
+    {
+      "id": "spider-debuff-duration-audit-20261207",
+      "type": "none"
+    },
+    {
+      "id": "spider-debuff-duration-rebalance-20261207",
+      "type": "balance"
     }
   ]
 }

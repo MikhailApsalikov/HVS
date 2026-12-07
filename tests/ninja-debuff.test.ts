@@ -45,9 +45,9 @@ describe('jumping spider disorientation through the session API', () => {
 
   it.each([
     [55, 10, 3, 1],
-    [56, 13, 6, 2],
-    [88, 109, 100, 34],
-    [154, 307, 100, 100],
+    [56, 11, 6, 2],
+    [88, 43, 100, 34],
+    [154, 109, 100, 100],
   ])(
     'at level %i lasts %i seconds and reduces block by %i%% and agility dodge by %i%%',
     (level, duration, blockPercent, dodgePercent) => {
@@ -118,10 +118,10 @@ describe('jumping spider disorientation through the session API', () => {
     session.talents.loadFromSave([{ id: 'poisonResistance', rank: 5 }]);
     session.refreshStats();
     breach(session);
-    expect(session.state.disorientationTimer).toBe(7.8);
+    expect(session.state.disorientationTimer).toBe(6.6);
     expect(session.state.stats.blockChance).toBe(0.564);
     expect(session.state.stats.dodgeChance).toBe(0.183075);
-    session.tick(7.8);
+    session.tick(6.6);
     expect(session.state.disorientationTimer).toBe(0);
   });
 

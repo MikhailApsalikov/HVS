@@ -7,6 +7,20 @@ import { SAVE_KEY, SaveSystem } from '../src/infrastructure/storage/SaveSystem.j
 import { game, advance, addNearbySpider as addSpider, MemoryStorage } from './helpers.js';
 
 describe('saves and migration', () => {
+  it('keeps the remaining timers from a save made before the spider debuff rebalance', () => {
+    const saved = snapshot(game(80));
+    const timers = {
+      healingReductionTimer: 51,
+      disorientationTimer: 83,
+      diseaseTimer: 500,
+      curseTimer: 300,
+    };
+    const previous = { ...saved, version: 38, state: { ...saved.state, ...timers } };
+    const loaded = restore(parseSave(previous)!, () => 0.999999);
+    expect(loaded.state).toMatchObject(timers);
+    expect(parseSave(snapshot(loaded))?.state).toMatchObject(timers);
+  });
+
   it.each([2, 5])('migrates version 23 ranks, fixed flight and titan rank %i once', (rank) => {
     const session = game(55);
     session.shootLane(0);

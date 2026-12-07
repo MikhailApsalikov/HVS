@@ -70,7 +70,7 @@ function spiderEffect(type: SpiderType): string {
     case 'golden':
       return `При убийстве даёт дополнительно ${GOLDEN_SPIDER_REWARD.base} + ${GOLDEN_SPIDER_REWARD.perLevel} × текущий уровень золота. Тройная награда умножает и эту прибавку. При прорыве вместо бонусного золота накладывает «Потерю дохода», если наносит урон. За каждый уровень начиная с ${SPIDERS.golden.unlockLevel} к штрафу на пассивный доход прибавляется ${DEBUFFS.goldLock.incomePercentPerLevel}%, до ${DEBUFFS.goldLock.maxIncomeReductionPercent}%. Базовая длительность — ${DEBUFFS.goldLock.duration} с.`;
     case 'fast':
-      return `При прорыве ослабляет все виды лечения на ${DEBUFFS.healingReduction.healingPercentPerLevel}% за каждый уровень начиная с ${SPIDERS.fast.unlockLevel}, максимум ${DEBUFFS.healingReduction.maxHealingReductionPercent}%. Длительность: ${DEBUFFS.healingReduction.duration} + ${DEBUFFS.healingReduction.durationPerLevel} × текущий уровень секунд.`;
+      return `При прорыве ослабляет все виды лечения на ${DEBUFFS.healingReduction.healingPercentPerLevel}% за каждый уровень начиная с ${SPIDERS.fast.unlockLevel}, максимум ${DEBUFFS.healingReduction.maxHealingReductionPercent}%. Длительность — ${DEBUFFS.healingReduction.duration} с на уровне открытия и ещё по ${DEBUFFS.healingReduction.durationPerLevel} с за каждый следующий уровень.`;
     case 'superFast':
       return 'Бьёт по замку без дебаффов.';
     case 'twoHeadedFast':
