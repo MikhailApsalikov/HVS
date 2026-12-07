@@ -161,7 +161,7 @@ describe('retired cheap equipment in previous-version saves', () => {
     expect(loaded.state.coins).toBe(session.state.coins + refund * 2);
     expect(loaded.buyItem(id)).toBe(false);
     const saved = snapshot(loaded);
-    expect(saved.version).toBe(37);
+    expect(saved.version).toBe(38);
     expect(snapshot(restore(parseSave(saved)!))).toEqual(saved);
   });
 });

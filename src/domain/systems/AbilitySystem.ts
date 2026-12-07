@@ -139,7 +139,7 @@ export function activateAbility(
   return 'activated';
 }
 
-export function tickAbilities(state: GameState, dt: number): void {
+export function tickAbilities(state: GameState, dt: number): number {
   for (const cooldown of [...state.abilities.values(), ...state.archers]) cooldown.tick(dt);
   state.invulnerableTimer = Math.max(0, state.invulnerableTimer - dt);
   state.lastHopeTimer = Math.max(0, state.lastHopeTimer - dt);
@@ -152,17 +152,22 @@ export function tickAbilities(state: GameState, dt: number): void {
   if (state.eagleEyeTimer === 0) state.eagleEyeShots = 0;
   state.blizzardTimer = Math.max(0, state.blizzardTimer - dt);
   for (const spider of state.spiders.values()) spider.tickSlow(dt);
-  if (state.armageddonPhase === 'none') return;
+  if (state.armageddonPhase === 'none') return 0;
+  const burnEndsIn =
+    state.armageddonTimer +
+    (state.armageddonPhase === 'charging' ? state.stats['armageddon.duration'] : 0);
   state.armageddonTimer -= dt;
   if (state.armageddonPhase === 'charging' && state.armageddonTimer <= 1e-9) {
     state.armageddonPhase = 'firing';
     state.armageddonTimer += state.stats['armageddon.duration'];
   }
   if (state.armageddonPhase === 'firing') {
-    for (const spider of state.spiders.values()) state.defeatSpider(spider);
+    for (const spider of state.spiders.values()) state.defeatSpiderWithMagic(spider);
     if (state.armageddonTimer <= 1e-9) {
       state.armageddonPhase = 'none';
       state.armageddonTimer = 0;
     }
+    return burnEndsIn;
   }
+  return 0;
 }

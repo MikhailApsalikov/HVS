@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GameSession } from '../src/domain/GameSession.js';
 import type { Difficulty } from '../src/domain/types.js';
-import { SPECIAL_SPIDER_ORDER } from '../src/content/spiders.js';
+import { SPECIAL_SPIDER_ORDER, SPIDERS } from '../src/content/spiders.js';
 import { parseSave, restore, snapshot } from '../src/domain/save.js';
 import { playerEffectDescription } from '../src/ui/presenters.js';
 import { effectPanelGroups } from '../src/ui/effectPanelModel.js';
@@ -24,7 +24,8 @@ describe('early damage rebalance through session generation', () => {
     ['hard', 0.13, 774.4],
   ] as const)('uses a base of 10 and rounded growth on %s', (difficulty, growth, reference) => {
     for (const roll of [0, 0.5, 1]) {
-      const rolls = [0, ...SPECIAL_SPIDER_ORDER.map(() => 0.999999), 0.5, 0.5, roll, 0.5];
+      const misses = SPECIAL_SPIDER_ORDER.filter((type) => SPIDERS[type].unlockLevel <= 60);
+      const rolls = [0, ...misses.map(() => 0.999999), 0.5, 0.5, roll, 0.5];
       const session = playing(difficulty, 60, rolls);
       const { spiderDamageBase, spiderDamageGrowth } = session.state.config;
       expect(spiderDamageBase).toBe(10);

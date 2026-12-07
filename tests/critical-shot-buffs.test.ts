@@ -213,7 +213,7 @@ describe('fully used triple arrows', () => {
       arrows: saved.arrows.map(({ triple: _triple, ...arrow }) => arrow),
     })!;
     const loaded = restore(parsed, () => 0);
-    expect(parsed.version).toBe(37);
+    expect(parsed.version).toBe(38);
     expect(loaded.state.killingStreakStacks).toBe(2);
     expect(loaded.state.killingStreakProgress).toBe(24);
     expect(effect(loaded, 'agileCriticalShot')).toBeUndefined();

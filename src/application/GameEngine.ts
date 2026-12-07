@@ -33,6 +33,7 @@ export class GameEngine {
         dodged?: boolean,
         piercing?: boolean,
         absorbedDamage?: number,
+        breachLane?: number,
       ) => void)
     | null = null;
   private resourceGain:
@@ -149,7 +150,11 @@ export class GameEngine {
               event.blockedDamage,
               event.dodged,
               event.piercing,
-              ...(event.absorbedDamage === undefined ? [] : [event.absorbedDamage]),
+              ...(event.breachLane !== undefined
+                ? ([event.absorbedDamage, event.breachLane] as const)
+                : event.absorbedDamage === undefined
+                  ? []
+                  : [event.absorbedDamage]),
             );
           else if (event.type === 'resourceGain')
             this.resourceGain?.(event.spiderId, event.hp, event.energy, event.reason);

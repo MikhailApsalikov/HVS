@@ -44,6 +44,33 @@ describe('first-time player handbook', () => {
     );
   });
 
+  it('lists spiders from the earliest to the latest unlock, including all four new species', () => {
+    const spiders = helpContent().split('id="help-spiders"')[1].split('id="help-effects"')[0];
+    const names = [...spiders.matchAll(/loading="lazy">([^<]+)<\/summary>/g)].map(
+      (match) => match[1],
+    );
+    expect(names).toEqual([
+      'Обычный паук',
+      'Золотой паук',
+      'Толстый паук',
+      'Быстрый паук',
+      'Паук-поджигатель',
+      'Паук с антимагическим панцирем',
+      'Ядовитый паук',
+      'Паук-танк',
+      'Паук-ниндзя',
+      'Сверхбыстрый паук',
+      'Паук-очиститель',
+      'Мегатолстый паук',
+      'Двухголовый быстрый',
+      'Болезнетворный паук',
+      'Трехголовый паук',
+      'Проклинающий паук',
+      'Паук с титановым панцирем',
+      'Паук с панцирем богов',
+    ]);
+  });
+
   it('explains the poison at unlock, inactivity exemptions and critical kill rewards', () => {
     const help = helpContent();
     const poisonLevel = SPIDERS.poisonous.unlockLevel;

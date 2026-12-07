@@ -27,10 +27,14 @@ export class Spider {
     readonly jumpLimit = 0,
     readonly originalType = type,
   ) {}
+  get hasAntimagicShell(): boolean {
+    return this.type === 'antimagic' && this.hits > 1;
+  }
   get nextJumpThreshold(): number {
     return this.jumpThreshold + ((1 - this.jumpThreshold) * this.jumpsMade) / this.jumpLimit;
   }
   effectiveSpeed(passiveSlow = 0, itemSlow = 0): number {
+    if (this.hasAntimagicShell) return this.speed;
     const passiveFactor = calculate(
       1,
       [
@@ -56,6 +60,7 @@ export class Spider {
     this.y += this.effectiveSpeed(passiveSlow, itemSlow) * movingTime;
   }
   applySlow(factor: number, duration: number): void {
+    if (this.hasAntimagicShell) return;
     this.slowFactor = factor;
     this.slowTimer = duration;
   }

@@ -105,7 +105,8 @@ describe('energy refunds from individual shots', () => {
     session.tick(0.02);
     expect([...session.state.spiders.values()][0].dying).toBe(true);
     const species = Object.keys(SPIDERS) as SpiderType[];
-    for (const type of species) addSpider(session, type, 0, 0.05);
+    for (const type of species.filter((type) => type !== 'antimagic'))
+      addSpider(session, type, 0, 0.05);
     const energy = session.state.energy;
     const reward = session.state.stats.energyPerKill;
     session.tick(0.4);
@@ -260,7 +261,7 @@ describe('per-arrow kill energy budgets', () => {
     expect(session.state.energy).toBe(4.5);
   });
 
-  it.each([35, 36, 37] as const)(
+  it.each([35, 36, 37, 38] as const)(
     'restores an in-flight arrow and its pending victim from version %i',
     (version) => {
       const session = tripleShot(25, 10);
@@ -272,7 +273,8 @@ describe('per-arrow kill energy budgets', () => {
       expect(saved.arrows[0]).toMatchObject({ power: 2, killEnergyBudget: 0 });
       expect(saved.killEnergyBudgets).toEqual([15]);
       expect(saved.spiders[0]).toMatchObject({ dying: true, killEnergy: 10 });
-      const { enthusiasmTimer: _timer, enthusiasmCharges: _charges, ...state } = saved.state;
+      const { pendingBreachAttacks: _pending, ...version37State } = saved.state;
+      const { enthusiasmTimer: _timer, enthusiasmCharges: _charges, ...state } = version37State;
       const previous =
         version === 35
           ? {
@@ -286,9 +288,11 @@ describe('per-arrow kill energy budgets', () => {
             }
           : version === 36
             ? { ...saved, version, state }
-            : saved;
+            : version === 37
+              ? { ...saved, version, state: version37State }
+              : saved;
       const parsed = parseSave(previous)!;
-      expect(parsed.version).toBe(37);
+      expect(parsed.version).toBe(38);
       if (version >= 36) expect(parsed).toEqual(saved);
       const resumed = restore(parsed, () => 0);
       resumed.tick(3);

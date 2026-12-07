@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="spiderSuperFastBody" x2="1" y2="1">
+      <stop stop-color="#a5ed52"/>
+      <stop offset="1" stop-color="#205957"/>
+    </linearGradient>
+  </defs>
+  <path d="m25 24-12-7-9-14m20 25L9 24 2 15m21 18L10 37 1 50m25-11L15 49l-6 12m30-37 12-7 9-14M40 28l15-4 7-9M41 33l13 4 9 13M38 39l11 10 6 12" fill="none" stroke="#6cb854" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 55c-5-5-11-10-11-19 0-8 5-14 11-14s11 6 11 14c0 9-6 14-11 19Z" fill="url(#spiderSuperFastBody)" stroke="#14352d" stroke-width="2"/>
+  <path d="m27 32 5 7 5-7m-8 10 3 4 3-4" fill="none" stroke="#defa86" stroke-width="2" stroke-linecap="round"/>
+  <path d="m24 22 3-10h10l3 10-8 5Z" fill="#287052" stroke="#14352d" stroke-width="2"/>
+  <path d="m27 18 3 2m7-2-3 2" fill="none" stroke="#efffa4" stroke-width="2" stroke-linecap="round"/>
+</svg>

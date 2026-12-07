@@ -116,6 +116,14 @@
     {
       "id": "spider-spawn-damage-speed-20261206",
       "type": "balance"
+    },
+    {
+      "id": "spider-generation-audit-20261207",
+      "type": "none"
+    },
+    {
+      "id": "spider-variants-progression-20261207",
+      "type": "balance"
     }
   ]
 }

@@ -21,6 +21,8 @@ export const PIERCING_STRIKE = {
   damageMultiplier: 2.5,
 } as const;
 
+export const BREACH_ATTACK_INTERVAL = 0.25;
+
 export function piercingStrikeChance(level: number): number {
   return clamp((level - PIERCING_STRIKE.unlockLevel + 1) * PIERCING_STRIKE.chancePerLevel, 0, 1);
 }

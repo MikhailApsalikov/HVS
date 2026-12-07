@@ -73,11 +73,11 @@ describe('spider debuffs through session commands', () => {
         session.refreshStats();
         const income = session.state.stats.coinsPerSec;
         breach(session, type, 101);
-        const baseDuration = type === 'fast' ? 34 : type === 'poisonous' ? 31.5 : 40;
+        const baseDuration = type === 'fast' ? 34 : type === 'poisonous' ? 23 : 40;
         const duration = Number((baseDuration * (1 - 0.08 * rank)).toFixed(2));
         expect(activeDebuffs(session.state)[0].timer).toBe(duration);
-        if (type === 'golden') expect(session.state.stats.coinsPerSec).toBeCloseTo(income * 0.67);
-        if (type === 'fast') expect(session.state.stats.healingReceived).toBe(0.69);
+        if (type === 'golden') expect(session.state.stats.coinsPerSec).toBe(0);
+        if (type === 'fast') expect(session.state.stats.healingReceived).toBe(0.59);
         if (type === 'poisonous') {
           expect(session.state.stats['poison.tickDamage']).toBe(12.12);
           expect(activeDebuffs(session.state)[0].detail).toContain('12 урона раз в 2 секунды');
@@ -90,7 +90,7 @@ describe('spider debuffs through session commands', () => {
           hp - (type === 'poisonous' ? Math.floor(duration / 2) * 12.12 : 0),
         );
         expect(loaded.state.stats.healingReceived).toBe(1);
-        expect(loaded.state.stats.coinsPerSec).toBeGreaterThan(0);
+        expect(loaded.state.stats.coinsPerSec).toBe(income);
       }
     },
   );
@@ -102,7 +102,7 @@ describe('spider debuffs through session commands', () => {
     breach(session, 'poisonous', 101);
     session.tick(0.999);
     breach(session, 'poisonous', 202);
-    expect(session.state.poisonTimer).toBe(18.9);
+    expect(session.state.poisonTimer).toBe(13.8);
     expect(session.state.poisonTickTimer).toBeCloseTo(1);
     expect(activeDebuffs(session.state)[0]).toMatchObject({ name: 'Яд ×2' });
     expect(activeDebuffs(session.state)[0].detail).toContain('36 урона раз в 2 секунды');
@@ -112,15 +112,15 @@ describe('spider debuffs through session commands', () => {
     session.state.energy = 100;
     expect(session.activateAbility('freeze')).toBe('activated');
     session.tick(20);
-    expect(session.state.poisonTimer).toBeCloseTo(17.9);
+    expect(session.state.poisonTimer).toBeCloseTo(12.8);
     expect(session.state.hp).toBeCloseTo(hp - 36.36);
   });
 
   it.each([
-    [8, 10.5],
-    [9, 11],
-    [30, 21.5],
-    [60, 36.5],
+    [25, 10.5],
+    [26, 11],
+    [30, 13],
+    [60, 28],
   ])('poison at level %i lasts %s seconds', (level, duration) => {
     const session = arena(level);
     breach(session, 'poisonous', 100);
@@ -133,7 +133,7 @@ describe('spider debuffs through session commands', () => {
   });
 
   it('reduces passive income for 40 seconds, refreshes duration and retains kill rewards and fractional gold', () => {
-    const session = arena();
+    const session = arena(15);
     const rate = session.state.stats.coinsPerSec;
     session.state.coinAccumulator = 0.4;
     breach(session, 'golden');
@@ -170,11 +170,11 @@ describe('spider debuffs through session commands', () => {
   });
 
   it.each([
-    [40, 0.97],
-    [41, 0.94],
-    [50, 0.67],
-    [72, 0.01],
-    [73, 0],
+    [5, 0.97],
+    [6, 0.94],
+    [15, 0.67],
+    [37, 0.01],
+    [38, 0],
     [100, 0],
   ])('golden debuff at level %i retains %s of passive income', (level, fraction) => {
     const session = arena(level);
@@ -192,17 +192,17 @@ describe('spider debuffs through session commands', () => {
   });
 
   it.each([
-    [8, 1, 0.5],
-    [8, 2, 1],
-    [9, 3, 3],
-    [17, 10, 50],
-    [26, 10, 95],
-    [27, 10, 100],
-    [50, 2, 43],
-    [50, 3, 64.5],
-    [206, 1, 99.5],
-    [207, 1, 100],
-    [220, 1, 100],
+    [25, 1, 0.5],
+    [25, 2, 1],
+    [26, 3, 3],
+    [34, 10, 50],
+    [43, 10, 95],
+    [44, 10, 100],
+    [50, 2, 26],
+    [50, 3, 39],
+    [223, 1, 99.5],
+    [224, 1, 100],
+    [240, 1, 100],
   ])('poison at level %i with %i stacks reduces armor by %s%%', (level, stacks, percent) => {
     const session = arena(level);
     const armor = session.state.stats.armor;
@@ -215,10 +215,11 @@ describe('spider debuffs through session commands', () => {
   });
 
   it.each([
-    [20, 16, 0.99],
-    [21, 16.6, 0.98],
-    [50, 34, 0.69],
-    [100, 64, 0.19],
+    [20, 16, 0.89],
+    [21, 16.6, 0.88],
+    [50, 34, 0.59],
+    [100, 64, 0.09],
+    [109, 69.4, 0],
     [119, 75.4, 0],
     [120, 76, 0],
   ])(
@@ -281,9 +282,9 @@ describe('spider debuffs through session commands', () => {
   ])(
     'rounds vampirism at agility %i and rank %i only after reduced healing',
     (agility, rank, normalHealing, reducedHealing) => {
-      const session = arena(39);
+      const session = arena(29);
       session.talents.loadFromSave([{ id: 'vampirism', rank }]);
-      session.state.character.setBase('agility', agility - 65);
+      session.state.character.setBase('agility', agility - 48);
       session.refreshStats();
       expect(session.state.stats.agility).toBe(agility);
       expect(session.state.stats.hpPerKill).toBe(normalHealing);
@@ -342,8 +343,8 @@ describe('spider debuffs through session commands', () => {
     expect(activeDebuffs(loaded.state)).toEqual([]);
   });
 
-  it('deals exactly 13 poison ticks totaling 156% raw damage at level 39, ignores defenses and restores armor', () => {
-    const session = arena(39);
+  it('deals exactly 13 poison ticks totaling 156% raw damage at level 56, ignores defenses and restores armor', () => {
+    const session = arena(56);
     session.talents.loadFromSave([{ id: 'spiderArmor', rank: 10 }]);
     session.refreshStats();
     const armor = session.state.stats.armor;
@@ -373,7 +374,7 @@ describe('spider debuffs through session commands', () => {
   });
 
   it('refreshes poison without delaying ticks and replaces the oldest of ten damage contributions', () => {
-    const session = arena();
+    const session = arena(67);
     breach(session, 'poisonous', 100);
     session.tick(0.999);
     breach(session, 'poisonous', 200);
@@ -478,7 +479,7 @@ describe('spider debuffs through session commands', () => {
     session.tick(8);
     expect(session.state.hp).toBe(1);
     expect(session.state.phase).toBe('playing');
-    expect(session.state.poisonTimer).toBe(23.5);
+    expect(session.state.poisonTimer).toBe(15);
   });
 
   it('poison does not revive a player who has already died', () => {
@@ -591,11 +592,11 @@ describe('debuff save compatibility', () => {
       };
       const parsed = parseSave(previous)!;
       expect(parsed).not.toBeNull();
-      expect(parsed.version).toBe(37);
+      expect(parsed.version).toBe(38);
       expect(parsed.state).toEqual({ ...previous.state, poisonTimer: expectedTimer });
       const loaded = restore(parsed, () => 0.999999);
       expect(loaded.state.stats['poison.tickDamage']).toBe(180);
-      expect(loaded.state.stats.healingReceived).toBe(level < 20 ? 1 : 0.69);
+      expect(loaded.state.stats.healingReceived).toBe(level < 10 ? 1 : 0.59);
       const hp = loaded.state.hp;
       loaded.tick(current.state.poisonTickTimer);
       expect(loaded.state.hp).toBeCloseTo(hp - 180);

@@ -56,7 +56,7 @@ export function absorbLightningShield(
         from: { lane: lane ?? target.lane, y: 1 },
         to: { lane: target.lane, y: target.y },
       });
-      state.hitSpider(target, MAGIC_HIT_DAMAGE);
+      state.hitSpiderWithMagic(target, MAGIC_HIT_DAMAGE);
       startChainLightning(
         state,
         target,
@@ -78,7 +78,7 @@ export function applyIceArrows(state: GameState, lane: number, random: RandomSou
   if (roll >= chance) return;
   const reach = roll < state.stats['iceArrows.adjacentChance'] ? 1 : 0;
   for (const spider of state.spiders.values()) {
-    if (!spider.dying && Math.abs(spider.lane - lane) <= reach)
+    if (!spider.dying && !spider.hasAntimagicShell && Math.abs(spider.lane - lane) <= reach)
       spider.rootTimer = ICE_ARROWS.duration;
   }
 }
@@ -90,7 +90,7 @@ export function startChainLightning(
   delay: number,
   random: RandomSource,
 ): void {
-  if (jumps === 0) return;
+  if (jumps === 0 || source.hasAntimagicShell) return;
   const target = lightningTarget(state, source.lane, source.id, random);
   if (!target) return;
   state.chainLightning = [
@@ -129,7 +129,7 @@ export function tickChainLightning(
       from: { lane: source?.lane ?? chain.sourceLane, y: source?.y ?? chain.sourceY },
       to: { lane: target.lane, y: target.y },
     });
-    state.hitSpider(target, MAGIC_HIT_DAMAGE);
+    state.hitSpiderWithMagic(target, MAGIC_HIT_DAMAGE);
     startChainLightning(state, target, chain.jumps - 1, chain.delay, random);
   }
 }
@@ -167,7 +167,7 @@ export function resolveArrowExplosions(
           radius + 1e-9
       )
         continue;
-      state.hitSpider(target, MAGIC_HIT_DAMAGE);
+      state.hitSpiderWithMagic(target, MAGIC_HIT_DAMAGE);
     }
   }
 }

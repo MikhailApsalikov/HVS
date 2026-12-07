@@ -350,8 +350,12 @@ export class GameField {
     dodged = false,
     piercing = false,
     absorbedDamage = 0,
+    breachLane?: number,
   ): void {
-    const pos = this._lastSpiderPositions.get(spiderId);
+    const pos =
+      breachLane === undefined
+        ? this._lastSpiderPositions.get(spiderId)
+        : { lane: breachLane, y: 1, type: undefined };
     if (!pos) return;
 
     const laneEl = this._lanes[pos.lane];

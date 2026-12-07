@@ -3,11 +3,12 @@ import { SPIDERS } from '../../content/spiders.js';
 import type { GameState } from '../model/GameState.js';
 import { PIERCING_STRIKE } from './world.js';
 
-export function lateSpiderDebuffDuration(id: 'disease' | 'curse', level: number): number {
-  const spider = id === 'disease' ? SPIDERS.diseased : SPIDERS.cursing;
-  return (
-    DEBUFFS[id].duration + DEBUFFS[id].durationPerLevel * Math.max(0, level - spider.unlockLevel)
-  );
+export function lateSpiderDebuffDuration(
+  id: 'disease' | 'curse',
+  level: number,
+  unlockLevel = (id === 'disease' ? SPIDERS.diseased : SPIDERS.cursing).unlockLevel,
+): number {
+  return DEBUFFS[id].duration + DEBUFFS[id].durationPerLevel * Math.max(0, level - unlockLevel);
 }
 
 export function stunDuration(level: number): number {
@@ -17,10 +18,9 @@ export function stunDuration(level: number): number {
   );
 }
 
-export function poisonDuration(level: number): number {
+export function poisonDuration(level: number, unlockLevel = SPIDERS.poisonous.unlockLevel): number {
   return (
-    DEBUFFS.poison.duration +
-    DEBUFFS.poison.durationPerLevel * Math.max(0, level - SPIDERS.poisonous.unlockLevel + 1)
+    DEBUFFS.poison.duration + DEBUFFS.poison.durationPerLevel * Math.max(0, level - unlockLevel + 1)
   );
 }
 

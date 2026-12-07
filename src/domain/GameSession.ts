@@ -38,6 +38,7 @@ import {
   moveSpiders,
   tickArrows,
   resolveBreaches,
+  tickBreachAttacks,
   collectDeadSpiders,
 } from './systems/CombatSystem.js';
 
@@ -279,6 +280,7 @@ export class GameSession {
         nextLearningBoundary(this.state),
         ...this.state.aimedFireWaves.map((wave) => wave.remaining),
         ...this.state.chainLightning.map((chain) => chain.remaining),
+        ...this.state.pendingBreachAttacks.map((attack) => attack.remaining),
         ...[...this.state.spiders.values()]
           .filter((spider) => !spider.dying && spider.rootTimer > 0)
           .map((spider) => spider.rootTimer),
@@ -306,7 +308,7 @@ export class GameSession {
     const lastHopeWasActive = state.lastHopeTimer > 0;
     const adrenalineWasActive = state.adrenalineActive;
     const prepRegeneration = state.stats['prep.energyRegen'] * Math.min(dt, state.prepTimer);
-    tickAbilities(state, dt);
+    const armageddonBurnEndsIn = tickAbilities(state, dt);
     if (tickLearningFromMistakes(state, dt)) this.refreshStats(false);
     state.tickKillingStreak(dt);
     if (
@@ -324,13 +326,14 @@ export class GameSession {
       })
     )
       this.refreshStats(false);
-    const arrowKills = tickArrows(state, dt, this.random, emit);
+    const arrowKills = tickArrows(state, dt, armageddonBurnEndsIn, this.random, emit);
     resolveArrowExplosions(state, arrowKills, this.random, emit);
     if (
       (!agileCritWasActive && state.agileCriticalShotTimer > 0) ||
       tripleArrowStacks !== state.improvedCriticalShotStacks
     )
       this.refreshStats(false);
+    tickBreachAttacks(state, dt, this.random, emit, () => this.refreshStats(false));
     resolveBreaches(
       state,
       this.random,

@@ -5,10 +5,10 @@ import { addSpider, game } from './helpers.js';
 
 describe('combat balance through session commands', () => {
   it.each([
-    ['tank', 15, 0.06528, 663],
-    ['fast', 20, 0.3744, 48],
+    ['tank', 30, 0.09408, 1722],
+    ['fast', 10, 0.2784, 21],
   ] as const)('spawns %s with its species multiplier', (type, level, speed, damage) => {
-    const rolls = type === 'tank' ? [0, 0, 0.5, 0.5, 0.5] : [0, 0.99, 0.99, 0, 0.5, 0.5, 0.5];
+    const rolls = [0, 0.99, 0, 0.5, 0.5, 0.5];
     let roll = 0;
     const session = new GameSession('normal', () => rolls[roll++ % rolls.length]);
     session.upgradeTalent('hunterMastery');

@@ -1,9 +1,14 @@
-import type { GameState } from '../model/GameState.js';
+import type { BreachAttacker, GameState, PendingBreachAttack } from '../model/GameState.js';
 import type { EmitEvent } from '../events.js';
 import type { RandomSource } from '../rules/random.js';
 import type { SpiderType } from '../types.js';
 import { randomInt } from '../rules/random.js';
-import { PIERCING_STRIKE, WORLD, piercingStrikeChance } from '../rules/world.js';
+import {
+  BREACH_ATTACK_INTERVAL,
+  PIERCING_STRIKE,
+  WORLD,
+  piercingStrikeChance,
+} from '../rules/world.js';
 import {
   BEST_DEFENSE_COOLDOWN,
   HUNTER_REWARD,
@@ -91,6 +96,7 @@ export function moveSpiders(state: GameState, dt: number, random: RandomSource):
 export function tickArrows(
   state: GameState,
   dt: number,
+  armageddonBurnEndsIn: number,
   random: RandomSource,
   emit: EmitEvent,
 ): Spider[] {
@@ -110,8 +116,9 @@ export function tickArrows(
       collisions.push({ spider, time });
     }
     collisions.sort((a, b) => a.time - b.time);
-    for (const { spider: hit } of collisions) {
+    for (const { spider: hit, time } of collisions) {
       if (hit.dying) continue;
+      const hadAntimagicShell = hit.hasAntimagicShell;
       const damage = state.hitSpider(hit, arrow.power);
       if (hit.dying) {
         hit.killedByArrow = true;
@@ -125,11 +132,15 @@ export function tickArrows(
       arrow.power -= damage;
       applyIceArrows(state, arrow.lane, random);
       if (arrow.lightningJumps > 0) {
-        const point = { lane: hit.lane, y: hit.y };
-        emit({ type: 'lightning', from: point, to: point });
-        startChainLightning(state, hit, arrow.lightningJumps, arrow.lightningDelay, random);
+        if (!hadAntimagicShell) {
+          const point = { lane: hit.lane, y: hit.y };
+          emit({ type: 'lightning', from: point, to: point });
+          startChainLightning(state, hit, arrow.lightningJumps, arrow.lightningDelay, random);
+        }
         arrow.lightningJumps = 0;
       }
+      if (hadAntimagicShell && !hit.hasAntimagicShell && time * dt < armageddonBurnEndsIn)
+        state.defeatSpiderWithMagic(hit);
       if (arrow.power === 0) {
         if (arrow.triple && state.improvedCriticalShotRank > 0) {
           state.improvedCriticalShotTimer = IMPROVED_CRITICAL_SHOT.duration;
@@ -147,6 +158,135 @@ export function tickArrows(
   return arrowKills;
 }
 
+function resolveBreachAttack(
+  state: GameState,
+  spider: BreachAttacker,
+  random: RandomSource,
+  emit: EmitEvent,
+  onEffectsChanged: () => void,
+  followUp = false,
+): boolean {
+  const location = followUp ? { breachLane: spider.lane } : {};
+  if (state.consumeEnthusiasmCharge()) {
+    emit({ type: 'damage', spiderId: spider.id, hp: 0, energy: 0, dodged: true, ...location });
+    return true;
+  }
+  if (state.isInvulnerable) {
+    emit({ type: 'absorb' });
+    return false;
+  }
+  const definition = SPIDERS[spider.type];
+  const piercingChance = piercingStrikeChance(state.level);
+  const piercing = spider.damage > 0 && piercingChance > 0 && random() < piercingChance;
+  const rawDamage = piercing
+    ? calculate(
+        spider.damage,
+        [
+          {
+            source: 'spider:piercingStrike',
+            kind: 'percent',
+            value: (PIERCING_STRIKE.damageMultiplier - 1) * 100,
+          },
+        ],
+        STATS.spiderDamage.policy,
+      ).value
+    : spider.damage;
+  const blocked =
+    rawDamage > 0 &&
+    state.stats.blockPower > 0 &&
+    state.stats.blockChance > 0 &&
+    random() < state.stats.blockChance;
+  let hp = state.rules.value(
+    'incomingDamage',
+    rawDamage,
+    blocked ? [{ source: 'block', kind: 'flat', value: -state.stats.blockPower }] : [],
+  );
+  const blockedDamage = blocked ? state.rules.value('incomingDamage', rawDamage) - hp : undefined;
+  const canDodge = hp > 0 || definition.burnsEnergy === true || definition.clearsBuffs === true;
+  const dodged = canDodge && state.stats.dodgeChance > 0 && random() < state.stats.dodgeChance;
+  if (dodged) hp = 0;
+  const absorbedDamage = absorbLightningShield(state, hp, spider.lane, random, emit);
+  hp -= absorbedDamage;
+  const energy =
+    definition.burnsEnergy && !dodged ? Math.min(state.energy, state.stats.burnerEnergy) : 0;
+  const previousHp = state.hp;
+  const previousFatalShield = state.fatalShieldTimer;
+  hp = protectFromBreach(state, hp);
+  state.modifyHp(-hp);
+  if (previousHp > 0 && state.hp === 0)
+    state.fatalHit = { spider: spider.originalType, damage: hp };
+  const lostHealth = state.hp < previousHp;
+  if (
+    lostHealth &&
+    state.hp > 0 &&
+    state.hp < state.maxHp * MASOCHISM.triggerHpFraction &&
+    state.masochismRank > 0
+  )
+    state.masochismTimer = MASOCHISM.duration;
+  const damagingHit = lostHealth || absorbedDamage > 0;
+  if (damagingHit && !definition.noDebuffs) {
+    applySpiderDebuff(state, spider);
+    if (piercing) applyPiercingStun(state);
+  }
+  if (definition.clearsBuffs && !dodged) {
+    clearPlayerBuffs(state);
+  }
+  if (lostHealth) shieldAfterBreach(state, previousHp - state.hp);
+  if (
+    damagingHit ||
+    previousFatalShield !== state.fatalShieldTimer ||
+    (definition.clearsBuffs && !dodged)
+  )
+    onEffectsChanged();
+  state.modifyEnergy(-energy);
+  emit({
+    type: 'damage',
+    spiderId: spider.id,
+    hp,
+    energy,
+    ...location,
+    ...(blocked ? { blockedDamage } : {}),
+    ...(absorbedDamage > 0 ? { absorbedDamage } : {}),
+    ...(dodged ? { dodged: true } : {}),
+    ...(piercing ? { piercing: true } : {}),
+    ...(piercing || spider.type === 'tank'
+      ? {
+          rawDamageMultiplier:
+            (1 + definition.damagePercent / 100) *
+            (piercing ? PIERCING_STRIKE.damageMultiplier : 1),
+        }
+      : {}),
+  });
+  return blocked || dodged;
+}
+
+export function tickBreachAttacks(
+  state: GameState,
+  dt: number,
+  random: RandomSource,
+  emit: EmitEvent,
+  onEffectsChanged: () => void,
+): void {
+  if (state.pendingBreachAttacks.length === 0) return;
+  const pending: PendingBreachAttack[] = [];
+  for (const attack of state.pendingBreachAttacks) {
+    if (state.hp <= 0) break;
+    const remaining = attack.remaining - dt;
+    if (remaining > 1e-9) {
+      pending.push({ ...attack, remaining });
+      continue;
+    }
+    resolveBreachAttack(state, attack, random, emit, onEffectsChanged, true);
+    if (attack.attacksLeft > 1 && state.hp > 0)
+      pending.push({
+        ...attack,
+        attacksLeft: attack.attacksLeft - 1,
+        remaining: BREACH_ATTACK_INTERVAL,
+      });
+  }
+  state.pendingBreachAttacks = pending;
+}
+
 export function resolveBreaches(
   state: GameState,
   random: RandomSource,
@@ -160,93 +300,14 @@ export function resolveBreaches(
     spider.reachedCastle = true;
     onBreach();
     if (state.enthusiasmCharges === 0) state.resetKillingStreak();
-    let blockedOrDodged = state.consumeEnthusiasmCharge();
-    if (blockedOrDodged)
-      emit({ type: 'damage', spiderId: spider.id, hp: 0, energy: 0, dodged: true });
-    else if (state.isInvulnerable) emit({ type: 'absorb' });
-    else {
-      const definition = SPIDERS[spider.type];
-      const piercingChance = piercingStrikeChance(state.level);
-      const piercing = spider.damage > 0 && piercingChance > 0 && random() < piercingChance;
-      const rawDamage = piercing
-        ? calculate(
-            spider.damage,
-            [
-              {
-                source: 'spider:piercingStrike',
-                kind: 'percent',
-                value: (PIERCING_STRIKE.damageMultiplier - 1) * 100,
-              },
-            ],
-            STATS.spiderDamage.policy,
-          ).value
-        : spider.damage;
-      const blocked =
-        rawDamage > 0 &&
-        state.stats.blockPower > 0 &&
-        state.stats.blockChance > 0 &&
-        random() < state.stats.blockChance;
-      let hp = state.rules.value(
-        'incomingDamage',
-        rawDamage,
-        blocked ? [{ source: 'block', kind: 'flat', value: -state.stats.blockPower }] : [],
-      );
-      const blockedDamage = blocked
-        ? state.rules.value('incomingDamage', rawDamage) - hp
-        : undefined;
-      const canDodge = hp > 0 || definition.burnsEnergy === true || definition.clearsBuffs === true;
-      const dodged = canDodge && state.stats.dodgeChance > 0 && random() < state.stats.dodgeChance;
-      if (dodged) hp = 0;
-      blockedOrDodged = blocked || dodged;
-      const absorbedDamage = absorbLightningShield(state, hp, spider.lane, random, emit);
-      hp -= absorbedDamage;
-      const energy =
-        definition.burnsEnergy && !dodged ? Math.min(state.energy, state.stats.burnerEnergy) : 0;
-      const previousHp = state.hp;
-      const previousFatalShield = state.fatalShieldTimer;
-      hp = protectFromBreach(state, hp);
-      state.modifyHp(-hp);
-      if (previousHp > 0 && state.hp === 0)
-        state.fatalHit = { spider: spider.originalType, damage: hp };
-      const lostHealth = state.hp < previousHp;
-      if (
-        lostHealth &&
-        state.hp > 0 &&
-        state.hp < state.maxHp * MASOCHISM.triggerHpFraction &&
-        state.masochismRank > 0
-      )
-        state.masochismTimer = MASOCHISM.duration;
-      const damagingHit = lostHealth || absorbedDamage > 0;
-      if (damagingHit) applySpiderDebuff(state, spider);
-      if (damagingHit && piercing) applyPiercingStun(state);
-      if (definition.clearsBuffs && !dodged) {
-        clearPlayerBuffs(state);
-      }
-      if (lostHealth) shieldAfterBreach(state, previousHp - state.hp);
-      if (
-        damagingHit ||
-        previousFatalShield !== state.fatalShieldTimer ||
-        (definition.clearsBuffs && !dodged)
-      )
-        onEffectsChanged();
-      state.modifyEnergy(-energy);
-      emit({
-        type: 'damage',
-        spiderId: spider.id,
-        hp,
-        energy,
-        ...(blocked ? { blockedDamage } : {}),
-        ...(absorbedDamage > 0 ? { absorbedDamage } : {}),
-        ...(dodged ? { dodged: true } : {}),
-        ...(piercing ? { piercing: true } : {}),
-        ...(piercing || spider.type === 'tank'
-          ? {
-              rawDamageMultiplier:
-                (1 + definition.damagePercent / 100) *
-                (piercing ? PIERCING_STRIKE.damageMultiplier : 1),
-            }
-          : {}),
-      });
+    const blockedOrDodged = resolveBreachAttack(state, spider, random, emit, onEffectsChanged);
+    const attacksLeft = (SPIDERS[spider.type].attacksPerBreach ?? 1) - 1;
+    if (attacksLeft > 0 && state.hp > 0) {
+      const { id, type, originalType, lane, damage } = spider;
+      state.pendingBreachAttacks = [
+        ...state.pendingBreachAttacks,
+        { id, type, originalType, lane, damage, attacksLeft, remaining: BREACH_ATTACK_INTERVAL },
+      ];
     }
     if (
       !state.isStunned &&

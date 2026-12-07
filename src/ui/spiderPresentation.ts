@@ -3,6 +3,7 @@ import { PLAYER_EFFECTS } from '../content/playerEffects.js';
 import { SPIDERS, spiderName } from '../content/spiders.js';
 import type { GameState } from '../domain/model/GameState.js';
 import type { Spider } from '../domain/model/Spider.js';
+import type { SpiderType } from '../domain/types.js';
 import {
   disorientationDuration,
   disorientationPercent,
@@ -12,10 +13,18 @@ import {
   lateSpiderDebuffDuration,
   poisonDuration,
 } from '../domain/rules/debuffs.js';
-import { PIERCING_STRIKE, piercingStrikeChance } from '../domain/rules/world.js';
+import {
+  BREACH_ATTACK_INTERVAL,
+  PIERCING_STRIKE,
+  piercingStrikeChance,
+} from '../domain/rules/world.js';
 import { curseDescription, descriptionParagraphs, escapeHtml, formatStat } from './presenters.js';
 
 const decimal = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
+export function breachSeriesDescription(type: SpiderType): string {
+  return `При прорыве атакует ${SPIDERS[type].attacksPerBreach} раза. Первый удар — сразу, интервал между ударами — ${decimal.format(BREACH_ATTACK_INTERVAL)} с.`;
+}
+
 export const cleanserBuffNames = Object.values(PLAYER_EFFECTS)
   .filter((effect) => effect.kind === 'buff' && effect.removableByCleanser)
   .map((effect) => `«${effect.name}»`)
@@ -33,6 +42,13 @@ function spiderEffects(spider: Spider, { level, rules, stats }: GameState): stri
       return [
         `При прорыве «${DEBUFFS.healingReduction.name}» снижает всё получаемое лечение на ${healingReductionPercent(level)}% на ${seconds(healingReductionDuration(level))}.`,
       ];
+    case 'twoHeadedFast':
+    case 'threeHeaded':
+      return [breachSeriesDescription(spider.originalType)];
+    case 'antimagic':
+      return spider.hasAntimagicShell
+        ? ['Панцирь защищает от магии. Сбейте его стрелой.']
+        : ['Панцирь сбит. Паук уязвим для магии.'];
     case 'poisonous':
       return [
         `При прорыве накладывает «${DEBUFFS.poison.name}» на ${seconds(poisonDuration(level))}. Яд отнимает ${DEBUFFS.poison.damagePercent}% базового урона отравивших пауков каждые ${seconds(DEBUFFS.poison.interval)} и ослабляет броню. Повторное отравление обновляет время и добавляет стак до предела ${DEBUFFS.poison.maxStacks}.`,
@@ -85,12 +101,12 @@ export function spiderTooltip(spider: Spider, state: GameState): string {
   const piercing = piercingStrikeChance(state.level);
   if (piercing > 0 && spider.damage > 0)
     effects.push(
-      `Пробивающий удар — шанс ${decimal.format(piercing * 100)}%, урон ×${decimal.format(PIERCING_STRIKE.damageMultiplier)}. Может оглушить при нанесении урона.`,
+      `Пробивающий удар — шанс ${decimal.format(piercing * 100)}%, урон ×${decimal.format(PIERCING_STRIKE.damageMultiplier)}.${SPIDERS[spider.originalType].noDebuffs ? '' : ' Может оглушить при нанесении урона.'}`,
     );
   if (spider.rootTimer > 0) effects.unshift('Приморожен.');
   return [
     `<div class="tooltip__title">${name}</div>`,
-    `<div class="tooltip__stat">Базовый урон — ${baseDamage}</div>`,
+    `<div class="tooltip__stat">${SPIDERS[spider.originalType].attacksPerBreach ? 'Урон за удар' : 'Базовый урон'} — ${baseDamage}</div>`,
     `<div class="tooltip__stat">Скорость — ${formatStat('spiderSpeed', speed)}</div>`,
     `<div class="tooltip__spider-durability"><span>Прочность</span><span class="tooltip__spider-hits" aria-hidden="true">${durability}</span></div>`,
     descriptionParagraphs(effects.join('\n')),

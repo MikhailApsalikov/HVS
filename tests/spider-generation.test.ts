@@ -6,17 +6,21 @@ import { DURABILITY_SPIDERS, SPIDERS } from '../src/content/spiders.js';
 import { addSpider, game, previousSpiders } from './helpers.js';
 
 const priority = [
-  ['golden', 40],
-  ['tank', 15],
-  ['burner', 5],
+  ['golden', 5],
+  ['tank', 30],
+  ['burner', 15],
+  ['twoHeadedFast', 50],
+  ['superFast', 40],
   ['megaFat', 50],
   ['fat', 10],
-  ['fast', 20],
-  ['poisonous', 8],
+  ['fast', 10],
+  ['poisonous', 25],
   ['cleanser', 45],
   ['ninja', 35],
+  ['antimagic', 20],
+  ['threeHeaded', 60],
   ['diseased', 55],
-  ['cursing', 55],
+  ['cursing', 65],
 ] as const;
 
 function encounter(level: number, rolls: number[], difficulty: Difficulty = 'normal') {
@@ -150,7 +154,7 @@ describe('spider generation through session ticks', () => {
         })),
       };
       const migrated = parseSave(previous)!;
-      expect(migrated.version).toBe(37);
+      expect(migrated.version).toBe(38);
       const loaded = restore(migrated, () => 0.999999);
       expect(loaded.state.spiders.get(wounded.id)).toMatchObject({ hits: 1, type: 'diseased' });
       expect(loaded.state.spiders.get(full.id)).toMatchObject({
@@ -164,10 +168,10 @@ describe('spider generation through session ticks', () => {
   );
 
   it.each([
-    [70, [0.8742, 0.099, 0.0268, 0, 0]],
-    [75, [0.7116, 0.1707, 0.0977, 0.02, 0]],
-    [99, [0.0261, 0.4898, 0.4161, 0.068, 0]],
-    [100, [0, 0.4968, 0.4232, 0.07, 0.01]],
+    [70, [0.8717, 0.1012, 0.027, 0, 0]],
+    [75, [0.7095, 0.1727, 0.0978, 0.02, 0]],
+    [99, [0.0259, 0.4911, 0.4149, 0.068, 0]],
+    [100, [0, 0.4985, 0.4215, 0.07, 0.01]],
     [119, [0, 2 / 7, 5 / 7 - 0.156, 0.108, 0.048]],
   ] as const)(
     'uses the agreed conditional shares at level %i without disturbing special types',
@@ -207,18 +211,21 @@ describe('spider generation through session ticks', () => {
     },
   );
 
-  it.each(['diseased', 'cursing'] as const)(
-    'spawns %s at level 55 with 60 percent speed and 130 percent damage',
-    (type) => {
-      const session = encounter(55, speciesRolls(type, 55, 0));
+  it.each([
+    ['diseased', 55, 0.14208, 597],
+    ['cursing', 65, 0.163804, 796],
+  ] as const)(
+    'spawns %s at level %i with 60 percent speed and 130 percent damage',
+    (type, level, speed, damage) => {
+      const session = encounter(level, speciesRolls(type, level, 0));
       session.tick(0.02);
       expect([...session.state.spiders.values()][0]).toMatchObject({
         type,
-        speed: 0.14208,
-        damage: 597,
+        speed,
+        damage,
         hits: 2,
       });
-      const failure = encounter(55, speciesRolls(type, 55, 0.5));
+      const failure = encounter(level, speciesRolls(type, level, 0.5));
       failure.tick(0.02);
       expect([...failure.state.spiders.values()][0].type).toBe('normal');
     },
@@ -327,12 +334,13 @@ describe('spider generation through session ticks', () => {
   });
 
   it.each([
+    ['golden', 5, 0.005],
     ['golden', 40, 0.005],
     ['diseased', 55, 0.01],
     ['diseased', 56, 0.01],
     ['diseased', 119, 0.01],
-    ['cursing', 55, 0.01],
-    ['cursing', 56, 0.01],
+    ['cursing', 65, 0.01],
+    ['cursing', 66, 0.01],
     ['cursing', 119, 0.01],
     ['golden', 50, 0.005],
     ['golden', 500, 0.005],
@@ -341,26 +349,26 @@ describe('spider generation through session ticks', () => {
     ['megaFat', 90, 0.02],
     ['megaFat', 129, 0.02],
     ['megaFat', 130, 0.03],
-    ['tank', 15, 0.02],
-    ['tank', 29, 0.02],
-    ['tank', 30, 0.03],
-    ['tank', 45, 0.04],
-    ['burner', 5, 0.01],
-    ['burner', 24, 0.01],
-    ['burner', 25, 0.02],
-    ['burner', 45, 0.03],
+    ['tank', 30, 0.02],
+    ['tank', 44, 0.02],
+    ['tank', 45, 0.03],
+    ['tank', 60, 0.04],
+    ['burner', 15, 0.01],
+    ['burner', 34, 0.01],
+    ['burner', 35, 0.02],
+    ['burner', 55, 0.03],
     ['fat', 10, 0.05],
     ['fat', 34, 0.05],
     ['fat', 35, 0.06],
     ['fat', 60, 0.07],
-    ['fast', 20, 0.07],
+    ['fast', 10, 0.07],
     ['fast', 70, 0.07],
     ['fast', 140, 0.07],
-    ['poisonous', 8, 0.01],
-    ['poisonous', 15, 0.01],
-    ['poisonous', 16, 0.02],
-    ['poisonous', 23, 0.02],
-    ['poisonous', 24, 0.03],
+    ['poisonous', 25, 0.01],
+    ['poisonous', 32, 0.01],
+    ['poisonous', 33, 0.02],
+    ['poisonous', 40, 0.02],
+    ['poisonous', 41, 0.03],
     ['cleanser', 45, 0.01],
     ['cleanser', 100, 0.01],
     ['cleanser', 500, 0.01],
@@ -368,6 +376,16 @@ describe('spider generation through session ticks', () => {
     ['ninja', 69, 0.02],
     ['ninja', 70, 0.03],
     ['ninja', 105, 0.04],
+    ['antimagic', 20, 0.02],
+    ['antimagic', 39, 0.02],
+    ['antimagic', 40, 0.03],
+    ['antimagic', 60, 0.04],
+    ['superFast', 40, 0.01],
+    ['superFast', 119, 0.01],
+    ['twoHeadedFast', 50, 0.01],
+    ['twoHeadedFast', 119, 0.01],
+    ['threeHeaded', 60, 0.01],
+    ['threeHeaded', 119, 0.01],
   ] as const)('%s at level %i uses chance %s', (type, level, probability) => {
     expect(testRules.spiderTypeProbability(type, level)).toBe(probability);
   });
@@ -378,6 +396,12 @@ describe('spider generation through session ticks', () => {
     expect([...session.state.spiders.values()].some((spider) => spider.type === type)).toBe(false);
     expect(session.state.rules.spiderTypeProbability(type, unlock - 1)).toBe(0);
     expect(session.state.rules.spiderTypeProbability('normal', unlock)).toBe(0);
+  });
+
+  it.each(priority)('can select %s as soon as level %i starts', (type, level) => {
+    const session = encounter(level, speciesRolls(type, level, 0));
+    session.tick(0.02);
+    expect([...session.state.spiders.values()].map((spider) => spider.type)).toEqual([type]);
   });
 
   it('caps a growing species chance at 100 percent', () => {
@@ -432,7 +456,7 @@ describe('spider generation through session ticks', () => {
 
 describe('burner damage and energy', () => {
   it.each([
-    ['easy', 5, 10, 100],
+    ['easy', 15, 24, 120],
     ['normal', 25, 66, 140],
     ['hard', 50, 281, 190],
   ] as const)(
@@ -596,7 +620,7 @@ describe('ninja jumps and saved progress', () => {
         spiders: previousSpiders(current).map((spider) => ({ ...spider, hasJumped })),
       };
       const migrated = parseSave(previous)!;
-      expect(migrated.version).toBe(37);
+      expect(migrated.version).toBe(38);
       expect(migrated.state).toEqual(current.state);
       expect(migrated.arrows).toEqual(
         current.arrows.map((arrow) => ({ ...arrow, killEnergyBudget: undefined })),

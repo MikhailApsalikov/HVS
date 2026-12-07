@@ -23,13 +23,17 @@ interface SpiderDefinition {
   readonly burnsEnergy?: boolean;
   readonly clearsBuffs?: boolean;
   readonly jumpLevelStep?: number;
+  readonly attacksPerBreach?: number;
+  readonly noDebuffs?: boolean;
 }
+
+const fastSpeedPercent = 200;
 
 export const SPIDERS: Readonly<Record<SpiderType, SpiderDefinition>> = {
   normal: { name: 'Обычный', unlockLevel: 1, speedPercent: 0, damagePercent: 0, hits: 1 },
   golden: {
     name: 'Золотой',
-    unlockLevel: 40,
+    unlockLevel: 5,
     chanceKey: 'spiderChanceGolden',
     speedPercent: 0,
     damagePercent: 0,
@@ -75,15 +79,54 @@ export const SPIDERS: Readonly<Record<SpiderType, SpiderDefinition>> = {
   },
   fast: {
     name: 'Быстрый',
-    unlockLevel: 20,
+    unlockLevel: 10,
     chanceKey: 'spiderChanceFast',
-    speedPercent: 200,
+    speedPercent: fastSpeedPercent,
     damagePercent: -50,
     hits: 1,
   },
+  superFast: {
+    name: 'Сверхбыстрый',
+    unlockLevel: 40,
+    chance: 0.01,
+    speedPercent: 325,
+    damagePercent: -80,
+    hits: 1,
+    noDebuffs: true,
+  },
+  twoHeadedFast: {
+    name: 'Двухголовый быстрый',
+    fullName: 'Двухголовый быстрый',
+    unlockLevel: 50,
+    chance: 0.01,
+    speedPercent: fastSpeedPercent,
+    damagePercent: -80,
+    hits: 1,
+    attacksPerBreach: 2,
+    noDebuffs: true,
+  },
+  threeHeaded: {
+    name: 'Трехголовый',
+    unlockLevel: 60,
+    chance: 0.01,
+    speedPercent: 0,
+    damagePercent: 0,
+    hits: 1,
+    attacksPerBreach: 3,
+  },
+  antimagic: {
+    name: 'С антимагическим панцирем',
+    fullName: 'Паук с антимагическим панцирем',
+    unlockLevel: 20,
+    chance: 0.02,
+    chanceGrowth: { levels: 20, percent: 1 },
+    speedPercent: 0,
+    damagePercent: 0,
+    hits: 2,
+  },
   poisonous: {
     name: 'Ядовитый',
-    unlockLevel: 8,
+    unlockLevel: 25,
     chanceKey: 'spiderChancePoisonous',
     chanceGrowth: { levels: 8, percent: 1 },
     speedPercent: 0,
@@ -110,7 +153,7 @@ export const SPIDERS: Readonly<Record<SpiderType, SpiderDefinition>> = {
   },
   cursing: {
     name: 'Проклинающий',
-    unlockLevel: 55,
+    unlockLevel: 65,
     chance: 0.01,
     speedPercent: -40,
     damagePercent: 30,
@@ -130,7 +173,7 @@ export const SPIDERS: Readonly<Record<SpiderType, SpiderDefinition>> = {
   burner: {
     name: 'Поджигатель',
     fullName: 'Паук-поджигатель',
-    unlockLevel: 5,
+    unlockLevel: 15,
     chanceKey: 'spiderChanceBurner',
     chanceGrowth: { levels: 20, percent: 1 },
     speedPercent: 0,
@@ -141,7 +184,7 @@ export const SPIDERS: Readonly<Record<SpiderType, SpiderDefinition>> = {
   tank: {
     name: 'Танк',
     fullName: 'Паук-танк',
-    unlockLevel: 15,
+    unlockLevel: 30,
     chanceKey: 'spiderChanceTank',
     chanceGrowth: { levels: 15, percent: 1 },
     speedPercent: -40,
@@ -152,14 +195,22 @@ export const SPIDERS: Readonly<Record<SpiderType, SpiderDefinition>> = {
 export function spiderName(type: SpiderType): string {
   return SPIDERS[type].fullName ?? `${SPIDERS[type].name} паук`;
 }
+export const SPIDERS_BY_UNLOCK_LEVEL: readonly SpiderType[] = (
+  Object.keys(SPIDERS) as SpiderType[]
+).sort((left, right) => SPIDERS[left].unlockLevel - SPIDERS[right].unlockLevel);
+
 export const SPECIAL_SPIDER_ORDER: readonly SpiderType[] = [
   'golden',
   'tank',
   'burner',
+  'twoHeadedFast',
+  'superFast',
   'fast',
   'poisonous',
   'cleanser',
   'ninja',
+  'antimagic',
+  'threeHeaded',
   'diseased',
   'cursing',
 ];
@@ -172,6 +223,7 @@ export const DURABILITY_SPAWN = {
 } as const;
 
 export function spiderAppearance(type: SpiderType, hits: number): SpiderType {
+  if (type === 'antimagic' && hits === SPIDERS.normal.hits) return 'normal';
   if (!(DURABILITY_SPIDERS as readonly SpiderType[]).includes(type)) return type;
   return hits <= SPIDERS.normal.hits
     ? 'normal'

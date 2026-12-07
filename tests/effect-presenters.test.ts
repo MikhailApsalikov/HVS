@@ -76,18 +76,18 @@ describe('player effect tooltips through session commands', () => {
       expect(html).toContain(effect.name);
       expect(html).not.toMatch(/Осталось|Стаков|Следующий тик|за тик/);
       if (effect.id === 'goldLock') {
-        expect(html).toContain('Пассивный доход уменьшен на 63%.');
+        expect(html).toContain('Пассивный доход уменьшен на 100%.');
         expect(html).toContain('Награды за пауков сохраняются');
-        expect(coinsDescription(session.state)).toContain('Пассивный доход уменьшен на 63%');
+        expect(coinsDescription(session.state)).toContain('Пассивный доход уменьшен на 100%');
       }
       if (effect.id === 'healingReduction') {
-        expect(html).toContain('Регенерация здоровья и получаемое лечение уменьшены на 41%.');
-        expect(html).not.toContain('59%');
+        expect(html).toContain('Регенерация здоровья и получаемое лечение уменьшены на 51%.');
+        expect(html).not.toContain('49%');
       }
       if (effect.id === 'poison') {
         expect(effect.details!.tickDamage).toBe(24.24);
         expect(html).toContain(
-          'Броня уменьшена на 53%. Вы отравлены и получаете 24 урона раз в 2 секунды. Яд не может убить.',
+          'Броня уменьшена на 36%. Вы отравлены и получаете 24 урона раз в 2 секунды. Яд не может убить.',
         );
       }
     }

@@ -104,7 +104,10 @@ export function debuffAgilityDodgeModifiers(
 }
 
 /** Called after a breach damages health or a damage-absorption shield. */
-export function applySpiderDebuff(state: GameState, spider: Spider): boolean {
+export function applySpiderDebuff(
+  state: GameState,
+  spider: Pick<Spider, 'type' | 'damage'>,
+): boolean {
   if (state.stats.spiderDebuffResistance === 1) return false;
   const duration = (base: number) => state.rules.value('spiderDebuffDuration', base);
   if (spider.type === 'golden') state.goldLockTimer = duration(DEBUFFS.goldLock.duration);

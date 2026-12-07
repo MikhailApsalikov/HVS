@@ -35,7 +35,7 @@ import { TALENTS } from '../content/talents.js';
 import { SPIDERS, spiderAppearance } from '../content/spiders.js';
 import { DEBUFFS, STUN_RESISTANCE } from '../content/debuffs.js';
 import { DIFFICULTIES } from '../content/difficulties.js';
-import { PIERCING_STRIKE, WORLD } from './rules/world.js';
+import { BREACH_ATTACK_INTERVAL, PIERCING_STRIKE, WORLD } from './rules/world.js';
 import { calculate } from './rules/numbers.js';
 import type { RandomSource } from './rules/random.js';
 
@@ -107,6 +107,7 @@ interface SavedAimedFireWave extends Omit<AimedFireWave, 'killEnergyBudget'> {
 }
 type SavedState = Pick<GameState, (typeof STATE_FIELDS)[number]> & {
   readonly aimedFireWaves: readonly SavedAimedFireWave[];
+  readonly pendingBreachAttacks: GameState['pendingBreachAttacks'];
 };
 type SavedSpider = Pick<
   Spider,
@@ -150,7 +151,7 @@ interface SavedCooldown {
   readonly remainingCooldown: number;
 }
 export interface SaveData {
-  readonly version: 37;
+  readonly version: 38;
   readonly difficulty: Difficulty;
   readonly state: SavedState;
   readonly talents: readonly { id: TalentId; rank: number }[];
@@ -168,7 +169,7 @@ export function snapshot(session: GameSession): SaveData {
   const state = session.state;
   const fields = Object.fromEntries(STATE_FIELDS.map((key) => [key, state[key]])) as Omit<
     SavedState,
-    'aimedFireWaves'
+    'aimedFireWaves' | 'pendingBreachAttacks'
   >;
   fields.lightningCharges = [...state.lightningCharges];
   const budgetIds = new Map<KillEnergyBudget, number>();
@@ -183,7 +184,7 @@ export function snapshot(session: GameSession): SaveData {
     return id;
   };
   return {
-    version: 37,
+    version: 38,
     difficulty: state.difficulty,
     state: {
       ...fields,
@@ -191,6 +192,7 @@ export function snapshot(session: GameSession): SaveData {
         ...wave,
         killEnergyBudget: saveBudget(killEnergyBudget),
       })),
+      pendingBreachAttacks: state.pendingBreachAttacks.map((attack) => ({ ...attack })),
     },
     talents: session.talents.toSaveData(),
     inventory: session.items.toSaveData(),
@@ -218,6 +220,8 @@ export function restore(data: SaveData, random?: RandomSource): GameSession {
     ...wave,
     killEnergyBudget: restoreBudget(killEnergyBudget),
   }));
+  state.pendingBreachAttacks =
+    data.version < 38 ? [] : data.state.pendingBreachAttacks.map((attack) => ({ ...attack }));
   state.level = data.state.level;
   state.rechargeUses = data.version < 29 ? 0 : data.state.rechargeUses;
   state.lastHopeTimer = data.state.lastHopeTimer;
@@ -434,6 +438,8 @@ const talent = (entry: unknown, allowRetired = false) =>
   (member(entry.id, TALENTS) || (allowRetired && entry.id === 'volley')) &&
   integer(entry.rank);
 const lane = (value: unknown) => integer(value) && value < WORLD.lanes;
+const legacyPoisonUnlock = 8;
+const legacyCurseUnlock = 55;
 
 /** Validate at the trust boundary. Bad/future saves are left intact in storage. */
 export function parseSave(value: unknown): SaveData | null {
@@ -491,12 +497,32 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
   if (
     ![
       3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
-      28, 29, 30, 31, 32, 33, 34, 35, 36, 37,
+      28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38,
     ].includes(value.version as number) ||
     !object(value.state)
   )
     return null;
   const state = value.state;
+  if (
+    (value.version as number) >= 38 &&
+    !arrayOf(state.pendingBreachAttacks, (entry) => {
+      if (!object(entry) || !member(entry.type, SPIDERS)) return false;
+      const { attacksPerBreach = 1 } = SPIDERS[entry.type as keyof typeof SPIDERS];
+      return (
+        typeof entry.id === 'string' &&
+        entry.originalType === entry.type &&
+        lane(entry.lane) &&
+        number(entry.damage) &&
+        integer(entry.attacksLeft) &&
+        entry.attacksLeft > 0 &&
+        entry.attacksLeft < attacksPerBreach &&
+        number(entry.remaining) &&
+        entry.remaining > 0 &&
+        entry.remaining <= BREACH_ATTACK_INTERVAL
+      );
+    })
+  )
+    return null;
   if (
     (value.version as number) >= 37 &&
     (!number(state.enthusiasmTimer) ||
@@ -547,11 +573,13 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
       ['curse', 'cursing'],
     ] as const) {
       const timer = state[`${id}Timer`];
+      // A saved curse can still be running from before its spider moved to a later level.
+      const unlockLevel = id === 'curse' ? legacyCurseUnlock : SPIDERS[type].unlockLevel;
       if (
         !number(timer) ||
         !number(state.level) ||
-        timer > lateSpiderDebuffDuration(id, state.level) ||
-        (state.level < SPIDERS[type].unlockLevel && timer > 0)
+        timer > lateSpiderDebuffDuration(id, state.level, unlockLevel) ||
+        (state.level < unlockLevel && timer > 0)
       )
         return null;
     }
@@ -656,7 +684,7 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
         (value.version === 18
           ? 40
           : (value.version as number) >= 22
-            ? poisonDuration(state.level)
+            ? poisonDuration(state.level, legacyPoisonUnlock)
             : 20 + 0.5 * state.level) ||
       !number(state.poisonTickTimer) ||
       state.poisonTickTimer > DEBUFFS.poison.interval ||
@@ -993,7 +1021,7 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
   if (value.version === 27) return snapshot(restore(value as unknown as SaveData));
   if (value.version === 28) return snapshot(restore(value as unknown as SaveData));
   if (value.version === 29) return snapshot(restore(value as unknown as SaveData));
-  if ([30, 31, 32, 33, 34, 35, 36].includes(value.version as number))
+  if ([30, 31, 32, 33, 34, 35, 36, 37].includes(value.version as number))
     return snapshot(restore(value as unknown as SaveData));
   return value as unknown as SaveData;
 }
@@ -1063,7 +1091,10 @@ function upgradeHunterRewardSave(value: JsonObject): SaveData {
       exhaustionTimer: 0,
       disorientationTimer: 0,
       stunTimer: 0,
-      poisonTimer: Math.min(state.poisonTimer as number, poisonDuration(state.level as number)),
+      poisonTimer: Math.min(
+        state.poisonTimer as number,
+        poisonDuration(state.level as number, legacyPoisonUnlock),
+      ),
     },
   } as unknown as SaveData;
 }

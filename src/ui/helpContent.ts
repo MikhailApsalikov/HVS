@@ -16,7 +16,12 @@ import { poisonDuration } from '../domain/rules/debuffs.js';
 import { DIFFICULTIES } from '../content/difficulties.js';
 import { ABILITIES, ABILITY_ORDER } from '../content/abilities.js';
 import { TALENTS, TALENT_BRANCHES, TALENT_ORDER, TALENT_TIER_RULES } from '../content/talents.js';
-import { DURABILITY_SPAWN, SPIDERS, SPECIAL_SPIDER_ORDER, spiderName } from '../content/spiders.js';
+import {
+  DURABILITY_SPAWN,
+  SPIDERS,
+  SPIDERS_BY_UNLOCK_LEVEL,
+  spiderName,
+} from '../content/spiders.js';
 import { DEBUFFS, STUN_RESISTANCE } from '../content/debuffs.js';
 import { ITEM_CATALOG } from '../content/items.js';
 import type { SpiderType } from '../domain/types.js';
@@ -29,7 +34,7 @@ import {
 } from './presenters.js';
 import { itemAbilityDescription, itemStatLines } from './itemPresentation.js';
 import { spiderImageUrl } from './spiderSprites.js';
-import { cleanserBuffNames } from './spiderPresentation.js';
+import { breachSeriesDescription, cleanserBuffNames } from './spiderPresentation.js';
 
 export const HELP_SECTIONS = [
   ['start', 'Первые шаги'],
@@ -66,6 +71,13 @@ function spiderEffect(type: SpiderType): string {
       return `При убийстве даёт дополнительно ${GOLDEN_SPIDER_REWARD.base} + ${GOLDEN_SPIDER_REWARD.perLevel} × текущий уровень золота. Тройная награда умножает и эту прибавку. При прорыве вместо бонусного золота накладывает «Потерю дохода», если наносит урон. За каждый уровень начиная с ${SPIDERS.golden.unlockLevel} к штрафу на пассивный доход прибавляется ${DEBUFFS.goldLock.incomePercentPerLevel}%, до ${DEBUFFS.goldLock.maxIncomeReductionPercent}%. Базовая длительность — ${DEBUFFS.goldLock.duration} с.`;
     case 'fast':
       return `При прорыве ослабляет все виды лечения на ${DEBUFFS.healingReduction.healingPercentPerLevel}% за каждый уровень начиная с ${SPIDERS.fast.unlockLevel}, максимум ${DEBUFFS.healingReduction.maxHealingReductionPercent}%. Длительность: ${DEBUFFS.healingReduction.duration} + ${DEBUFFS.healingReduction.durationPerLevel} × текущий уровень секунд.`;
+    case 'superFast':
+      return 'Бьёт по замку без дебаффов.';
+    case 'twoHeadedFast':
+    case 'threeHeaded':
+      return `${breachSeriesDescription(type)} Защита проверяется для каждого удара отдельно.${SPIDERS[type].noDebuffs ? ' Удары не накладывают дебаффы.' : ''}`;
+    case 'antimagic':
+      return 'Панцирь защищает от магии, включая замедление и обездвиживание. Сбить его можно стрелой обычного выстрела, «Залпа» или «Прицельного огня». После этого паук становится обычным. Если «Армагеддон» всё ещё действует, он сразу его сжигает. Стрела молний пробивает панцирь как обычная стрела, но цепь молний от него не начинается.';
     case 'poisonous':
       return `Яд длится ${poisonDuration(SPIDERS.poisonous.unlockLevel)} с на уровне ${SPIDERS.poisonous.unlockLevel} и ещё по ${DEBUFFS.poison.durationPerLevel} с за каждый следующий уровень. Каждые ${DEBUFFS.poison.interval} с наносит ${DEBUFFS.poison.damagePercent}% исходного урона отравивших пауков. Хранятся до ${DEBUFFS.poison.maxStacks} последних отравлений. Новое отравление обновляет время, сохраняя ритм урона. Каждый стак снижает броню на ${DEBUFFS.poison.armorPercentPerLevel}% за каждый уровень начиная с открытия, суммарно до ${DEBUFFS.poison.maxArmorReductionPercent}%. Щит молний может поглотить урон яда. Яд оставляет хотя бы 1 здоровья.`;
     case 'cleanser':
@@ -133,23 +145,21 @@ export function helpContent(): string {
         'Наведите на паука, чтобы увидеть его урон, скорость и эффекты. Каждое заполненное деление прочности означает одно оставшееся обычное попадание.',
         `Сначала проверяются особые виды. Если ни один не выпал, игра выбирает обычного, толстого, мегатолстого или бронированного паука. С ${DURABILITY_SPAWN.growthStartLevel}-го уровня обычные постепенно уступают место прочным, а с ${DURABILITY_SPAWN.normalEndLevel}-го перестают появляться.`,
       ) +
-      (['normal', 'fat', 'megaFat', 'titanium', 'godArmor', ...SPECIAL_SPIDER_ORDER] as const)
-        .map((type) => {
-          const spider = SPIDERS[type];
-          const armorChance =
-            type === 'titanium' || type === 'godArmor'
-              ? ` После проверок особых видов шанс составляет ${percent(state.rules.spiderTypeProbability(type, spider.unlockLevel))} на ${spider.unlockLevel}-м уровне и ${percent(state.rules.spiderTypeProbability(type, spider.unlockLevel + 1))} на следующем. Дальше он растёт с каждым уровнем.`
-              : '';
-          return entry(
-            spiderName(type),
-            paragraphs(
-              `Появляется с уровня ${spider.unlockLevel}.${armorChance} Прочность — ${spider.hits}. Скорость — ${100 + spider.speedPercent}%, урон — ${100 + spider.damagePercent}% от обычного паука.`,
-              spiderEffect(type),
-            ),
-            `<img class="help__spider" src="${escapeHtml(spiderImageUrl(type))}" alt="" width="64" height="64" loading="lazy">`,
-          );
-        })
-        .join(''),
+      SPIDERS_BY_UNLOCK_LEVEL.map((type) => {
+        const spider = SPIDERS[type];
+        const armorChance =
+          type === 'titanium' || type === 'godArmor'
+            ? ` После проверок особых видов шанс составляет ${percent(state.rules.spiderTypeProbability(type, spider.unlockLevel))} на ${spider.unlockLevel}-м уровне и ${percent(state.rules.spiderTypeProbability(type, spider.unlockLevel + 1))} на следующем. Дальше он растёт с каждым уровнем.`
+            : '';
+        return entry(
+          spiderName(type),
+          paragraphs(
+            `Появляется с уровня ${spider.unlockLevel}.${armorChance} Прочность — ${spider.hits}. Скорость — ${100 + spider.speedPercent}%, урон за удар — ${100 + spider.damagePercent}% от обычного паука.`,
+            spiderEffect(type),
+          ),
+          `<img class="help__spider" src="${escapeHtml(spiderImageUrl(type))}" alt="" width="64" height="64" loading="lazy">`,
+        );
+      }).join(''),
     effects: paragraphs(
       'Баффы усиливают игрока, дебаффы ослабляют. В бою они показаны отдельными рядами. Под значком виден таймер, при наличии зарядов или стаков рядом со значком показано их число. Наведите на значок для подробностей, а на «+N» — для списка дополнительных эффектов.',
       'Дебафф паука накладывается, если его удар нанёс урон здоровью или поглощающему щиту. Полный блок, уклонение и неуязвимость защищают от наложения. Повторное наложение обычно обновляет время, а «Яд» дополнительно сохраняет стаки. Длительность рассчитывается по текущему уровню в момент прорыва.',

@@ -123,12 +123,12 @@ describe('magic armor through session commands', () => {
       const effect = session.state.activeEffects.find((effect) => effect.source === 'spider')!;
       if (type === 'golden') {
         expect(session.state.goldLockTimer).toBe(40);
-        expect(session.state.stats.coinsPerSec).toBe(3.01);
-        expect(effect.details).toMatchObject({ incomePercent: -31.5 });
+        expect(session.state.stats.coinsPerSec).toBe(2.2);
+        expect(effect.details).toMatchObject({ incomePercent: -50 });
       } else if (type === 'fast') {
         expect(session.state.healingReductionTimer).toBe(40);
-        expect(session.state.stats.healingReceived).toBe(0.795);
-        expect(effect.details).toMatchObject({ healingReceived: 0.795 });
+        expect(session.state.stats.healingReceived).toBe(0.745);
+        expect(effect.details).toMatchObject({ healingReceived: 0.745 });
       } else if (type === 'ninja') {
         expect(session.state.disorientationTimer).toBe(25);
         expect(session.state.stats.blockChance).toBe(0.546);
@@ -138,12 +138,12 @@ describe('magic armor through session commands', () => {
           agilityDodgeReductionPercent: 3,
         });
       } else {
-        expect(session.state.poisonTimer).toBe(36.5);
+        expect(session.state.poisonTimer).toBe(28);
         expect(session.state.poisonTickTimer).toBe(2);
-        expect(session.state.stats.armor).toBe(Math.round(armor * 0.8675));
+        expect(session.state.stats.armor).toBe(Math.round(armor * 0.91));
         expect(session.state.stats['poison.tickDamage']).toBe(6.06);
         expect(effect.details).toMatchObject({
-          armorPercent: -13.25,
+          armorPercent: -9,
           tickDamage: 6.06,
           tickInterval: 2,
         });
@@ -185,7 +185,7 @@ describe('magic armor through session commands', () => {
     breach(session, 'poisonous', 101);
     session.tick(0.999);
     breach(session, 'poisonous', 202);
-    expect(session.state.poisonTimer).toBe(21.9);
+    expect(session.state.poisonTimer).toBe(16.8);
     expect(session.state.poisonTickTimer).toBeCloseTo(1);
     expect(session.state.stats['poison.tickDamage']).toBe(18.18);
     const loaded = restore(parseSave(snapshot(session))!, () => 0.999999);
@@ -218,8 +218,8 @@ describe('magic armor through session commands', () => {
     session.refreshStats();
     expect(session.state).toMatchObject(timers);
     expect(session.state.stats.spiderDebuffResistance).toBe(0.75);
-    expect(session.state.stats.coinsPerSec).toBe(3.71);
-    expect(session.state.stats.healingReceived).toBe(0.8975);
+    expect(session.state.stats.coinsPerSec).toBe(3.3);
+    expect(session.state.stats.healingReceived).toBe(0.8725);
     expect(session.state.stats.blockChance).toBe(0.573);
     expect(session.state.stats['poison.tickDamage']).toBe(3.03);
     session.state.character.setModifiers('test:intellect-item', [
@@ -304,7 +304,7 @@ describe('magic armor through session commands', () => {
     breach(session, 'fast');
     expect(session.state.stats.spiderDebuffResistance).toBe(0.9995);
     expect(session.state.healingReductionTimer).toBe(40);
-    expect(session.state.stats.healingReceived).toBe(0.999795);
+    expect(session.state.stats.healingReceived).toBe(0.999745);
     expect(session.state.activeEffects.filter((effect) => effect.source === 'spider')).toHaveLength(
       1,
     );
@@ -322,13 +322,13 @@ describe('magic armor through session commands', () => {
       .map((effect) => effect.detail)
       .join('\n');
     for (const description of [descriptions, details]) {
-      expect(description).toContain('Пассивный доход уменьшен на 53.5815%.');
+      expect(description).toContain('Пассивный доход уменьшен на 85.05%.');
       expect(description).toContain('Шанс блока уменьшен на 15.309%.');
       expect(description).toContain('Шанс уклонения от ловкости уменьшен на 5.103%.');
-      expect(description).toContain('Броня уменьшена на 22.5383%.');
+      expect(description).toContain('Броня уменьшена на 15.309%.');
       expect(description).not.toMatch(/\d+\.\d{5,}%/);
     }
-    expect(coinsDescription(session.state)).toContain('Пассивный доход уменьшен на 53.5815%:');
+    expect(coinsDescription(session.state)).toContain('Пассивный доход уменьшен на 85.05%:');
     expect(coinsDescription(session.state)).not.toMatch(/\d+\.\d{5,}%/);
   });
 });

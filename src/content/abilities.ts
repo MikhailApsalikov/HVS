@@ -12,7 +12,6 @@ interface AbilityDefinition {
   readonly clearsSpiderDebuffs?: boolean;
   readonly usableWhileStunned?: boolean;
   readonly description: string;
-  readonly unlockHint?: string;
   readonly effectStat?: StatId;
   readonly effectKind?: 'flat' | 'percent';
 }
@@ -25,7 +24,6 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     unlockLevel: 4,
     usableWhileStunned: true,
     description: 'Замораживает время.',
-    unlockHint: 'Можно остановить бой',
   },
   blizzard: {
     name: 'Вьюга',
@@ -33,8 +31,7 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     sprite: 'AbilityBlizzard',
     unlockLevel: 20,
     description:
-      'На {blizzard.duration} с замедляет на {blizzard.slow} пауков, уже находящихся на поле в момент применения.',
-    unlockHint: 'Можно замедлить пауков на поле',
+      'На {blizzard.duration} с замедляет на {blizzard.slow} пауков, уже находящихся на поле в момент применения. Антимагический панцирь защищает от замедления.',
     effectStat: 'blizzard.duration',
     effectKind: 'flat',
   },
@@ -45,7 +42,6 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     unlockLevel: 12,
     description:
       'Восстанавливает {prep.instant} энергии и {prep.overTime} в течение {prep.duration} секунд.',
-    unlockHint: 'Можно быстро восстановить энергию',
     effectStat: 'prep.restore',
     effectKind: 'percent',
   },
@@ -55,7 +51,6 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     sprite: 'AbilityHeal',
     unlockLevel: 16,
     description: 'Мгновенно восстанавливает {heal.amount} здоровья.',
-    unlockHint: 'Можно мгновенно восстановить здоровье',
     effectStat: 'heal.amount',
     effectKind: 'flat',
   },
@@ -65,7 +60,6 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     sprite: 'AbilityVolley',
     unlockLevel: 8,
     description: 'Выпускает {volley.lanes} обычных стрел из случайных разных линий.',
-    unlockHint: 'Можно выстрелить сразу по нескольким линиям',
     effectStat: 'volley.lanes',
     effectKind: 'flat',
   },
@@ -86,8 +80,7 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     sprite: 'AbilityArmageddon',
     unlockLevel: 30,
     description:
-      'Через {armageddon.charge} с после применения сжигает всех пауков на поле.\nДействует {armageddon.duration} с и уничтожает также пауков, появляющихся в это время.',
-    unlockHint: 'Можно сжечь всех пауков на поле',
+      'Через {armageddon.charge} с после применения сжигает пауков на поле.\nДействует {armageddon.duration} с и уничтожает также пауков, появляющихся в это время. Антимагический панцирь сначала нужно сбить стрелой.',
     effectStat: 'armageddon.duration',
     effectKind: 'flat',
   },
@@ -152,7 +145,7 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     unlockLevel: 10,
     talent: 'lightningArrows',
     description:
-      'Заряжает всех лучников молнией. Число зарядов на лучника — {lightningArrows.charges}. Очередная выпущенная с линии стрела расходует заряд. При первом попадании такой стрелы молния совершает до {lightningArrows.jumps} дополнительных перескоков, выбирая случайную цель на соседней линии от текущей цели.',
+      'Заряжает всех лучников молнией. Число зарядов на лучника — {lightningArrows.charges}. Очередная выпущенная с линии стрела расходует заряд. При первом попадании такой стрелы молния совершает до {lightningArrows.jumps} дополнительных перескоков, выбирая случайную цель на соседней линии от текущей цели. Антимагический панцирь гасит молнию, даже если стрела сбивает его.',
   },
   lightningShield: {
     name: 'Щит молний',

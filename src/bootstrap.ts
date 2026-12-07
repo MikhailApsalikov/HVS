@@ -107,12 +107,23 @@ export function bootstrap(root: HTMLElement): () => void {
   engine.setCoinDropCallback((id, coins, jackpot) => {
     field.showCoinDrop(id, coins, jackpot);
   });
-  engine.setDamagePopCallback((id, hp, energy, blockedDamage, dodged, piercing, absorbedDamage) => {
-    field.showDamagePop(id, hp, energy, blockedDamage, dodged, piercing, absorbedDamage);
-    const state = engine.getState();
-    if (state && state.hp > 0 && state.hp / state.maxHp < 0.05)
-      audio.playSfx(SoundEffect.LOW_HP_WARNING);
-  });
+  engine.setDamagePopCallback(
+    (id, hp, energy, blockedDamage, dodged, piercing, absorbedDamage, breachLane) => {
+      field.showDamagePop(
+        id,
+        hp,
+        energy,
+        blockedDamage,
+        dodged,
+        piercing,
+        absorbedDamage,
+        breachLane,
+      );
+      const state = engine.getState();
+      if (state && state.hp > 0 && state.hp / state.maxHp < 0.05)
+        audio.playSfx(SoundEffect.LOW_HP_WARNING);
+    },
+  );
   engine.setResourceGainCallback((id, hp, energy, reason) => {
     field.showResourceGain(id, hp, energy, reason);
   });

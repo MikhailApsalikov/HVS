@@ -56,6 +56,7 @@ export function formatStat(id: StatId, value: number): string {
     id === 'goldenJackpotChance' ||
     id === 'breachRewardFraction' ||
     id === 'spawnProbability' ||
+    id === 'spiderTypeProbability' ||
     id === 'volleyKillRefund'
   )
     return formatPercent(value * 100);
@@ -193,7 +194,7 @@ export function attributeDescription(state: GameState, id: PrimaryStatId | 'armo
   }
   return `${title}${descriptionParagraphs(contributions.join('\n'))}`;
 }
-function abilityEffectDescription(id: AbilityId, stats: ResolvedStats): string {
+export function abilityEffectDescription(id: AbilityId, stats: ResolvedStats): string {
   const description = ABILITIES[id].description
     .split('\n')
     .filter((line) =>

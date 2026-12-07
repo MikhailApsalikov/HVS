@@ -387,7 +387,7 @@ describe('new defense talents through session commands', () => {
     expect(loaded.state.adrenalineShots).toBe(0);
     expect(loaded.state.adrenalineTimer).toBe(0);
     const current = snapshot(loaded);
-    expect(current.version).toBe(37);
+    expect(current.version).toBe(38);
     expect(snapshot(restore(parseSave(current)!))).toEqual(current);
   });
 

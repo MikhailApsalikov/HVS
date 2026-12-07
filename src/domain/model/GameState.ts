@@ -37,6 +37,12 @@ export interface ChainLightning {
   readonly delay: number;
 }
 
+export type BreachAttacker = Pick<Spider, 'id' | 'type' | 'originalType' | 'lane' | 'damage'>;
+export interface PendingBreachAttack extends BreachAttacker {
+  readonly remaining: number;
+  readonly attacksLeft: number;
+}
+
 export class GameState {
   phase: GamePhase = 'levelUp';
   fatalHit: { readonly spider: SpiderType; readonly damage: number } | null = null;
@@ -98,6 +104,7 @@ export class GameState {
   aimedFireWaves: readonly AimedFireWave[] = [];
   lightningCharges = Array.from({ length: WORLD.lanes }, () => 0);
   chainLightning: readonly ChainLightning[] = [];
+  pendingBreachAttacks: readonly PendingBreachAttack[] = [];
   antiAfkIdleTimer = 0;
   antiAfkStacks = 0;
   antiAfkRecoveryTimer = 0;
@@ -158,8 +165,11 @@ export class GameState {
     if (damage > 0 && spider.dying) this.onSpiderDefeated(spider);
     return damage;
   }
-  defeatSpider(spider: Spider): void {
-    if (spider.dying) return;
+  hitSpiderWithMagic(spider: Spider, power: number): void {
+    if (!spider.hasAntimagicShell) this.hitSpider(spider, power);
+  }
+  defeatSpiderWithMagic(spider: Spider): void {
+    if (spider.dying || spider.hasAntimagicShell) return;
     spider.startDying();
     this.onSpiderDefeated(spider);
   }

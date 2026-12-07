@@ -28,6 +28,7 @@ export type GameEvent =
       readonly spiderId: string;
       readonly hp: number;
       readonly energy: number;
+      readonly breachLane?: number;
       readonly blockedDamage?: number;
       readonly absorbedDamage?: number;
       readonly dodged?: boolean;

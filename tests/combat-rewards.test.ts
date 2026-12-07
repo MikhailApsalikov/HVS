@@ -77,12 +77,12 @@ describe('actual combat resource gain events through session commands', () => {
     session.drainEvents();
     const hp = session.state.hp;
     const spider = kill(session);
-    expect(session.state.stats.hpPerKill).toBe(17);
-    expect(session.state.hp).toBe(hp + 17);
+    expect(session.state.stats.hpPerKill).toBe(15);
+    expect(session.state.hp).toBe(hp + 15);
     expect(session.drainEvents()).toContainEqual({
       type: 'resourceGain',
       spiderId: spider.id,
-      hp: 17,
+      hp: 15,
       energy: 0,
       reason: 'kill',
     });

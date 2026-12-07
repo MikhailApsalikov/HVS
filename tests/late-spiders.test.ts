@@ -82,14 +82,14 @@ describe('late spider debuffs through session commands', () => {
     },
   );
 
-  it.each([55, 56, 75, 119])(
+  it.each([65, 66, 75, 119])(
     'applies both timers at current level %i and refreshes without stacking',
     (level) => {
       const { session } = arena(level);
       breach(session, 'diseased');
       breach(session, 'cursing');
       expect(session.state.diseaseTimer).toBeCloseTo(20 * (level - 54) - 0.001);
-      expect(session.state.curseTimer).toBe(20 * (level - 54));
+      expect(session.state.curseTimer).toBe(20 * (level - 64));
       const stats = session.state.stats;
       session.tick(3);
       breach(session, 'diseased');
@@ -337,7 +337,7 @@ describe('late spider saves and descriptions', () => {
     void [diseaseTimer, curseTimer];
     const previous = { ...saved, version: 29, state };
     const parsed = parseSave(previous)!;
-    expect(parsed.version).toBe(37);
+    expect(parsed.version).toBe(38);
     const migrated = {
       ...saved,
       arrows: saved.arrows.map((arrow) => ({ ...arrow, killEnergyBudget: undefined })),

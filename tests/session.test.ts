@@ -337,6 +337,10 @@ describe('enemy types and rewards', () => {
         titanium: [0.0448, 12],
         godArmor: [0.0384, 12],
         fast: [0.192, 6],
+        superFast: [0.272, 2],
+        twoHeadedFast: [0.192, 2],
+        threeHeaded: [0.064, 12],
+        antimagic: [0.064, 12],
         poisonous: [0.064, 12],
         diseased: [0.0384, 16],
         cursing: [0.0384, 16],
@@ -348,36 +352,6 @@ describe('enemy types and rewards', () => {
       expect([stats.speed, stats.damage]).toEqual(expected);
     },
   );
-  it.each([
-    ['burner', 5],
-    ['fat', 10],
-    ['tank', 15],
-    ['fast', 20],
-    ['ninja', 35],
-  ] as const)('unlocks %s at %s', (type, level) => {
-    const candidates = [
-      ['tank', 15],
-      ['burner', 5],
-      ['fast', 20],
-      ['poisonous', 8],
-      ['ninja', 35],
-    ] as const;
-    const rolls = [0];
-    for (const [candidate, unlock] of candidates) {
-      if (level < unlock) continue;
-      rolls.push(candidate === type ? 0 : 0.999999);
-      if (candidate === type) break;
-    }
-    if (type === 'fat') rolls.push(0.999999);
-    rolls.push(0.5, 0.5, 0.5);
-    const session = new GameSession('normal', () => rolls.shift() ?? 0.999999);
-    session.upgradeTalent('hunterMastery');
-    session.confirmLevelUp();
-    session.state.level = level;
-    session.refreshStats();
-    session.tick(0.02);
-    expect([...session.state.spiders.values()].map((spider) => spider.type)).toEqual([type]);
-  });
   it.each([0, 4, 8])('ninja jumps once without leaving the field from lane %s', (lane) => {
     const session = game(35);
     const spider = addSpider(session, 'ninja', lane, 0.3);

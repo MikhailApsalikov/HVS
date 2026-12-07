@@ -178,7 +178,7 @@ describe('player effect entities through session commands', () => {
     expect(state.activeEffects[1].details).toEqual({
       healingReceived: state.stats.healingReceived,
     });
-    expect(state.activeEffects[0].details).toEqual({ incomePercent: -63 });
+    expect(state.activeEffects[0].details).toEqual({ incomePercent: -100 });
     const poison = state.activeEffects[2];
     expect(poison).toMatchObject({
       name: 'Яд',
@@ -186,7 +186,7 @@ describe('player effect entities through session commands', () => {
       remaining: state.poisonTimer,
       stacks: 2,
       details: {
-        armorPercent: -53,
+        armorPercent: -36,
         tickDamage: state.stats['poison.tickDamage'],
         tickInterval: DEBUFFS.poison.interval,
         nextTick: state.poisonTickTimer,
@@ -260,7 +260,7 @@ describe('player effect entities through session commands', () => {
       session.tick(0.001);
     }
     const saved = snapshot(session);
-    expect(saved.version).toBe(37);
+    expect(saved.version).toBe(38);
     expect(saved.state).not.toHaveProperty('activeEffects');
     const loaded = restore(parseSave(JSON.parse(JSON.stringify(saved)))!, () => 0.999999);
     expect(loaded.state.activeEffects).toEqual(session.state.activeEffects);
