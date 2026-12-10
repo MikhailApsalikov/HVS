@@ -188,11 +188,11 @@ describe('magic talent update through session commands', () => {
       expect(newcomer.y).toBeCloseTo(0.08);
       session.tick(4);
       expect(spider.slowFactor).toBe(1);
-      expect(spider.y).toBeCloseTo(0.408);
+      expect(spider.y).toBeCloseTo(0.088 + 3 * 0.048 + 0.08);
       session.talents.loadFromSave([]);
       session.refreshStats();
       session.tick(0.5);
-      expect(spider.y).toBeCloseTo(0.458);
+      expect(spider.y).toBeCloseTo(0.362);
     },
   );
 

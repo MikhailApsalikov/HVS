@@ -30,8 +30,7 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     key: 'T',
     sprite: 'AbilityBlizzard',
     unlockLevel: 20,
-    description:
-      'На {blizzard.duration} с замедляет на {blizzard.slow} пауков, уже находящихся на поле в момент применения. Антимагический панцирь защищает от замедления.',
+    description: 'На {blizzard.duration} с замедляет на {blizzard.slow} пауков на поле.',
     effectStat: 'blizzard.duration',
     effectKind: 'flat',
   },
@@ -80,7 +79,7 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     sprite: 'AbilityArmageddon',
     unlockLevel: 30,
     description:
-      'Через {armageddon.charge} с после применения сжигает пауков на поле.\nДействует {armageddon.duration} с и уничтожает также пауков, появляющихся в это время. Антимагический панцирь сначала нужно сбить стрелой.',
+      'Через {armageddon.charge} с после применения сжигает пауков на поле.\nДействует {armageddon.duration} с и уничтожает также пауков, появляющихся в это время.',
     effectStat: 'armageddon.duration',
     effectKind: 'flat',
   },
@@ -145,7 +144,7 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     unlockLevel: 10,
     talent: 'lightningArrows',
     description:
-      'Заряжает всех лучников молнией. Число зарядов на лучника — {lightningArrows.charges}. Очередная выпущенная с линии стрела расходует заряд. При первом попадании такой стрелы молния совершает до {lightningArrows.jumps} дополнительных перескоков, выбирая случайную цель на соседней линии от текущей цели. Антимагический панцирь гасит молнию, даже если стрела сбивает его.',
+      'Заряжает всех лучников молнией. Число зарядов на лучника — {lightningArrows.charges}. Очередная выпущенная с линии стрела расходует заряд. При первом попадании такой стрелы молния совершает до {lightningArrows.jumps} дополнительных перескоков, выбирая случайную цель на соседней линии от текущей цели.',
   },
   lightningShield: {
     name: 'Щит молний',

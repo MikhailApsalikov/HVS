@@ -19,6 +19,13 @@ export const PLAYER_EFFECTS = {
     source: 'ability',
     removableByCleanser: true,
   },
+  blizzardSpawnSlow: {
+    name: TALENTS.iceArrows.name,
+    sprite: TALENTS.iceArrows.sprite,
+    kind: 'buff',
+    source: 'ability',
+    removableByCleanser: true,
+  },
   masochism: {
     name: TALENTS.masochism.name,
     sprite: TALENTS.masochism.sprite,

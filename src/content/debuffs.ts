@@ -44,9 +44,9 @@ export const DEBUFFS = {
     unlockLevel: 55,
     duration: 10,
     durationPerLevel: 1,
-    blockPercentPerLevel: 3,
-    agilityDodgePercentPerLevel: 1,
-    maxReductionPercent: 100,
+    blockPercentPerLevel: 0.6,
+    agilityDodgePercentPerLevel: 0.2,
+    maxReductionPercent: 20,
   },
 } as const;
 

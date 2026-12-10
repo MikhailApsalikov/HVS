@@ -200,13 +200,18 @@ describe('intellect thresholds and Lightning Shield', () => {
       expect(session.activateAbility('prep')).toBe('activated');
       expect(session.state.energy).toBe(100 + Math.floor(intellect / 3));
       expect(session.activateAbility('lightningShield')).toBe('activated');
-      expect(session.state.lightningShieldAbsorption).toBe(
-        3500 + Math.max(0, intellect - 300) * 10,
-      );
+      const shieldBonus = Math.max(0, intellect - 300) * 10;
+      expect(session.state.lightningShieldAbsorption).toBe(3500 + shieldBonus);
       expect(session.state.lightningShieldTimer).toBe(300);
       expect(session.state.getAbility('lightningShield').duration).toBe(300);
       expect(abilityDescription(session.state, 'lightningShield')).not.toContain('интеллект');
-      expect(attributeDescription(session.state, 'intellect')).toContain('сверх 300');
+      const tooltip = attributeDescription(session.state, 'intellect');
+      if (shieldBonus > 0) {
+        expect(tooltip).toContain(`Увеличивает прочность «Щита молний» на ${shieldBonus} единиц.`);
+        expect(tooltip.match(/«Щита молний»/g)).toHaveLength(1);
+      } else {
+        expect(tooltip).not.toContain('Щита молний');
+      }
       session.tick(300);
       expect(session.state.lightningShieldTimer).toBe(0);
       expect(session.state.lightningShieldAbsorption).toBe(0);
@@ -271,7 +276,7 @@ describe('permanent Recharge growth and save migration', () => {
     const saved = snapshot(session);
     const { rechargeUses: _uses, ...oldState } = saved.state;
     const migrated = parseSave({ ...saved, version: 28, state: oldState })!;
-    expect(migrated.version).toBe(38);
+    expect(migrated.version).toBe(39);
     const loaded = restore(migrated);
     expect(loaded.state.rechargeUses).toBe(0);
     expect(loaded.state.getAbility('recharge').remainingCooldown).toBe(240);

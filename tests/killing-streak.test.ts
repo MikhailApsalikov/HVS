@@ -366,7 +366,7 @@ describe('enthusiasm and improved streak', () => {
     const saved = snapshot(session);
     const { enthusiasmTimer: _timer, enthusiasmCharges: _charges, ...state } = saved.state;
     const migrated = parseSave({ ...saved, version: 36, state })!;
-    expect(migrated.version).toBe(38);
+    expect(migrated.version).toBe(39);
     const loaded = restore(migrated, () => 0.999999);
     expect(loaded.state.killingStreakStacks).toBe(4);
     expect(loaded.state.killingStreakProgress).toBe(1);
@@ -683,7 +683,7 @@ describe('shooting rebalance, tooltips and save compatibility', () => {
         },
       };
       const parsed = parseSave(previous)!;
-      expect(parsed.version).toBe(38);
+      expect(parsed.version).toBe(39);
       const session = restore(parsed, () => 0.999999);
       expect(session.state.killingStreakStacks).toBe(2);
       expect(session.state.killingStreakProgress).toBe((72 - 12 * Math.min(rank, 5)) / 2);

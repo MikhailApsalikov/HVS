@@ -10,6 +10,7 @@ export type PlayerEffectId =
   | 'lastHope'
   | 'stand'
   | 'lightningShield'
+  | 'blizzardSpawnSlow'
   | 'masochism'
   | 'enthusiasm'
   | 'learningShield'
@@ -104,6 +105,12 @@ const LIFECYCLES: Readonly<Record<PlayerEffectId, EffectLifecycle>> = {
     clear: (state) => {
       state.lightningShieldTimer = 0;
       state.lightningShieldAbsorption = 0;
+    },
+  },
+  blizzardSpawnSlow: {
+    read: (state) => ({ remaining: state.blizzardSpawnSlowTimer }),
+    clear: (state) => {
+      state.blizzardSpawnSlowTimer = 0;
     },
   },
   masochism: {

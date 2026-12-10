@@ -388,14 +388,28 @@ describe('piercing stun through session commands', () => {
     expect(loaded.state.isStunned).toBe(true);
   });
 
-  it('allows poison resistance to shorten stun by the normal debuff duration rules', () => {
-    const { session } = arena(61, [{ id: 'poisonResistance', rank: 5 }]);
-    hit(session);
-    expect(session.state.stunTimer).toBe(0.6);
-    session.tick(0.6);
-    hit(session);
-    expect(session.state.stunTimer).toBe(0.45);
-  });
+  it.each([
+    [1, 0.92, 0.69],
+    [2, 0.84, 0.63],
+    [3, 0.76, 0.57],
+    [4, 0.68, 0.51],
+    [5, 0.6, 0.45],
+  ])(
+    'applies poison resistance rank %i to stun and combines it with stun resistance',
+    (rank, first, second) => {
+      const { session } = arena(61, [{ id: 'poisonResistance', rank }]);
+      const hasPoisonResistanceBuff = () =>
+        session.state.activeEffects.some(({ id }) => id === 'poisonResistance');
+      expect(hasPoisonResistanceBuff()).toBe(true);
+      hit(session);
+      expect(session.state.stunTimer).toBe(first);
+      expect(hasPoisonResistanceBuff()).toBe(false);
+      session.tick(first);
+      expect(hasPoisonResistanceBuff()).toBe(true);
+      hit(session);
+      expect(session.state.stunTimer).toBe(second);
+    },
+  );
 
   it('retains stun resistance when a cleanser removes other buffs', () => {
     const { session } = arena();
@@ -451,7 +465,7 @@ describe('stun save compatibility', () => {
       state,
     })!;
     expect(parsed).not.toBeNull();
-    expect(parsed.version).toBe(38);
+    expect(parsed.version).toBe(39);
     const loaded = restore(parsed);
     expect(loaded.state.stunTimer).toBe(0);
     expect(loaded.state.eagleEyeShots).toBe(5);

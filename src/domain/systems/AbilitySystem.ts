@@ -38,6 +38,10 @@ const EFFECTS: Record<AbilityId, Effect> = {
   },
   blizzard: (state) => {
     state.blizzardTimer = state.stats['blizzard.duration'];
+    state.blizzardSpawnSlowTimer = Math.min(
+      state.blizzardTimer,
+      state.stats['iceArrows.blizzardSpawnSlowDuration'],
+    );
     for (const spider of state.spiders.values())
       spider.applySlow(1 - state.stats['blizzard.slow'], state.blizzardTimer);
   },
@@ -151,7 +155,8 @@ export function tickAbilities(state: GameState, dt: number): number {
   state.eagleEyeTimer = Math.max(0, state.eagleEyeTimer - dt);
   if (state.eagleEyeTimer === 0) state.eagleEyeShots = 0;
   state.blizzardTimer = Math.max(0, state.blizzardTimer - dt);
-  for (const spider of state.spiders.values()) spider.tickSlow(dt);
+  const spawnSlowRemaining = state.blizzardSpawnSlowTimer - dt;
+  state.blizzardSpawnSlowTimer = spawnSlowRemaining > 1e-9 ? spawnSlowRemaining : 0;
   if (state.armageddonPhase === 'none') return 0;
   const burnEndsIn =
     state.armageddonTimer +

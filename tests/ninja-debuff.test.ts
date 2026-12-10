@@ -3,6 +3,7 @@ import { GameSession } from '../src/domain/GameSession.js';
 import { parseSave, restore, snapshot } from '../src/domain/save.js';
 import { PRIMARY_GROWTH } from '../src/domain/rules/stats.js';
 import { activeDebuffs, playerEffectDescription } from '../src/ui/presenters.js';
+import { spiderTooltip } from '../src/ui/spiderPresentation.js';
 import { addSpider } from './helpers.js';
 
 function arena(level = 55) {
@@ -44,19 +45,19 @@ describe('jumping spider disorientation through the session API', () => {
   });
 
   it.each([
-    [55, 10, 3, 1],
-    [56, 11, 6, 2],
-    [88, 43, 100, 34],
-    [154, 109, 100, 100],
+    [55, 10, 0.6, 0.2],
+    [56, 11, 1.2, 0.4],
+    [88, 43, 20, 6.8],
+    [154, 109, 20, 20],
   ])(
-    'at level %i lasts %i seconds and reduces block by %i%% and agility dodge by %i%%',
+    'at level %i lasts %i seconds and reduces block by %s%% and agility dodge by %s%%',
     (level, duration, blockPercent, dodgePercent) => {
       const session = arena(level);
       const { agility, shootCooldown, arrowSpeed } = session.state.stats;
       breach(session);
       expect(session.state.disorientationTimer).toBe(duration);
       expect(session.state.stats).toMatchObject({ agility, shootCooldown, arrowSpeed });
-      expect(session.state.stats.blockChance).toBeCloseTo(0.6 * (1 - blockPercent / 100));
+      expect(session.state.stats.blockChance).toBeCloseTo(0.6 * (1 - blockPercent / 100), 6);
       expect(session.state.stats.dodgeChance).toBeCloseTo(
         (0.1 + 0.0225 * (1 - dodgePercent / 100)) * 1.5,
         6,
@@ -71,8 +72,8 @@ describe('jumping spider disorientation through the session API', () => {
         remaining: duration,
         stacks: null,
         details: {
-          blockReductionPercent: blockPercent,
-          agilityDodgeReductionPercent: dodgePercent,
+          blockReductionPercent: expect.closeTo(blockPercent, 10),
+          agilityDodgeReductionPercent: expect.closeTo(dodgePercent, 10),
         },
       });
       expect(playerEffectDescription(session.state.activeEffects[0])).toContain(
@@ -84,6 +85,14 @@ describe('jumping spider disorientation through the session API', () => {
     },
   );
 
+  it('shows readable fractional penalties in the ninja spider tooltip', () => {
+    const session = arena(57);
+    const spider = addSpider(session, 'ninja');
+    expect(spiderTooltip(spider, session.state)).toContain(
+      'снижает шанс блока на 1,8% и вклад ловкости в уклонение на 0,6%',
+    );
+  });
+
   it('reduces the block granted by last hope as well as the ordinary block chance', () => {
     const session = arena();
     session.talents.loadFromSave([{ id: 'lastHope', rank: 1 }]);
@@ -91,7 +100,7 @@ describe('jumping spider disorientation through the session API', () => {
     expect(session.activateAbility('lastHope')).toBe('activated');
     const chance = session.state.stats.blockChance;
     breach(session, 10000);
-    expect(session.state.stats.blockChance).toBeCloseTo(chance * 0.97);
+    expect(session.state.stats.blockChance).toBeCloseTo(chance * 0.994, 6);
   });
 
   it('refreshes its duration without stacking the penalties and restores chances exactly on expiry', () => {
@@ -119,8 +128,8 @@ describe('jumping spider disorientation through the session API', () => {
     session.refreshStats();
     breach(session);
     expect(session.state.disorientationTimer).toBe(6.6);
-    expect(session.state.stats.blockChance).toBe(0.564);
-    expect(session.state.stats.dodgeChance).toBe(0.183075);
+    expect(session.state.stats.blockChance).toBe(0.5928);
+    expect(session.state.stats.dodgeChance).toBe(0.183615);
     session.tick(6.6);
     expect(session.state.disorientationTimer).toBe(0);
   });
@@ -205,7 +214,7 @@ describe('disorientation save compatibility', () => {
     const previous = { ...current, abilities: current.abilities.slice(0, 12), version: 22, state };
     const parsed = parseSave(previous)!;
     expect(parsed).not.toBeNull();
-    expect(parsed.version).toBe(38);
+    expect(parsed.version).toBe(39);
     expect(parsed.state.disorientationTimer).toBe(0);
     expect(snapshot(restore(parsed))).toEqual({
       ...current,

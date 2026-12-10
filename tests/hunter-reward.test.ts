@@ -40,7 +40,7 @@ describe('hunter reward through session commands', () => {
     expect(session.state.stats.goldenJackpotChance).toBeCloseTo(rank * 0.2);
     expect(kill(session)).toMatchObject({ jackpot: true });
     expect(session.state.hunterRewardTimer).toBe(15);
-    expect(session.state.stats).toMatchObject({ armor: 150, coinsPerSec: 6 });
+    expect(session.state.stats).toMatchObject({ armor: 200, coinsPerSec: 6 });
   });
 
   it.each([0, 1, 2, 3, 4])(
@@ -98,10 +98,10 @@ describe('hunter reward through session commands', () => {
     expect(session.state.hunterRewardTimer).toBe(8);
     kill(session);
     expect(session.state.hunterRewardTimer).toBe(15);
-    expect(session.state.stats).toMatchObject({ armor: 150, coinsPerSec: 6 });
+    expect(session.state.stats).toMatchObject({ armor: 200, coinsPerSec: 6 });
     session.tick(14.99);
     expect(session.state.hunterRewardTimer).toBeCloseTo(0.01);
-    expect(session.state.stats.armor).toBe(150);
+    expect(session.state.stats.armor).toBe(200);
     session.tick(0.01);
     expect(session.state.hunterRewardTimer).toBe(0);
     expect(session.state.stats).toMatchObject({ armor: 100, coinsPerSec: 4 });
@@ -128,7 +128,7 @@ describe('hunter reward through session commands', () => {
     ]);
     session.refreshStats();
     kill(session);
-    expect(session.state.stats).toMatchObject({ armor: 188, coinsPerSec: 7.5 });
+    expect(session.state.stats).toMatchObject({ armor: 250, coinsPerSec: 7.5 });
     session.tick(15);
     expect(session.state.stats).toMatchObject({ armor: 125, coinsPerSec: 5 });
   });
@@ -140,7 +140,7 @@ describe('hunter reward through session commands', () => {
     addSpider(session, 'poisonous', 2, 1, 100);
     session.tick(0.001);
     // At level 50, golden stops passive income and one poison stack reduces armor by 13%.
-    expect(session.state.stats).toMatchObject({ armor: 131, coinsPerSec: 0 });
+    expect(session.state.stats).toMatchObject({ armor: 174, coinsPerSec: 0 });
     expect(session.state.hunterRewardTimer).toBeGreaterThan(0);
     addSpider(session, 'cleanser', 3, 1, 0);
     session.tick(0.001);

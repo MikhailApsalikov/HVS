@@ -3,7 +3,7 @@ import { helpContent, HELP_SECTIONS } from '../src/ui/helpContent.js';
 import { ITEM_CATALOG } from '../src/content/items.js';
 import { TALENTS } from '../src/content/talents.js';
 import { SPIDERS, spiderName } from '../src/content/spiders.js';
-import { escapeHtml } from '../src/ui/presenters.js';
+import { abilityDescription, escapeHtml } from '../src/ui/presenters.js';
 import { SPIDER_SPRITE_MAP, spiderImageUrl } from '../src/ui/spiderSprites.js';
 import { ABILITIES } from '../src/content/abilities.js';
 import { GameSession } from '../src/domain/GameSession.js';
@@ -69,6 +69,19 @@ describe('first-time player handbook', () => {
       'Паук с титановым панцирем',
       'Паук с панцирем богов',
     ]);
+  });
+
+  it('describes the antimagic shell in the spider entry and omits it from ability descriptions', () => {
+    const help = helpContent();
+    const abilities = help.split('id="help-abilities"')[1].split('id="help-talents"')[0];
+    const spider = help.split('Паук с антимагическим панцирем</summary>')[1].split('</details>')[0];
+    expect(abilities).not.toMatch(/панцир/i);
+    expect(spider).toContain('Панцирь защищает от магии, включая замедление и обездвиживание.');
+    expect(spider).toContain('Если «Армагеддон» всё ещё действует, он сразу его сжигает.');
+    expect(spider).toContain('Панцирь гасит молнию, даже если стрела сбивает его.');
+    const session = new GameSession('normal', () => 0.5, { level: 60 });
+    for (const id of ['blizzard', 'armageddon', 'lightningArrows'] as const)
+      expect(abilityDescription(session.state, id)).not.toMatch(/панцир/i);
   });
 
   it('explains the poison at unlock, inactivity exemptions and critical kill rewards', () => {

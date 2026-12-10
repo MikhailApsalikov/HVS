@@ -281,6 +281,15 @@ describe('application orchestration', () => {
 });
 
 describe('presentation uses the actual resolved stats', () => {
+  it('shows the current intellect bonus to Preparation once', () => {
+    const session = game();
+    session.state.character.setBase('intellect', 54);
+    session.refreshStats();
+    const tooltip = attributeDescription(session.state, 'intellect');
+    expect(tooltip).toContain('«Подготовка» мгновенно восстанавливает на 18 энергии больше.');
+    expect(tooltip.match(/«Подготовк[аи]»/g)).toHaveLength(1);
+  });
+
   it('rounds countdowns up and keeps the precision of duration modifiers', () => {
     expect(formatSeconds(5.01)).toBe('6');
     expect(formatSeconds(0)).toBe('0');

@@ -28,6 +28,12 @@ interface SpiderDefinition {
 }
 
 const fastSpeedPercent = 200;
+export const ICE_VULNERABLE_SPIDERS: ReadonlySet<SpiderType> = new Set([
+  'fast',
+  'twoHeadedFast',
+  'superFast',
+  'ninja',
+]);
 
 export const SPIDERS: Readonly<Record<SpiderType, SpiderDefinition>> = {
   normal: { name: 'Обычный', unlockLevel: 1, speedPercent: 0, damagePercent: 0, hits: 1 },

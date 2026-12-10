@@ -5,6 +5,7 @@ import type { RandomSource } from '../rules/random.js';
 import { FIRE_EXPLOSION, ICE_ARROWS, LIGHTNING_SHIELD, MAGIC_HIT_DAMAGE } from '../rules/stats.js';
 import { WORLD } from '../rules/world.js';
 import { randomInt } from '../rules/random.js';
+import { ICE_VULNERABLE_SPIDERS } from '../../content/spiders.js';
 
 function lightningTarget(
   state: GameState,
@@ -22,64 +23,54 @@ function lightningTarget(
 }
 
 /** Absorption runs only on damage left after avoidance, armor and block. */
-export function absorbLightningShield(
-  state: GameState,
-  damage: number,
-  lane: number | null,
-  random: RandomSource,
-  emit: EmitEvent,
-): number {
+export function absorbLightningShield(state: GameState, damage: number): number {
   if (damage <= 0 || state.lightningShieldTimer === 0 || state.lightningShieldAbsorption === 0)
     return 0;
   const absorbed = Math.min(damage, state.lightningShieldAbsorption);
   state.lightningShieldAbsorption -= absorbed;
   if (state.lightningShieldAbsorption === 0) state.lightningShieldTimer = 0;
-  if (
-    state.talentAbilities.has('lightningArrows') &&
-    state.lightningShieldProcCooldown === 0 &&
-    state.energy > LIGHTNING_SHIELD.energyThreshold
-  ) {
-    const targets =
-      lane === null
-        ? [...state.spiders.values()].filter((spider) => !spider.dying && !spider.reachedCastle)
-        : [];
-    const target =
-      lane === null
-        ? targets.length > 0
-          ? targets[randomInt(random, 0, targets.length - 1)]
-          : undefined
-        : lightningTarget(state, lane, null, random);
-    if (target) {
-      state.spendEnergy(state.stats['lightningShield.procCost']);
-      emit({
-        type: 'lightning',
-        from: { lane: lane ?? target.lane, y: 1 },
-        to: { lane: target.lane, y: target.y },
-      });
-      state.hitSpiderWithMagic(target, MAGIC_HIT_DAMAGE);
-      startChainLightning(
-        state,
-        target,
-        state.stats['lightningArrows.jumps'] - 1,
-        state.stats['lightningArrows.delay'],
-        random,
-      );
-      state.lightningShieldProcCooldown = state.stats['lightningShield.procCooldown'];
-    }
-  }
   return absorbed;
 }
 
-/** A single roll: the adjacent-lane chance is part of the total proc chance. */
-export function applyIceArrows(state: GameState, lane: number, random: RandomSource): void {
-  const chance = state.stats['iceArrows.chance'];
-  if (chance === 0) return;
-  const roll = random();
-  if (roll >= chance) return;
-  const reach = roll < state.stats['iceArrows.adjacentChance'] ? 1 : 0;
+export function retaliateWithLightningShield(
+  state: GameState,
+  lane: number,
+  random: RandomSource,
+  emit: EmitEvent,
+): void {
+  if (
+    !state.talentAbilities.has('lightningArrows') ||
+    state.lightningShieldProcCooldown > 0 ||
+    state.energy <= LIGHTNING_SHIELD.energyThreshold
+  )
+    return;
+  const target = lightningTarget(state, lane, null, random);
+  if (!target) return;
+  state.spendEnergy(state.stats['lightningShield.procCost']);
+  emit({
+    type: 'lightning',
+    from: { lane, y: 1 },
+    to: { lane: target.lane, y: target.y },
+  });
+  state.hitSpiderWithMagic(target, MAGIC_HIT_DAMAGE);
+  startChainLightning(
+    state,
+    target,
+    state.stats['lightningArrows.jumps'] - 1,
+    state.stats['lightningArrows.delay'],
+    random,
+  );
+  state.lightningShieldProcCooldown = state.stats['lightningShield.procCooldown'];
+}
+
+export function applyIceArrows(state: GameState, hit: Spider, random: RandomSource): void {
+  const vulnerable = ICE_VULNERABLE_SPIDERS.has(hit.originalType);
+  const chance = state.stats[vulnerable ? 'iceArrows.fastChance' : 'iceArrows.chance'];
+  if (chance === 0 || random() >= chance) return;
+  const duration = vulnerable ? ICE_ARROWS.fastDuration : ICE_ARROWS.duration;
   for (const spider of state.spiders.values()) {
-    if (!spider.dying && !spider.hasAntimagicShell && Math.abs(spider.lane - lane) <= reach)
-      spider.rootTimer = ICE_ARROWS.duration;
+    if (!spider.dying && !spider.hasAntimagicShell && Math.abs(spider.lane - hit.lane) <= 1)
+      spider.rootTimer = Math.max(spider.rootTimer, duration);
   }
 }
 
@@ -134,20 +125,17 @@ export function tickChainLightning(
   }
 }
 
-/** Only direct projectile kills may trigger an explosion; its own kills never enter this list. */
+/** Roll only for direct projectile impacts. */
 export function resolveArrowExplosions(
   state: GameState,
-  arrowKills: readonly Spider[],
+  arrowHits: readonly Spider[],
   random: RandomSource,
   emit: EmitEvent,
 ): void {
-  for (const source of arrowKills) {
-    if (
-      source.reachedCastle ||
-      state.stats['fireExplosion.chance'] === 0 ||
-      random() >= state.stats['fireExplosion.chance']
-    )
-      continue;
+  const chance = state.stats['fireExplosion.chance'];
+  if (chance === 0) return;
+  for (const source of arrowHits) {
+    if (random() >= chance) continue;
     const radius = state.stats['fireExplosion.radius'];
     emit({
       type: 'fireExplosion',

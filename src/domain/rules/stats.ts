@@ -45,7 +45,7 @@ export const KILLING_STREAK = { maxStacks: 12, decayInterval: 1.5 } as const;
 export const ENTHUSIASM = { duration: 30, unlimitedRank: 5 } as const;
 export const AIMED_FIRE = { firstDelay: 1, interval: 2 } as const;
 export const MAGIC_HIT_DAMAGE = 1;
-export const ICE_ARROWS = { duration: 4 } as const;
+export const ICE_ARROWS = { duration: 2, fastDuration: 4 } as const;
 export const FIRE_EXPLOSION = {
   chance: 0.35,
   adjacentRank: 6,
@@ -77,7 +77,7 @@ export function aimedFireDuration(waves: number): number {
 }
 export const BURNER_ENERGY_PER_LEVEL = 2;
 export const GOLDEN_SPIDER_REWARD = { base: 50, perLevel: 5 } as const;
-export const HUNTER_REWARD = { duration: 15, incomePercent: 50, armorPercent: 50 } as const;
+export const HUNTER_REWARD = { duration: 15, incomePercent: 50, armorPercent: 100 } as const;
 export const SPIDER_SPAWN = {
   minimumLevel: 40,
   levelScale: 20,
@@ -199,7 +199,12 @@ export const STATS = {
   permafrostSlow: stat('Замедление: Вечная мерзлота', 0, { ...probability, max: 0.4 }),
   globalSpiderSlow: stat('Замедление пауков от предметов', 0, probability),
   'iceArrows.chance': stat('Шанс: Ледяные стрелы', 0, probability),
-  'iceArrows.adjacentChance': stat('Шанс соседних линий: Ледяные стрелы', 0, probability),
+  'iceArrows.fastChance': stat(
+    'Шанс при попадании в быстрого паука: Ледяные стрелы',
+    0,
+    probability,
+  ),
+  'iceArrows.blizzardSpawnSlowDuration': stat('Замедление новых пауков: Вьюга, с', 0, duration),
   spiderDamage: stat('Урон паука', SPIDER_DAMAGE.base, integer),
   burnerEnergy: stat('Сжигание энергии', 90, integer),
   'freeze.cost': stat('Стоимость: Заморозка времени', 25, integer),

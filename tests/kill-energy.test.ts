@@ -292,7 +292,7 @@ describe('per-arrow kill energy budgets', () => {
               ? { ...saved, version, state: version37State }
               : saved;
       const parsed = parseSave(previous)!;
-      expect(parsed.version).toBe(38);
+      expect(parsed.version).toBe(39);
       if (version >= 36) expect(parsed).toEqual(saved);
       const resumed = restore(parsed, () => 0);
       resumed.tick(3);

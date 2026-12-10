@@ -91,6 +91,7 @@ const STATE_FIELDS = [
   'antiAfkStacks',
   'antiAfkRecoveryTimer',
   'blizzardTimer',
+  'blizzardSpawnSlowTimer',
   'armageddonPhase',
   'armageddonTimer',
   'coinAccumulator',
@@ -146,7 +147,7 @@ interface SavedCooldown {
   readonly remainingCooldown: number;
 }
 export interface SaveData {
-  readonly version: 38;
+  readonly version: 39;
   readonly difficulty: Difficulty;
   readonly state: SavedState;
   readonly talents: readonly { id: TalentId; rank: number }[];
@@ -179,7 +180,7 @@ export function snapshot(session: GameSession): SaveData {
     return id;
   };
   return {
-    version: 38,
+    version: 39,
     difficulty: state.difficulty,
     state: {
       ...fields,
@@ -284,6 +285,7 @@ export function restore(data: SaveData, random?: RandomSource): GameSession {
       ...criticalShotBuffs,
       enthusiasmTimer: data.version >= 37 ? data.state.enthusiasmTimer : 0,
       enthusiasmCharges: data.version >= 37 ? data.state.enthusiasmCharges : 0,
+      blizzardSpawnSlowTimer: data.version >= 39 ? data.state.blizzardSpawnSlowTimer : 0,
     },
   );
   state.poisonDamage = [...data.state.poisonDamage];
@@ -482,7 +484,8 @@ export function parseSave(value: unknown): SaveData | null {
         (state.masochismTimer > 0 && state.masochismRank === 0) ||
         state.agileCriticalShotTimer > state.stats['agileCriticalShot.duration'] ||
         (state.improvedCriticalShotStacks > 0 && state.improvedCriticalShotRank === 0) ||
-        state.prepTimer > state.stats['prep.duration']
+        state.prepTimer > state.stats['prep.duration'] ||
+        state.blizzardSpawnSlowTimer > state.stats['iceArrows.blizzardSpawnSlowDuration']
       )
         return null;
     }
@@ -498,7 +501,7 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
   if (
     ![
       3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
-      28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38,
+      28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39,
     ].includes(value.version as number) ||
     !object(value.state)
   )
@@ -758,6 +761,12 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
     'nextEntityId',
   ];
   if (!numeric.every((key) => number(state[key]))) return null;
+  if (
+    (value.version as number) >= 39 &&
+    (!number(state.blizzardSpawnSlowTimer) ||
+      state.blizzardSpawnSlowTimer > (state.blizzardTimer as number))
+  )
+    return null;
   if ((value.version as number) >= 5 && !number(state.lastHopeTimer)) return null;
   if (
     (value.version as number) >= 8 &&
@@ -880,7 +889,7 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
         ((value.version as number) < 36 ||
           (number(entry.killEnergy) && (entry.killEnergy === 0 || entry.killedByArrow === true))) &&
         ((value.version as number) < 27 ||
-          (number(entry.rootTimer) && entry.rootTimer <= ICE_ARROWS.duration)) &&
+          (number(entry.rootTimer) && entry.rootTimer <= ICE_ARROWS.fastDuration)) &&
         ((value.version as number) < 12
           ? typeof entry.hasJumped === 'boolean'
           : integer(entry.jumpsMade) &&
@@ -1021,7 +1030,7 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
   if (value.version === 27) return snapshot(restore(value as unknown as SaveData));
   if (value.version === 28) return snapshot(restore(value as unknown as SaveData));
   if (value.version === 29) return snapshot(restore(value as unknown as SaveData));
-  if ([30, 31, 32, 33, 34, 35, 36, 37].includes(value.version as number))
+  if ([30, 31, 32, 33, 34, 35, 36, 37, 38].includes(value.version as number))
     return snapshot(restore(value as unknown as SaveData));
   return value as unknown as SaveData;
 }

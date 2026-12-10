@@ -110,6 +110,7 @@ export class GameState {
   antiAfkRecoveryTimer = 0;
   readonly talentAbilities = new Set<AbilityId>();
   blizzardTimer = 0;
+  blizzardSpawnSlowTimer = 0;
   armageddonPhase: ArmageddonPhase = 'none';
   armageddonTimer = 0;
   coinAccumulator = 0;

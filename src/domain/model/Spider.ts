@@ -54,17 +54,22 @@ export class Spider {
   }
   move(dt: number, passiveSlow: number, itemSlow: number): void {
     this.previousY = this.y;
-    const movingTime = Math.max(0, dt - this.rootTimer);
+    const rootedTime = Math.min(dt, this.rootTimer);
+    const movingTime = dt - rootedTime;
+    const slowedTime = Math.max(0, Math.min(dt, this.slowTimer) - rootedTime);
     const rootRemaining = this.rootTimer - dt;
     this.rootTimer = rootRemaining > 1e-9 ? rootRemaining : 0;
-    this.y += this.effectiveSpeed(passiveSlow, itemSlow) * movingTime;
+    if (slowedTime > 0) this.y += this.effectiveSpeed(passiveSlow, itemSlow) * slowedTime;
+    this.tickSlow(dt);
+    if (movingTime > slowedTime)
+      this.y += this.effectiveSpeed(passiveSlow, itemSlow) * (movingTime - slowedTime);
   }
   applySlow(factor: number, duration: number): void {
     if (this.hasAntimagicShell) return;
     this.slowFactor = factor;
     this.slowTimer = duration;
   }
-  tickSlow(dt: number): void {
+  private tickSlow(dt: number): void {
     this.slowTimer = Math.max(0, this.slowTimer - dt);
     if (this.slowTimer === 0) this.slowFactor = 1;
   }

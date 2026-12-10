@@ -144,7 +144,7 @@ describe('defense requirements and compatibility', () => {
       state: { ...state, adrenalineTimer: 18, adrenalineShots: 19 },
       archers: current.archers.map(() => ({ duration: 3, remainingCooldown: 1 })),
     })!;
-    expect(data.version).toBe(38);
+    expect(data.version).toBe(39);
     const loaded = restore(data, () => 0);
     expect(loaded.state.bestDefenseCooldown).toBe(0);
     expect(loaded.state.adrenalineTimer).toBe(18);

@@ -4,7 +4,6 @@ import type { PlayerEffect } from '../domain/model/PlayerEffect.js';
 import type { ResolvedStats, StatId, StatModifier, PrimaryStatId } from '../domain/rules/stats.js';
 import {
   ANTI_AFK,
-  ATTRIBUTE_RULES,
   STATS,
   MASOCHISM,
   INITIAL_ASSISTANCE,
@@ -49,7 +48,7 @@ export function formatStat(id: StatId, value: number): string {
     id === 'globalSpiderSlow' ||
     id === 'fireExplosion.chance' ||
     id === 'iceArrows.chance' ||
-    id === 'iceArrows.adjacentChance' ||
+    id === 'iceArrows.fastChance' ||
     id === 'spiderDebuffResistance' ||
     id === 'healingReceived' ||
     id === 'jackpotChance' ||
@@ -173,13 +172,6 @@ export function attributeDescription(state: GameState, id: PrimaryStatId | 'armo
         (effect.stat === 'blockPower' || effect.value !== 0),
     )
     .map(attributeEffectDescription);
-  if (id === 'intellect') {
-    const rules = ATTRIBUTE_RULES.intellect;
-    contributions.push(
-      `Каждые ${rules.prepStep} полные единицы интеллекта повышают эффективность «Подготовки» на ${rules.prepPerStep}.`,
-      `Каждая единица интеллекта сверх ${rules.shieldAbsorptionThreshold} увеличивает прочность «Щита молний» на ${rules.shieldAbsorptionPerPoint}.`,
-    );
-  }
   for (const talentId of TALENT_ORDER) {
     const { scaling, name } = TALENTS[talentId];
     if (scaling?.attribute !== id) continue;
@@ -328,6 +320,8 @@ function playerEffectDetail(effect: PlayerEffect): string {
       return 'Неуязвимость';
     case 'lightningShield':
       return `Поглощает ещё ${effect.details!.absorption} урона.`;
+    case 'blizzardSpawnSlow':
+      return 'Пока действует эффект, «Вьюга» замедляет и новых пауков.';
     case 'masochism':
       return `Ловкость увеличена на ${effect.details!.agility}.`;
     case 'enthusiasm':

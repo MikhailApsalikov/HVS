@@ -131,11 +131,11 @@ describe('magic armor through session commands', () => {
         expect(effect.details).toMatchObject({ healingReceived: 0.745 });
       } else if (type === 'ninja') {
         expect(session.state.disorientationTimer).toBe(15);
-        expect(session.state.stats.blockChance).toBe(0.546);
-        expect(session.state.stats.dodgeChance).toBe(0.182738);
+        expect(session.state.stats.blockChance).toBe(0.5892);
+        expect(session.state.stats.dodgeChance).toBe(0.183548);
         expect(effect.details).toMatchObject({
-          blockReductionPercent: 9,
-          agilityDodgeReductionPercent: 3,
+          blockReductionPercent: expect.closeTo(1.8, 10),
+          agilityDodgeReductionPercent: expect.closeTo(0.6, 10),
         });
       } else {
         expect(session.state.poisonTimer).toBe(28);
@@ -165,8 +165,8 @@ describe('magic armor through session commands', () => {
       if (type === 'golden') expect(session.state.stats.coinsPerSec).toBeCloseTo(coinsPerSec * 0.5);
       else if (type === 'fast') expect(session.state.stats.healingReceived).toBe(0.5);
       else if (type === 'ninja') {
-        expect(session.state.stats.blockChance).toBe(0.3);
-        expect(session.state.stats.dodgeChance).toBe(0.166875);
+        expect(session.state.stats.blockChance).toBe(0.54);
+        expect(session.state.stats.dodgeChance).toBe(0.180375);
       } else {
         breach(session, type, 100);
         expect(session.state.stats.armor).toBe(Math.round(armor * 0.5));
@@ -220,7 +220,7 @@ describe('magic armor through session commands', () => {
     expect(session.state.stats.spiderDebuffResistance).toBe(0.75);
     expect(session.state.stats.coinsPerSec).toBe(3.3);
     expect(session.state.stats.healingReceived).toBe(0.8725);
-    expect(session.state.stats.blockChance).toBe(0.573);
+    expect(session.state.stats.blockChance).toBe(0.5946);
     expect(session.state.stats['poison.tickDamage']).toBe(3.03);
     session.state.character.setModifiers('test:intellect-item', [
       { stat: 'intellect', kind: 'flat', value: 1000 },
@@ -323,8 +323,8 @@ describe('magic armor through session commands', () => {
       .join('\n');
     for (const description of [descriptions, details]) {
       expect(description).toContain('Пассивный доход уменьшен на 85.05%.');
-      expect(description).toContain('Шанс блока уменьшен на 15.309%.');
-      expect(description).toContain('Шанс уклонения от ловкости уменьшен на 5.103%.');
+      expect(description).toContain('Шанс блока уменьшен на 3.0618%.');
+      expect(description).toContain('Шанс уклонения от ловкости уменьшен на 1.0206%.');
       expect(description).toContain('Броня уменьшена на 15.309%.');
       expect(description).not.toMatch(/\d+\.\d{5,}%/);
     }

@@ -207,6 +207,8 @@ describe('Lightning Shield through session commands', () => {
 
   it('costs no energy, scales above 300 intellect and expires after five minutes', () => {
     const session = arena(shield);
+    session.state.character.setBase('intellect', 300);
+    session.refreshStats();
     session.state.energy = 0;
     expect(session.activateAbility('lightningShield')).toBe('activated');
     const capacity = 3500 + Math.max(0, session.state.stats.intellect - 300) * 10;
@@ -216,7 +218,9 @@ describe('Lightning Shield through session commands', () => {
     expect(abilityDescription(session.state, 'lightningShield')).toContain(
       `На 5 минут даёт щит, поглощающий до ${capacity} единиц урона.`,
     );
-    expect(attributeDescription(session.state, 'intellect')).toContain('Щита молний');
+    expect(attributeDescription(session.state, 'intellect')).toContain(
+      `Увеличивает прочность «Щита молний» на ${capacity - 3500} единиц.`,
+    );
     expect(
       playerEffectDescription(
         session.state.activeEffects.find((effect) => effect.id === 'lightningShield')!,
@@ -423,22 +427,49 @@ describe('Lightning Shield through session commands', () => {
     expect(session.state.lightningShieldAbsorption).toBe(0);
   });
 
-  it('starts a poison-triggered response chain at the poison tick, with the full jump delay', () => {
+  it('absorbs poison ticks without spending energy or starting a response', () => {
     const session = arena([...shield, ...lightning, { id: 'improvedLightning', rank: 1 }]);
     addSpider(session, 'poisonous', 4, 1, 100);
     session.tick(0.001);
     session.activateAbility('lightningShield');
+    const capacity = session.state.lightningShieldAbsorption;
+    const hp = session.state.hp;
+    const energy = session.state.energy;
     const first = addSpider(session, 'megaFat', 5, 0.1);
     const second = addSpider(session, 'megaFat', 6, 0.1);
     first.hits = second.hits = 100;
     session.tick(2);
-    expect(first.hits + second.hits).toBe(199);
-    expect(session.state.chainLightning[0].remaining).toBe(0.6);
-    session.tick(0.599);
-    expect(first.hits + second.hits).toBe(199);
-    session.tick(0.001);
-    expect(first.hits + second.hits).toBe(198);
+    expect(first.hits + second.hits).toBe(200);
+    expect(session.state.hp).toBe(hp);
+    expect(session.state.energy).toBe(energy);
+    expect(session.state.lightningShieldAbsorption).toBeLessThan(capacity);
+    expect(session.state.lightningShieldProcCooldown).toBe(0);
+    expect(session.state.chainLightning).toEqual([]);
+    expect(session.drainEvents().map(({ type }) => type)).not.toContain('lightning');
   });
+
+  it.each([true, false])(
+    'bypasses Lightning Shield only while the antimagic shell is intact: %s',
+    (intact) => {
+      const session = arena([...shield, ...lightning]);
+      session.activateAbility('lightningShield');
+      const attacker = addSpider(session, 'antimagic', 4, 0.95, 100);
+      const neighbor = addSpider(session, 'megaFat', 5, 0.2);
+      if (!intact) {
+        expect(session.shootLane(4)).toBe('shot');
+        session.tick(0.001);
+        expect(attacker.type).toBe('normal');
+      }
+      const capacity = session.state.lightningShieldAbsorption;
+      const hp = session.state.hp;
+      attacker.y = 1;
+      session.tick(0.001);
+      expect(session.state.hp).toBe(hp - (intact ? 100 : 0));
+      expect(session.state.lightningShieldAbsorption).toBe(capacity - (intact ? 0 : 100));
+      expect(neighbor.hits).toBe(intact ? 3 : 2);
+      expect(session.state.lightningShieldProcCooldown).toBe(intact ? 0 : 2);
+    },
+  );
 
   it('handles poison damage, pauses timers and lets a cleanser remove the shield', () => {
     const session = arena(shield);
@@ -674,7 +705,7 @@ describe('storm save compatibility', () => {
       },
     };
     const parsed = parseSave(previous);
-    expect(parsed?.version).toBe(38);
+    expect(parsed?.version).toBe(39);
     const loaded = restore(parsed!, () => 0.999999);
     expect(loaded.talents.getRank('killingStreak')).toBe(5);
     expect(loaded.state.pendingTalentPoints).toBe(saved.state.pendingTalentPoints + 3);

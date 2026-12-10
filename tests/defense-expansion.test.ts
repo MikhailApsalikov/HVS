@@ -71,7 +71,7 @@ describe('new defense talents through session commands', () => {
     expect(talentDescription('endurance', 7, session.state.stats)).toContain('14 энергии');
   });
 
-  it('adds endurance healing, 3 regeneration and reduces cooldown at each of ten ranks', () => {
+  it('adds endurance healing, 5 regeneration and reduces cooldown at each of ten ranks', () => {
     const session = defense(40);
     const baseHeal = session.state.stats['heal.amount'];
     const baseRegen = session.state.stats.hpRegen;
@@ -79,10 +79,10 @@ describe('new defense talents through session commands', () => {
       buy(session, 'healBoost');
       const healing = Math.round(baseHeal + rank * session.state.stats.endurance * 0.2);
       expect(session.state.stats['heal.amount']).toBe(healing);
-      expect(talentDescription('healBoost', rank, session.state.stats)).toContain(
-        `${20 * rank}% от выносливости`,
-      );
-      expect(session.state.stats.hpRegen).toBeCloseTo(baseRegen + rank * 3);
+      const description = talentDescription('healBoost', rank, session.state.stats);
+      expect(description).toContain(`${20 * rank}% от выносливости`);
+      expect(description).toContain(`${5 * rank} здоровья каждую секунду`);
+      expect(session.state.stats.hpRegen).toBeCloseTo(baseRegen + rank * 5);
       session.state.phase = 'playing';
       session.state.hp = 1;
       session.state.energy = 100;
@@ -90,6 +90,8 @@ describe('new defense talents through session commands', () => {
       expect(session.activateAbility('heal')).toBe('activated');
       expect(session.state.hp).toBe(1 + healing);
       expect(session.state.getAbility('heal').remainingCooldown).toBe(17 - rank);
+      session.tick(1);
+      expect(session.state.hp).toBeCloseTo(1 + healing + baseRegen + rank * 5);
       session.state.phase = 'levelUp';
     }
     expect(session.upgradeTalent('healBoost')).toBe(false);
@@ -387,7 +389,7 @@ describe('new defense talents through session commands', () => {
     expect(loaded.state.adrenalineShots).toBe(0);
     expect(loaded.state.adrenalineTimer).toBe(0);
     const current = snapshot(loaded);
-    expect(current.version).toBe(38);
+    expect(current.version).toBe(39);
     expect(snapshot(restore(parseSave(current)!))).toEqual(current);
   });
 

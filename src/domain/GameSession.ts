@@ -303,7 +303,7 @@ export class GameSession {
       state.phase = 'gameOver';
       return;
     }
-    const occupiedAt = spawnSpiders(state, dt, this.random);
+    const { occupiedAt, spawnTimes } = spawnSpiders(state, dt, this.random);
     if (tickAntiAfk(state, dt, occupiedAt)) this.refreshStats(false);
     const lastHopeWasActive = state.lastHopeTimer > 0;
     const adrenalineWasActive = state.adrenalineActive;
@@ -316,18 +316,18 @@ export class GameSession {
       (adrenalineWasActive && !state.adrenalineActive)
     )
       this.refreshStats(false);
-    moveSpiders(state, dt, this.random);
+    moveSpiders(state, dt, this.random, spawnTimes);
     tickChainLightning(state, dt, this.random, emit);
     if (
       tickDebuffs(state, dt, (damage) => {
-        const absorbed = absorbLightningShield(state, damage, null, this.random, emit);
+        const absorbed = absorbLightningShield(state, damage);
         if (absorbed > 0) emit({ type: 'shieldAbsorption', hp: damage - absorbed, absorbed });
         return absorbed;
       })
     )
       this.refreshStats(false);
-    const arrowKills = tickArrows(state, dt, armageddonBurnEndsIn, this.random, emit);
-    resolveArrowExplosions(state, arrowKills, this.random, emit);
+    const arrowHits = tickArrows(state, dt, armageddonBurnEndsIn, this.random, emit);
+    resolveArrowExplosions(state, arrowHits, this.random, emit);
     if (
       (!agileCritWasActive && state.agileCriticalShotTimer > 0) ||
       tripleArrowStacks !== state.improvedCriticalShotStacks

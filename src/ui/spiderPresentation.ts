@@ -62,7 +62,7 @@ function spiderEffects(spider: Spider, { level, rules, stats }: GameState): stri
         `Прыгает на соседние линии. Осталось прыжков — ${spider.jumpLimit - spider.jumpsMade}.`,
         ...(level >= DEBUFFS.disorientation.unlockLevel
           ? [
-              `При прорыве «${DEBUFFS.disorientation.name}» снижает шанс блока на ${disorientationPercent(level, 'block')}% и вклад ловкости в уклонение на ${disorientationPercent(level, 'agilityDodge')}% на ${seconds(disorientationDuration(level))}.`,
+              `При прорыве «${DEBUFFS.disorientation.name}» снижает шанс блока на ${decimal.format(disorientationPercent(level, 'block'))}% и вклад ловкости в уклонение на ${decimal.format(disorientationPercent(level, 'agilityDodge'))}% на ${seconds(disorientationDuration(level))}.`,
             ]
           : []),
       ];

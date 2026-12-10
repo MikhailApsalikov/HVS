@@ -256,9 +256,10 @@ describe('fire explosion through session commands', () => {
   ])('rolls below 35%% independently of energy: %s / %s', (energy, roll, explodes) => {
     const session = arena([{ id: 'fireExplosion', rank: 1 }], () => roll);
     session.state.energy = energy;
-    addSpider(session, 'normal', 4, 0.94);
+    const struck = addSpider(session, 'megaFat', 4, 0.94);
     const target = addSpider(session, 'megaFat', 4, 0.92);
     hit(session);
+    expect(struck.hits).toBe(explodes ? 1 : 2);
     expect(target.hits).toBe(explodes ? 2 : 3);
     expect(session.state.energy).toBeCloseTo(energy);
     session.tick(0.1);
@@ -354,7 +355,7 @@ describe('fire explosion through session commands', () => {
     });
   });
 
-  it('checks energy separately for each direct critical-arrow kill', () => {
+  it('rolls separately for each direct critical-arrow impact', () => {
     const session = arena([{ id: 'fireExplosion', rank: 1 }], () => 0);
     session.state.energy = 116;
     session.state.character.setModifiers('test:crit', [
@@ -372,7 +373,7 @@ describe('fire explosion through session commands', () => {
   it('describes the explosion chance, its growing area and fractional improvement values', () => {
     const session = arena();
     const explosionDescription =
-      'Убийство стрелой с вероятностью 35% вызывает огненный взрыв, поражающий пауков рядом. Каждый ранг увеличивает область взрыва.';
+      'Попадание стрелой с вероятностью 35% вызывает огненный взрыв, поражающий пауков рядом. Каждый ранг увеличивает область взрыва.';
     expect(talentDescription('fireExplosion', 1, session.state.stats)).toBe(explosionDescription);
     expect(talentDescription('fireExplosion', 10, session.state.stats)).toBe(explosionDescription);
     expect(talentDescription('improvedLightning', 5, session.state.stats)).toContain(
@@ -439,7 +440,7 @@ describe('magic persistence', () => {
       ),
     };
     const parsed = parseSave(previous);
-    expect(parsed?.version).toBe(38);
+    expect(parsed?.version).toBe(39);
     const loaded = restore(parsed!);
     expect(loaded.state.lightningCharges).toEqual(Array(9).fill(0));
     expect(loaded.state.chainLightning).toEqual([]);

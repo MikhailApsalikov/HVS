@@ -85,7 +85,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     column: 3,
     name: 'Усиленное лечение',
     sprite: 'TalentHealBoost',
-    effects: [flat('heal.cooldown', -1), flat('hpRegen', 3)],
+    effects: [flat('heal.cooldown', -1), flat('hpRegen', 5)],
     scaling: { attribute: 'endurance', step: 1, effect: flat('heal.amount', 0.2) },
     description:
       '«Лечение» восстанавливает дополнительно {scaling.percent}% от выносливости и перезаряжается на {heal.cooldown} с быстрее.\nТакже вы восстанавливаете дополнительно {hpRegen} здоровья каждую секунду.',
@@ -236,7 +236,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     effects: [flat('fireExplosion.radius', 0.12 * 1.3)],
     fixedEffects: [flat('fireExplosion.chance', FIRE_EXPLOSION.chance)],
     description:
-      'Убийство стрелой с вероятностью {explosionChance} вызывает огненный взрыв, поражающий пауков рядом. Каждый ранг увеличивает область взрыва.',
+      'Попадание стрелой с вероятностью {explosionChance} вызывает огненный взрыв, поражающий пауков рядом. Каждый ранг увеличивает область взрыва.',
   },
   improvedArmageddon: {
     branch: 'magic',
@@ -371,8 +371,12 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     name: 'Ледяные стрелы',
     sprite: 'TalentIceArrows',
     prerequisite: { id: 'blizzardMastery', rank: 6 },
-    effects: [flat('iceArrows.chance', 0.12), flat('iceArrows.adjacentChance', 0.04)],
-    description: `При каждом попадании любой стрелы с вероятностью {iceArrows.chance} примораживает к земле всех живых пауков на линии попадания на ${ICE_ARROWS.duration} с.\nВ эту вероятность входит {iceArrows.adjacentChance} на одновременную заморозку своей и соседних линий.`,
+    effects: [
+      flat('iceArrows.chance', 0.08),
+      flat('iceArrows.fastChance', 0.2),
+      flat('iceArrows.blizzardSpawnSlowDuration', 1),
+    ],
+    description: `Попадание стрелой с вероятностью {iceArrows.chance} замораживает пауков на линии попадания и соседних линиях на ${ICE_ARROWS.duration} с. При попадании в быстрого, двухголового быстрого, сверхбыстрого паука или ниндзя шанс составляет {iceArrows.fastChance}, а заморозка длится ${ICE_ARROWS.fastDuration} с.\n«Вьюга» также замедляет пауков, появившихся в первые {iceArrows.blizzardSpawnSlowDuration} с после её применения.`,
   },
   hunterArsenal: {
     branch: 'magic',

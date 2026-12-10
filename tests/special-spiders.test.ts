@@ -129,14 +129,14 @@ describe('the antimagic shell in combat', () => {
     const session = magicArena(40);
     session.talents.loadFromSave([
       { id: 'lightningArrows', rank: 1 },
-      { id: 'fireExplosion', rank: 4 },
+      { id: 'improvedLightning', rank: 1 },
+      { id: 'fireExplosion', rank: 6 },
       { id: 'permafrost', rank: 10 },
       { id: 'iceArrows', rank: 5 },
     ]);
     session.state.character.setModifiers('test:magic', [
       { stat: 'fireExplosion.chance', kind: 'flat', value: 1 },
-      { stat: 'fireExplosion.radius', kind: 'flat', value: 1 },
-      { stat: 'iceArrows.adjacentChance', kind: 'flat', value: 1 },
+      { stat: 'globalSpiderSlow', kind: 'flat', value: 0.15 },
       { stat: 'iceArrows.chance', kind: 'flat', value: 1 },
     ]);
     const armed = addNearbySpider(session, 'antimagic', 3, 0.7, 20, 0.02);
@@ -145,12 +145,15 @@ describe('the antimagic shell in combat', () => {
     session.refreshStats();
     expect(session.activateAbility('blizzard')).toBe('activated');
     expect(armed.slowFactor).toBe(1);
-    expect(armed.effectiveSpeed(session.state.stats.permafrostSlow, 0.15)).toBe(armed.speed);
     expect(session.activateAbility('lightningArrows')).toBe('activated');
     expect(session.shootLane(2)).toBe('shot');
     session.tick(0.06);
     expect(normal.dying).toBe(true);
-    session.tick(1);
+    expect(session.state.chainLightning[0]).toMatchObject({ targetId: armed.id, jumps: 2 });
+    const y = armed.y;
+    session.tick(1.25);
+    expect(armed.y).toBeCloseTo(y + armed.speed * 1.25);
+    expect(session.state.chainLightning).toEqual([]);
     expect(armed).toMatchObject({ type: 'antimagic', hits: 2, rootTimer: 0, dying: false });
     expect(last).toMatchObject({ hits: 1, dying: false });
     const events = session.drainEvents();
@@ -161,6 +164,28 @@ describe('the antimagic shell in combat', () => {
     expect(events).not.toContainEqual(
       expect.objectContaining({ type: 'lightning', to: expect.objectContaining({ lane: 4 }) }),
     );
+  });
+
+  it('applies passive slows and Ice Arrows after the projectile breaks the shell', () => {
+    const session = magicArena(40);
+    session.talents.loadFromSave([
+      { id: 'permafrost', rank: 10 },
+      { id: 'iceArrows', rank: 5 },
+    ]);
+    session.state.character.setModifiers('test:slow', [
+      { stat: 'globalSpiderSlow', kind: 'flat', value: 0.15 },
+      { stat: 'iceArrows.chance', kind: 'flat', value: 1 },
+    ]);
+    session.refreshStats();
+    const armored = addNearbySpider(session, 'antimagic', 4, 0.7, 20, 0.01);
+    expect(session.shootLane(4)).toBe('shot');
+    session.tick(0.06);
+    expect(armored).toMatchObject({ type: 'normal', hits: 1, rootTimer: 2 });
+    const y = armored.y;
+    session.tick(2);
+    expect(armored.y).toBeCloseTo(y);
+    session.tick(1);
+    expect(armored.y).toBeCloseTo(y + 0.0051);
   });
 
   it('survives Armageddon until an arrow strips the shell during the burn', () => {
@@ -212,7 +237,7 @@ describe('migration to spider attack series', () => {
       state: { ...state, curseTimer: 20, poisonTimer: 34, poisonTickTimer: 2, poisonDamage: [100] },
     };
     const migrated = parseSave(previous)!;
-    expect(migrated.version).toBe(38);
+    expect(migrated.version).toBe(39);
     expect(migrated.state).toMatchObject({
       pendingBreachAttacks: [],
       poisonTimer: 34,

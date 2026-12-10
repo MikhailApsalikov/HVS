@@ -23,6 +23,7 @@ function arena(rank = 1, roll = 0.04, additional: { id: TalentId; rank: number }
 }
 function impact(session: GameSession, lane = 4, type: SpiderType = 'normal') {
   const hit = addSpider(session, type, lane, 0.95, 0);
+  hit.jumpsMade = hit.jumpLimit;
   expect(session.shootLane(lane)).toBe('shot');
   session.tick(0.001);
   return hit;
@@ -65,35 +66,42 @@ describe('ice arrows through session commands', () => {
       expect(session.upgradeTalent('rationality')).toBe(true);
       for (let rank = 1; rank <= 5; rank++) {
         expect(session.upgradeTalent('iceArrows')).toBe(true);
-        expect(session.state.stats['iceArrows.chance']).toBeCloseTo(0.12 * rank);
-        expect(session.state.stats['iceArrows.adjacentChance']).toBeCloseTo(0.04 * rank);
+        expect(session.state.stats['iceArrows.chance']).toBeCloseTo(0.08 * rank);
+        expect(session.state.stats['iceArrows.fastChance']).toBeCloseTo(0.2 * rank);
         expect(session.state.rules.explain('iceArrows.chance').modifiers).toHaveLength(1);
       }
       expect(session.upgradeTalent('iceArrows')).toBe(false);
     },
   );
 
-  it.each([1, 2, 3, 4, 5])(
-    'uses one inclusive total chance and disjoint outcomes at rank %s',
-    (rank) => {
-      for (const [roll, own, adjacent] of [
-        [0, true, true],
-        [rank * 0.04 - 0.000001, true, true],
-        [rank * 0.04, true, false],
-        [rank * 0.12 - 0.000001, true, false],
-        [rank * 0.12, false, false],
-        [0.999999, false, false],
+  it.each([1, 2, 3, 4, 5])('uses one chance for all three lanes at rank %s', (rank) => {
+    for (const [type, chance, duration] of [
+      ['normal', (rank * 8) / 100, 2],
+      ['fast', rank / 5, 4],
+    ] as const) {
+      for (const [roll, freezes] of [
+        [chance - 0.000001, true],
+        [chance, false],
       ] as const) {
         const session = arena(rank, roll);
-        const same = [addSpider(session, 'normal', 4, 0.1), addSpider(session, 'megaFat', 4, 0.7)];
-        const sides = [addSpider(session, 'normal', 3, 0.1), addSpider(session, 'fat', 5, 0.8)];
+        const targets = [3, 4, 5].map((lane) => addSpider(session, 'megaFat', lane, 0.1));
         const far = addSpider(session, 'normal', 2, 0.5);
-        const struck = impact(session);
-        expect(struck.dying).toBe(true);
-        same.forEach((spider) => expect(spider.rootTimer).toBe(own ? 4 : 0));
-        sides.forEach((spider) => expect(spider.rootTimer).toBe(adjacent ? 4 : 0));
+        expect(impact(session, 4, type).dying).toBe(true);
+        expect(targets.map((spider) => spider.rootTimer)).toEqual(
+          Array(3).fill(freezes ? duration : 0),
+        );
         expect(far.rootTimer).toBe(0);
       }
+    }
+  });
+
+  it.each(['fast', 'twoHeadedFast', 'superFast', 'ninja'] as const)(
+    'uses the higher chance and longer root when the projectile hits a %s spider',
+    (type) => {
+      const session = arena(1, 0.15);
+      const targets = [3, 4, 5].map((lane) => addSpider(session, 'normal', lane, 0.1));
+      impact(session, 4, type);
+      expect(targets.map((spider) => spider.rootTimer)).toEqual([4, 4, 4]);
     },
   );
 
@@ -132,10 +140,10 @@ describe('ice arrows through session commands', () => {
     const struck = impact(session, 4, 'megaFat');
     expect(struck.dying).toBe(false);
     expect(struck.hits).toBe(2);
-    expect(struck.rootTimer).toBe(4);
-    expect(target.rootTimer).toBe(4);
+    expect(struck.rootTimer).toBe(2);
+    expect(target.rootTimer).toBe(2);
     const y = target.y;
-    session.tick(3.999);
+    session.tick(1.999);
     expect(target.y).toBe(y);
     expect(target.rootTimer).toBeCloseTo(0.001);
     session.tick(0.001);
@@ -152,7 +160,7 @@ describe('ice arrows through session commands', () => {
     const dying = addSpider(session, 'normal', lane, 0.1);
     dying.startDying();
     impact(session, lane);
-    expect(neighbor.rootTimer).toBe(4);
+    expect(neighbor.rootTimer).toBe(2);
     expect(opposite.rootTimer).toBe(0);
     expect(dying.rootTimer).toBe(0);
     const newcomer = addSpider(session, 'normal', lane, 0, 0, 0.1);
@@ -168,7 +176,7 @@ describe('ice arrows through session commands', () => {
     expect(session.activateAbility(ability)).toBe('activated');
     if (ability === 'aimedFire') session.tick(1);
     session.tick(0.001);
-    expect(target.rootTimer).toBe(4);
+    expect(target.rootTimer).toBe(2);
   });
 
   it('works with electric arrows, while chain lightning hits cannot refresh roots', () => {
@@ -177,12 +185,12 @@ describe('ice arrows through session commands', () => {
     const side = addSpider(session, 'megaFat', 5, 0.1);
     session.activateAbility('lightningArrows');
     impact(session);
-    expect(same.rootTimer).toBe(4);
-    expect(side.rootTimer).toBe(0);
+    expect(same.rootTimer).toBe(2);
+    expect(side.rootTimer).toBe(2);
     session.tick(0.65);
     expect(side.hits).toBe(2);
-    expect(side.rootTimer).toBe(0);
-    expect(same.rootTimer).toBeCloseTo(3.35);
+    expect(side.rootTimer).toBeCloseTo(1.35);
+    expect(same.rootTimer).toBeCloseTo(1.35);
   });
 
   it('rolls on every hit of the same critical arrow', () => {
@@ -194,21 +202,23 @@ describe('ice arrows through session commands', () => {
     const farther = addSpider(session, 'megaFat', 4, 0.8);
     impact(session);
     session.tick(0.2);
-    expect(farther.rootTimer).toBeCloseTo(3.8);
+    expect(farther.rootTimer).toBeCloseTo(1.8);
     session.tick(0.251);
     expect(farther.hits).toBe(2);
-    expect(farther.rootTimer).toBe(4);
+    expect(farther.rootTimer).toBe(2);
   });
 
-  it('refreshes to four seconds without stacking and combines with existing slows', () => {
+  it('preserves a longer root and refreshes it without stacking while slows expire independently', () => {
     const session = arena(1, 0.04, [{ id: 'permafrost', rank: 5 }]);
     const target = addSpider(session, 'normal', 4, 0.1, 0, 0.1);
     session.activateAbility('blizzard');
-    impact(session);
-    session.tick(2);
+    impact(session, 4, 'fast');
+    session.tick(1);
     const y = target.y;
-    expect(target.rootTimer).toBeCloseTo(2);
+    expect(target.rootTimer).toBeCloseTo(3);
     impact(session);
+    expect(target.rootTimer).toBeCloseTo(2.999);
+    impact(session, 4, 'ninja');
     expect(target.rootTimer).toBe(4);
     session.tick(4.5);
     expect(target.rootTimer).toBe(0);
@@ -221,7 +231,7 @@ describe('ice arrows through session commands', () => {
   it('prevents ninja lane jumps until the root has expired', () => {
     const session = arena();
     const ninja = addSpider(session, 'ninja', 4, 0.19, 0, 0.05);
-    impact(session);
+    impact(session, 4, 'fast');
     expect(ninja.jumpsMade).toBe(0);
     const lane = ninja.lane;
     session.tick(4);
@@ -240,7 +250,7 @@ describe('ice arrows through session commands', () => {
     session.tick(1);
     session.activateAbility('freeze');
     session.tick(10);
-    expect(target.rootTimer).toBe(3);
+    expect(target.rootTimer).toBe(1);
     session.activateAbility('freeze');
     session.state.levelTimer = 0.5;
     session.tick(0.5);
@@ -250,14 +260,95 @@ describe('ice arrows through session commands', () => {
     expect(target.rootTimer).toBe(remaining);
   });
 
-  it('describes the nested probabilities at the current rank', () => {
+  it('describes the two impact chances and the Blizzard buff at the current rank', () => {
     const session = arena(5);
     const description = talentDescription('iceArrows', 5, session.state.stats);
-    expect(description).toContain('вероятностью 60%');
-    expect(description).toContain('входит 20%');
-    expect(description).toContain('на 4 с');
+    expect(description).toContain('вероятностью 40%');
+    expect(description).toContain('шанс составляет 100%');
+    expect(description).toContain('в первые 5 с');
+    expect(description).toContain('на 2 с');
+    expect(description).toContain('длится 4 с');
     expect(description).not.toContain('Действует со стрелами');
     expect(description).not.toContain('{');
+  });
+});
+
+function blizzardArena(rank: number) {
+  const session = arena(rank, 0.999999, [{ id: 'blizzardMastery', rank: 6 }]);
+  session.state.character.setModifiers('test:arena', [
+    { stat: 'spawnProbability', kind: 'flat', value: 1 },
+    { stat: 'spawnInterval', kind: 'flat', value: 0.23 },
+    { stat: 'maxEnergy', kind: 'flat', value: 1000 },
+  ]);
+  session.refreshStats();
+  return session;
+}
+
+describe('Blizzard with Ice Arrows', () => {
+  it.each([0, 1, 2, 3, 4, 5])('grants a dispellable buff for the first %s seconds', (rank) => {
+    const session = blizzardArena(rank);
+    expect(session.activateAbility('blizzard')).toBe('activated');
+    const active = () => session.state.activeEffects.find(({ id }) => id === 'blizzardSpawnSlow');
+    if (rank === 0) {
+      expect(active()).toBeUndefined();
+      session.tick(0.25);
+      expect([...session.state.spiders.values()][0].slowTimer).toBe(0);
+      return;
+    }
+    expect(active()).toMatchObject({ remaining: rank, kind: 'buff', removableByCleanser: true });
+    session.tick(rank - 0.25);
+    expect(active()?.remaining).toBeCloseTo(0.25);
+    session.tick(0.25);
+    expect(active()).toBeUndefined();
+    const spiders = [...session.state.spiders.values()];
+    expect(spiders[0].slowTimer).toBeCloseTo(10 - rank);
+    expect(spiders.at(-1)?.slowTimer).toBe(0);
+  });
+
+  it('stops applying the slow after a cleanser breach and keeps the original shared expiry', () => {
+    const session = blizzardArena(5);
+    const existing = addSpider(session, 'normal', 4, 0.1, 0, 0.02);
+    expect(session.activateAbility('blizzard')).toBe('activated');
+    session.tick(0.25);
+    const first = [...session.state.spiders.values()].find((spider) => spider !== existing)!;
+    const firstY = first.y;
+    session.tick(0.25);
+    const later = [...session.state.spiders.values()].at(-1)!;
+    expect(first.y - firstY).toBeCloseTo(first.speed * 0.36 * 0.25);
+    expect(first.slowTimer).toBeCloseTo(9.5);
+    expect(later.slowTimer).toBeCloseTo(9.5);
+
+    addSpider(session, 'cleanser', 4, 1, 0);
+    session.tick(0.01);
+    expect(session.state.activeEffects.some(({ id }) => id === 'blizzardSpawnSlow')).toBe(false);
+    const laterY = later.y;
+    session.tick(0.24);
+    const afterCleanser = [...session.state.spiders.values()].at(-1)!;
+    expect(afterCleanser.slowTimer).toBe(0);
+    expect(later.y - laterY).toBeCloseTo(later.speed * 0.36 * 0.24);
+    expect([existing, first, later].map(({ slowTimer }) => slowTimer)).toEqual([9.25, 9.25, 9.25]);
+    expect(session.state.blizzardTimer).toBeCloseTo(9.25);
+  });
+
+  it('saves the remaining buff and migrates a version 38 Blizzard without it', () => {
+    const session = blizzardArena(3);
+    const existing = addSpider(session);
+    expect(session.activateAbility('blizzard')).toBe('activated');
+    session.tick(0.5);
+    const saved = snapshot(session);
+    const loaded = restore(parseSave(saved)!, () => 0.999999);
+    expect(loaded.state.activeEffects).toContainEqual(
+      expect.objectContaining({ id: 'blizzardSpawnSlow', remaining: 2.5 }),
+    );
+    loaded.tick(0.25);
+    expect([...loaded.state.spiders.values()].at(-1)?.slowTimer).toBeCloseTo(9.25);
+
+    const { blizzardSpawnSlowTimer: _timer, ...state } = saved.state;
+    const legacy = restore(parseSave({ ...saved, version: 38, state })!, () => 0.999999);
+    expect(legacy.state.activeEffects.some(({ id }) => id === 'blizzardSpawnSlow')).toBe(false);
+    legacy.tick(0.25);
+    expect(legacy.state.spiders.get(existing.id)?.slowTimer).toBeCloseTo(9.25);
+    expect([...legacy.state.spiders.values()].at(-1)?.slowTimer).toBe(0);
   });
 });
 
@@ -273,7 +364,7 @@ describe('ice arrow save compatibility', () => {
     const loaded = restore(parsed!, () => 0.999999);
     expect(snapshot(loaded)).toEqual(saved);
     const restored = loaded.state.spiders.get(target.id)!;
-    loaded.tick(2.25);
+    loaded.tick(0.25);
     expect(restored.y).toBe(target.y);
     expect(restored.rootTimer).toBe(0);
     loaded.tick(0.1);
@@ -294,7 +385,7 @@ describe('ice arrow save compatibility', () => {
       spiders: data.spiders.map(({ rootTimer: _timer, ...spider }) => spider),
     };
     const parsed = parseSave(previous);
-    expect(parsed?.version).toBe(38);
+    expect(parsed?.version).toBe(39);
     const loaded = restore(parsed!, () => 0.999999);
     expect(loaded.talents.getRank('iceArrows')).toBe(0);
     expect(loaded.state.lightningCharges).toEqual(data.state.lightningCharges);

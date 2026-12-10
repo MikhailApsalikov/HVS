@@ -114,10 +114,10 @@ describe('player effect tooltips through session commands', () => {
       source: 'talent',
       removableByCleanser: true,
       stacks: null,
-      details: { incomePercent: 50, armorPercent: 50 },
+      details: { incomePercent: 50, armorPercent: 100 },
     });
     expect(playerEffectDescription(buff)).toContain(
-      'Пассивный доход увеличен на 50% и броня увеличена на 50%.',
+      'Пассивный доход увеличен на 50% и броня увеличена на 100%.',
     );
     expect(coinsDescription(session.state)).toContain(
       'Вероятность тройной награды за золотого паука — 100%.',
@@ -126,7 +126,7 @@ describe('player effect tooltips through session commands', () => {
     expect(talent).toContain('100%');
     expect(talent).toContain('35%');
     expect(talent).toContain('15');
-    expect(talent).toContain('50%');
+    expect(talent).toContain('+50% пассивного золота и +100% брони');
     expect(talentDescription('hunterReward', 1, session.state.stats)).toContain('20%');
   });
 

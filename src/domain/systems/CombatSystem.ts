@@ -23,7 +23,12 @@ import { fireVolley } from './AbilitySystem.js';
 import { applySpiderDebuff, applyPiercingStun } from './DebuffSystem.js';
 import { clearPlayerBuffs } from './BuffSystem.js';
 import { protectFromBreach, shieldAfterBreach } from './LearningFromMistakesSystem.js';
-import { absorbLightningShield, applyIceArrows, startChainLightning } from './MagicSystem.js';
+import {
+  absorbLightningShield,
+  applyIceArrows,
+  retaliateWithLightningShield,
+  startChainLightning,
+} from './MagicSystem.js';
 
 function chooseSpider(
   shares: Readonly<Record<SpiderType, number>>,
@@ -44,14 +49,19 @@ function chooseSpider(
   return shares.normal > 0 ? 'normal' : 'megaFat';
 }
 
-/** Returns the time within this tick when a live spider first occupies the field. */
-export function spawnSpiders(state: GameState, dt: number, random: RandomSource): number {
+export function spawnSpiders(
+  state: GameState,
+  dt: number,
+  random: RandomSource,
+): { occupiedAt: number; spawnTimes: Map<Spider, number> } {
   let occupiedAt = [...state.spiders.values()].some((spider) => !spider.dying) ? 0 : Infinity;
+  const spawnTimes = new Map<Spider, number>();
   state.spawnAccumulator += dt;
   const interval = state.stats.spawnInterval;
   let shares: Readonly<Record<SpiderType, number>> | undefined;
   while (state.spawnAccumulator + Number.EPSILON >= interval) {
     state.spawnAccumulator = Math.max(0, state.spawnAccumulator - interval);
+    const spawnedAt = Math.max(0, dt - state.spawnAccumulator);
     for (let lane = 0; lane < WORLD.lanes; lane++) {
       if (random() >= state.rules.spawnProbability(state.level)) continue;
       shares ??= state.rules.spiderSpawnShares(state.level);
@@ -68,14 +78,23 @@ export function spawnSpiders(state: GameState, dt: number, random: RandomSource)
         jump,
         state.rules.spiderJumpLimit(type, state.level),
       );
+      if (spawnedAt < state.blizzardSpawnSlowTimer - 1e-9) {
+        spider.applySlow(1 - state.stats['blizzard.slow'], state.blizzardTimer - spawnedAt);
+        if (spider.slowTimer > 0) spawnTimes.set(spider, spawnedAt);
+      }
       state.spiders.set(spider.id, spider);
-      occupiedAt = Math.min(occupiedAt, Math.max(0, dt - state.spawnAccumulator));
+      occupiedAt = Math.min(occupiedAt, spawnedAt);
     }
   }
-  return occupiedAt;
+  return { occupiedAt, spawnTimes };
 }
 
-export function moveSpiders(state: GameState, dt: number, random: RandomSource): void {
+export function moveSpiders(
+  state: GameState,
+  dt: number,
+  random: RandomSource,
+  spawnTimes: ReadonlyMap<Spider, number>,
+): void {
   for (const spider of state.spiders.values()) {
     if (spider.dying) continue;
     while (
@@ -88,7 +107,8 @@ export function moveSpiders(state: GameState, dt: number, random: RandomSource):
         spider.lane === 0 ? 1 : spider.lane === WORLD.lanes - 1 ? -1 : random() < 0.5 ? -1 : 1;
       spider.jumpsMade += 1;
     }
-    spider.move(dt, state.stats.permafrostSlow, state.stats.globalSpiderSlow);
+    const spawnedAt = spawnTimes.get(spider) ?? 0;
+    spider.move(dt - spawnedAt, state.stats.permafrostSlow, state.stats.globalSpiderSlow);
   }
 }
 
@@ -100,7 +120,7 @@ export function tickArrows(
   random: RandomSource,
   emit: EmitEvent,
 ): Spider[] {
-  const arrowKills: Spider[] = [];
+  const arrowHits: Spider[] = [];
   for (const [id, arrow] of state.arrows) {
     arrow.move(dt);
     const collisions: { spider: Spider; time: number }[] = [];
@@ -127,10 +147,10 @@ export function tickArrows(
           hit.killEnergy = Math.min(budget.remaining, state.stats.energyPerKill);
           budget.remaining -= hit.killEnergy;
         }
-        arrowKills.push(hit);
       }
+      arrowHits.push(hit);
       arrow.power -= damage;
-      applyIceArrows(state, arrow.lane, random);
+      applyIceArrows(state, hit, random);
       if (arrow.lightningJumps > 0) {
         if (!hadAntimagicShell) {
           const point = { lane: hit.lane, y: hit.y };
@@ -155,7 +175,7 @@ export function tickArrows(
     }
     if (arrow.y < 0) state.arrows.delete(id);
   }
-  return arrowKills;
+  return arrowHits;
 }
 
 function resolveBreachAttack(
@@ -205,8 +225,9 @@ function resolveBreachAttack(
   const canDodge = hp > 0 || definition.burnsEnergy === true || definition.clearsBuffs === true;
   const dodged = canDodge && state.stats.dodgeChance > 0 && random() < state.stats.dodgeChance;
   if (dodged) hp = 0;
-  const absorbedDamage = absorbLightningShield(state, hp, spider.lane, random, emit);
+  const absorbedDamage = spider.type === 'antimagic' ? 0 : absorbLightningShield(state, hp);
   hp -= absorbedDamage;
+  if (absorbedDamage > 0) retaliateWithLightningShield(state, spider.lane, random, emit);
   const energy =
     definition.burnsEnergy && !dodged ? Math.min(state.energy, state.stats.burnerEnergy) : 0;
   const previousHp = state.hp;

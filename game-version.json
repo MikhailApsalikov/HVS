@@ -132,6 +132,14 @@
     {
       "id": "spider-debuff-duration-rebalance-20261207",
       "type": "balance"
+    },
+    {
+      "id": "ninja-healing-hunter-reward-tooltips",
+      "type": "balance"
+    },
+    {
+      "id": "combat-magic-blizzard-fixes-20261210",
+      "type": "balance"
     }
   ]
 }

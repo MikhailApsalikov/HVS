@@ -350,7 +350,7 @@ describe('armor and talent branches', () => {
     expect(session.state.stats['heal.amount']).toBe(
       Math.round(before['heal.amount'] + before.endurance * 0.2),
     );
-    expect(session.state.stats.hpRegen).toBeCloseTo(before.hpRegen + 3);
+    expect(session.state.stats.hpRegen).toBeCloseTo(before.hpRegen + 5);
   });
 
   it('reduces spider damage by five percent per rank as one talent source', () => {
