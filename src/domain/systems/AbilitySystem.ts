@@ -52,6 +52,16 @@ const EFFECTS: Record<AbilityId, Effect> = {
   },
   heal: (state) => state.modifyHp(state.stats['heal.amount']),
   volley: fireVolley,
+  fireVolley: (state, random) => {
+    for (let lane = 0; lane < WORLD.lanes; lane++) {
+      const arrow = createArrow(state, random, lane, {
+        fromVolley: true,
+        canCrit: false,
+        fiery: true,
+      });
+      if (arrow) state.arrows.set(arrow.id, arrow);
+    }
+  },
   aimedFire: (state, _random, killEnergyBudget) => {
     state.aimedFireWaves = [
       ...state.aimedFireWaves,

@@ -50,6 +50,7 @@ export const FIRE_EXPLOSION = {
   chance: 0.35,
   adjacentRank: 6,
   verticalReach: 1.3,
+  volleyEnergyThreshold: 350,
 } as const;
 export const LIGHTNING_SHIELD = {
   duration: 300,
@@ -230,6 +231,8 @@ export const STATS = {
   'volley.cost': stat('Стоимость: Залп', 100, integer),
   'volley.cooldown': stat('Перезарядка: Залп, с', 36, duration),
   'volley.lanes': stat('Количество стрел: Залп', 4, { ...integer, max: WORLD.lanes }),
+  'fireVolley.cost': stat('Стоимость: Огненный залп', 350, integer),
+  'fireVolley.cooldown': stat('Перезарядка: Огненный залп, с', 20, duration),
   volleyKillRefund: stat('Возврат энергии за убийства залпом', 0, probability),
   'aimedFire.cost': stat('Стоимость: Прицельный огонь', 100, integer),
   'aimedFire.cooldown': stat('Перезарядка: Прицельный огонь, с', 240, duration),

@@ -4,6 +4,7 @@ import type { ResolvedStats } from '../rules/stats.js';
 import {
   ANTI_AFK,
   CRITICAL_HEALTH,
+  FIRE_EXPLOSION,
   KILLING_STREAK,
   ENTHUSIASM,
   LEARNING_FROM_MISTAKES,
@@ -316,9 +317,19 @@ export class GameState {
     return 0;
   }
   getAbility(id: AbilityId): Cooldown {
-    return this.abilities.get(id)!;
+    return this.abilities.get(id === 'fireVolley' ? 'volley' : id)!;
+  }
+  abilityInSlot(id: AbilityId): AbilityId {
+    return id === 'volley' &&
+      this.level >= ABILITIES.volley.unlockLevel &&
+      this.fireExplosionRank > 0 &&
+      this.maxEnergy > FIRE_EXPLOSION.volleyEnergyThreshold
+      ? 'fireVolley'
+      : id;
   }
   isAbilityUnlocked(id: AbilityId): boolean {
+    if (id === 'volley' || id === 'fireVolley')
+      return this.level >= ABILITIES.volley.unlockLevel && id === this.abilityInSlot('volley');
     return ABILITIES[id].talent
       ? this.talentAbilities.has(id)
       : this.level >= ABILITIES[id].unlockLevel;

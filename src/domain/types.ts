@@ -5,6 +5,7 @@ export type AbilityId =
   | 'prep'
   | 'heal'
   | 'volley'
+  | 'fireVolley'
   | 'stand'
   | 'armageddon'
   | 'recharge'

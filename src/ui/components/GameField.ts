@@ -211,6 +211,7 @@ export class GameField {
       el.style.setProperty('--y', String(arrow.y));
       el.classList.toggle('arrow--critical', arrow.power > 1);
       el.classList.toggle('arrow--triple', arrow.power === IMPROVED_CRITICAL_SHOT_POWER);
+      el.classList.toggle('arrow--fiery', arrow.fiery);
       el.classList.toggle('arrow--lightning', arrow.lightningJumps > 0);
     }
     for (const [id, el] of this._arrowElements) {

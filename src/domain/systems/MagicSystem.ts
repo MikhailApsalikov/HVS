@@ -125,17 +125,21 @@ export function tickChainLightning(
   }
 }
 
-/** Roll only for direct projectile impacts. */
+export interface ArrowImpact {
+  readonly spider: Spider;
+  readonly fiery: boolean;
+}
+
+/** Fire Volley guarantees the same explosion that other direct hits can trigger. */
 export function resolveArrowExplosions(
   state: GameState,
-  arrowHits: readonly Spider[],
+  arrowHits: readonly ArrowImpact[],
   random: RandomSource,
   emit: EmitEvent,
 ): void {
   const chance = state.stats['fireExplosion.chance'];
-  if (chance === 0) return;
-  for (const source of arrowHits) {
-    if (random() >= chance) continue;
+  for (const { spider: source, fiery } of arrowHits) {
+    if (!fiery && (chance === 0 || random() >= chance)) continue;
     const radius = state.stats['fireExplosion.radius'];
     emit({
       type: 'fireExplosion',

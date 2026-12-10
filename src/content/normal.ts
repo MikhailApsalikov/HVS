@@ -1,6 +1,6 @@
 import type { DifficultyConfig } from '../domain/types.js';
 import { SPIDER_DAMAGE, SPIDER_SPAWN, SPIDER_SPEED, STATS } from '../domain/rules/stats.js';
-import { ABILITY_ORDER } from './abilities.js';
+import { ABILITY_IDS } from './abilities.js';
 
 export const normalConfig: DifficultyConfig = {
   initialAssistanceMultiplier: 0.5,
@@ -17,7 +17,7 @@ export const normalConfig: DifficultyConfig = {
   arrowTravelTime: 1 / STATS.arrowSpeed.base,
 
   abilities: Object.fromEntries(
-    ABILITY_ORDER.map((id) => [
+    ABILITY_IDS.map((id) => [
       id,
       {
         cost: STATS[`${id}.cost`].base,

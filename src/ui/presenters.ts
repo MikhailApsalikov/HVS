@@ -14,6 +14,7 @@ import {
   learningFatalShieldDuration,
   tripleArrowStackChance,
   ENTHUSIASM,
+  FIRE_EXPLOSION,
 } from '../domain/rules/stats.js';
 import { ABILITIES, ABILITY_ORDER } from '../content/abilities.js';
 import { TALENTS, TALENT_ORDER } from '../content/talents.js';
@@ -216,6 +217,8 @@ function abilityUsageDescription(id: AbilityId, stats: ResolvedStats): string {
 }
 function abilityUnlockDescription(id: AbilityId): string {
   const ability = ABILITIES[id];
+  if (id === 'fireVolley')
+    return `Заменяет «Залп» на клавише W. Требуется талант «Огненный взрыв», уровень ${ability.unlockLevel} и максимальный запас энергии больше ${FIRE_EXPLOSION.volleyEnergyThreshold}.`;
   return ability.talent
     ? `Требуется талант «${TALENTS[ability.talent].name}»`
     : `Требуется уровень ${ability.unlockLevel}`;

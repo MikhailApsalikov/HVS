@@ -140,6 +140,10 @@
     {
       "id": "combat-magic-blizzard-fixes-20261210",
       "type": "balance"
+    },
+    {
+      "id": "fire-volley-explosion-talent",
+      "type": "balance"
     }
   ]
 }

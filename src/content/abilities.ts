@@ -16,6 +16,8 @@ interface AbilityDefinition {
   readonly effectKind?: 'flat' | 'percent';
 }
 
+const VOLLEY_SLOT = { key: 'W', unlockLevel: 8 } as const;
+
 export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
   freeze: {
     name: 'Заморозка времени',
@@ -54,10 +56,9 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     effectKind: 'flat',
   },
   volley: {
+    ...VOLLEY_SLOT,
     name: 'Залп',
-    key: 'W',
     sprite: 'AbilityVolley',
-    unlockLevel: 8,
     description: 'Выпускает {volley.lanes} обычных стрел из случайных разных линий.',
     effectStat: 'volley.lanes',
     effectKind: 'flat',
@@ -154,9 +155,18 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     talent: 'lightningShield',
     description: `На ${LIGHTNING_SHIELD.duration / 60} минут даёт щит, поглощающий до {lightningShield.absorption} единиц урона.\nЕсли у вас больше ${LIGHTNING_SHIELD.energyThreshold} энергии и изучены «Стрелы молний», поглощение урона может выпустить ответную молнию такой же силы. Она срабатывает не чаще раза в {lightningShield.procCooldown} секунды. Молния расходует {lightningShield.procCost} единиц энергии, только если поразила цель.`,
   },
+  fireVolley: {
+    ...VOLLEY_SLOT,
+    name: 'Огненный залп',
+    sprite: 'TalentFireExplosion',
+    talent: 'fireExplosion',
+    description:
+      'Выпускает по одной огненной стреле на каждой линии. Каждая стрела при попадании вызывает «Огненный взрыв» текущего ранга.',
+  },
 };
-/** Stable storage order; the HUD has its own order by level, then keyboard position. */
-export const ABILITY_ORDER = Object.keys(ABILITIES) as AbilityId[];
+export const ABILITY_IDS = Object.keys(ABILITIES) as AbilityId[];
+/** Stable order of cooldowns in saves and ability slots bound to keys. */
+export const ABILITY_ORDER: readonly AbilityId[] = ABILITY_IDS.filter((id) => id !== 'fireVolley');
 export const ABILITY_DISPLAY_ORDER: readonly AbilityId[] = [
   'freeze',
   'volley',

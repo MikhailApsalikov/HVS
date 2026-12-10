@@ -252,7 +252,7 @@ export class GameSession {
     return 'shot';
   }
   activateAbility(id: AbilityId): AbilityResult {
-    const result = activateAbility(this.state, id, this.random);
+    const result = activateAbility(this.state, this.state.abilityInSlot(id), this.random);
     if (
       (id === 'lastHope' ||
         id === 'adrenaline' ||

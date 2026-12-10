@@ -9,6 +9,7 @@ export const ABILITY_SOUNDS: Readonly<Record<AbilityId, SoundEffect>> = {
   prep: SoundEffect.PREP_ACTIVATE,
   heal: SoundEffect.HEAL,
   volley: SoundEffect.VOLLEY_ACTIVATE,
+  fireVolley: SoundEffect.VOLLEY_ACTIVATE,
   aimedFire: SoundEffect.AIMED_FIRE_ACTIVATE,
   stand: SoundEffect.STAND_ACTIVATE,
   lastHope: SoundEffect.LAST_HOPE_ACTIVATE,

@@ -14,7 +14,7 @@ import {
 import { salePrice } from '../domain/rules/economy.js';
 import { poisonDuration } from '../domain/rules/debuffs.js';
 import { DIFFICULTIES } from '../content/difficulties.js';
-import { ABILITIES, ABILITY_ORDER } from '../content/abilities.js';
+import { ABILITIES, ABILITY_IDS } from '../content/abilities.js';
 import { TALENTS, TALENT_BRANCHES, TALENT_ORDER, TALENT_TIER_RULES } from '../content/talents.js';
 import {
   DURABILITY_SPAWN,
@@ -172,7 +172,7 @@ export function helpContent(): string {
       paragraphs(
         'Ниже указаны значения для персонажа первого уровня среднего режима. В вашей партии характеристики, таланты и предметы меняют эти значения. У каждой способности указано, на каком уровне или каким талантом она открывается.',
       ) +
-      ABILITY_ORDER.map((id) =>
+      ABILITY_IDS.map((id) =>
         entry(
           `${ABILITIES[id].key} · ${ABILITIES[id].name}`,
           abilityReferenceDescription(id, state.stats),

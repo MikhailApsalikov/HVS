@@ -8,6 +8,7 @@ interface ArrowOptions {
   readonly guaranteedCritical?: boolean;
   readonly eagleEyeActive?: boolean;
   readonly canCrit?: boolean;
+  readonly fiery?: boolean;
 }
 
 /** Curse is rolled once per attempted arrow, before critical rolls and electric charges. */
@@ -20,6 +21,7 @@ export function createArrow(
     guaranteedCritical = false,
     eagleEyeActive = state.eagleEyeActive,
     canCrit = true,
+    fiery = false,
   }: ArrowOptions,
 ): Arrow | null {
   if (state.stats.curseFailureChance > 0 && random() < state.stats.curseFailureChance) return null;
@@ -36,6 +38,7 @@ export function createArrow(
       fromVolley,
       critical,
       improved ? IMPROVED_CRITICAL_SHOT_POWER : critical ? CRITICAL_SHOT_POWER : 1,
+      fiery,
     ),
   );
 }

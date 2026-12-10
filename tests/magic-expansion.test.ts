@@ -373,7 +373,7 @@ describe('fire explosion through session commands', () => {
   it('describes the explosion chance, its growing area and fractional improvement values', () => {
     const session = arena();
     const explosionDescription =
-      'Попадание стрелой с вероятностью 35% вызывает огненный взрыв, поражающий пауков рядом. Каждый ранг увеличивает область взрыва.';
+      'Попадание стрелой с вероятностью 35% вызывает огненный взрыв, поражающий пауков рядом. Каждый ранг увеличивает область взрыва.\nЕсли максимальный запас энергии больше 350, «Огненный залп» заменяет «Залп» на клавише W. Улучшения «Залпа» на него не действуют.';
     expect(talentDescription('fireExplosion', 1, session.state.stats)).toBe(explosionDescription);
     expect(talentDescription('fireExplosion', 10, session.state.stats)).toBe(explosionDescription);
     expect(talentDescription('improvedLightning', 5, session.state.stats)).toContain(

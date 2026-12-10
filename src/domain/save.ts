@@ -141,7 +141,7 @@ type SavedArrow = Pick<
   | 'previousY'
   | 'lightningJumps'
   | 'lightningDelay'
-> & { readonly killEnergyBudget?: number };
+> & { readonly killEnergyBudget?: number; readonly fiery?: true };
 interface SavedCooldown {
   readonly duration: number;
   readonly remainingCooldown: number;
@@ -195,8 +195,9 @@ export function snapshot(session: GameSession): SaveData {
     character: { ...state.character.base },
     characterModifiers: state.character.getModifiers(),
     spiders: [...state.spiders.values()].map((spider) => ({ ...spider })),
-    arrows: [...state.arrows.values()].map(({ killEnergyBudget, ...arrow }) => ({
+    arrows: [...state.arrows.values()].map(({ killEnergyBudget, fiery, ...arrow }) => ({
       ...arrow,
+      ...(fiery ? { fiery: true as const } : {}),
       killEnergyBudget: saveBudget(killEnergyBudget),
     })),
     killEnergyBudgets,
@@ -384,6 +385,7 @@ export function restore(data: SaveData, random?: RandomSource): GameSession {
       entry.fromVolley,
       entry.critical,
       entry.power,
+      entry.fiery === true,
       data.version < 26 ? 0 : entry.lightningJumps,
       data.version < 26 ? STATS['lightningArrows.delay'].base : entry.lightningDelay,
       data.version >= 34 ? entry.triple : entry.power === IMPROVED_CRITICAL_SHOT_POWER,
@@ -913,6 +915,11 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
         number(entry.y) &&
         number(entry.previousY) &&
         typeof entry.fromVolley === 'boolean' &&
+        (entry.fiery === undefined ||
+          (entry.fiery === true &&
+            entry.fromVolley &&
+            entry.critical === false &&
+            entry.killEnergyBudget === undefined)) &&
         validBudget(entry.killEnergyBudget) &&
         ((value.version as number) < 34 ||
           (typeof entry.triple === 'boolean' &&

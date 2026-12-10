@@ -15,6 +15,7 @@ export class Arrow {
     readonly fromVolley = false,
     readonly critical = false,
     public power = critical ? CRITICAL_SHOT_POWER : 1,
+    readonly fiery = false,
     public lightningJumps = 0,
     public lightningDelay: number = STATS['lightningArrows.delay'].base,
     readonly triple = power === IMPROVED_CRITICAL_SHOT_POWER,

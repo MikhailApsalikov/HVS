@@ -14,7 +14,7 @@ import {
   ENTHUSIASM,
   STATS,
 } from '../domain/rules/stats.js';
-import { ABILITY_ORDER } from './abilities.js';
+import { ABILITY_IDS } from './abilities.js';
 
 type Effect = Omit<StatModifier, 'source'>;
 interface TalentDefinition {
@@ -235,8 +235,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     sprite: 'TalentFireExplosion',
     effects: [flat('fireExplosion.radius', 0.12 * 1.3)],
     fixedEffects: [flat('fireExplosion.chance', FIRE_EXPLOSION.chance)],
-    description:
-      'Попадание стрелой с вероятностью {explosionChance} вызывает огненный взрыв, поражающий пауков рядом. Каждый ранг увеличивает область взрыва.',
+    description: `Попадание стрелой с вероятностью {explosionChance} вызывает огненный взрыв, поражающий пауков рядом. Каждый ранг увеличивает область взрыва.\nЕсли максимальный запас энергии больше ${FIRE_EXPLOSION.volleyEnergyThreshold}, «Огненный залп» заменяет «Залп» на клавише W. Улучшения «Залпа» на него не действуют.`,
   },
   improvedArmageddon: {
     branch: 'magic',
@@ -362,7 +361,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     column: 2,
     name: 'Быстрое чутьё',
     sprite: 'TalentQuickInstinct',
-    effects: ABILITY_ORDER.map((id) => percent(`${id}.cooldown`, -1.5)),
+    effects: ABILITY_IDS.map((id) => percent(`${id}.cooldown`, -1.5)),
     description: 'Сокращает перезарядку всех способностей на {prep.cooldown}.',
   },
   iceArrows: {
@@ -403,7 +402,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     effects: [
       percent('shootCost', -3),
       percent('lightningShield.procCost', -3),
-      ...ABILITY_ORDER.map((id) => percent(`${id}.cost`, -3)),
+      ...ABILITY_IDS.map((id) => percent(`${id}.cost`, -3)),
     ],
     description: 'Снижает стоимость энергии всех заклинаний и выстрелов на {shootCost}.',
   },

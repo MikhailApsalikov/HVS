@@ -694,6 +694,10 @@ body {
   height: 100%;
 }
 
+.arrow--fiery > svg {
+  filter: sepia(1) saturate(6) drop-shadow(0 0 5px #ffba47) drop-shadow(0 0 12px #ff471e);
+}
+
 .arrow--critical svg {
   filter: brightness(1.8) drop-shadow(0 0 5px #fff2ad) drop-shadow(0 0 12px #ffad32);
 }

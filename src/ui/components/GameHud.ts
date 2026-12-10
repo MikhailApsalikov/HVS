@@ -31,7 +31,7 @@ export class HUD {
 
   constructor(
     private readonly container: HTMLElement,
-    sprites: SpriteRegistry,
+    private readonly sprites: SpriteRegistry,
   ) {
     container.className = 'hud';
     this.killingStreak = new KillingStreakEffect(sprites);
@@ -83,7 +83,9 @@ export class HUD {
       button.innerHTML = `<span class="ability-btn__icon">${sprites.get(definition.sprite)}</span><span class="ability-btn__info"><span class="ability-btn__name">${definition.name}</span><kbd class="ability-btn__hotkey">${definition.key}</kbd><span class="ability-btn__effect-text"></span></span><span class="ability-btn__cd-text"></span><span class="ability-btn__lock">${sprites.get('Lock')}</span>`;
       wrapper.append(button);
       this.buttons.set(id, button);
-      this.tooltip.bindLive(wrapper, () => (this.state ? abilityDescription(this.state, id) : ''));
+      this.tooltip.bindLive(wrapper, () =>
+        this.state ? abilityDescription(this.state, this.state.abilityInSlot(id)) : '',
+      );
       this.abilities.append(wrapper);
     }
     const content = document.createElement('div');
@@ -123,7 +125,15 @@ export class HUD {
       this.attributes.children[index].textContent =
         `${STATS[id].label}: ${formatStat(id, state.stats[id])}`;
     });
-    for (const [id, button] of this.buttons) {
+    for (const [slot, button] of this.buttons) {
+      const id = state.abilityInSlot(slot);
+      if (button.dataset.ability !== id) {
+        const { name, sprite } = ABILITIES[id];
+        button.dataset.ability = id;
+        button.setAttribute('aria-label', name);
+        button.querySelector('.ability-btn__name')!.textContent = name;
+        button.querySelector('.ability-btn__icon')!.innerHTML = this.sprites.get(sprite);
+      }
       const cooldown = state.getAbility(id);
       const availability = abilityButtonAvailability(state, id);
       const locked = availability.locked;
