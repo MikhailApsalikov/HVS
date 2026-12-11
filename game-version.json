@@ -156,6 +156,10 @@
     {
       "id": "fire-volley-shared-debuff-timer-20261211",
       "type": "balance"
+    },
+    {
+      "id": "preparation-tooltips-20261211",
+      "type": "cosmetic"
     }
   ]
 }

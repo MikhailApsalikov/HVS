@@ -5,6 +5,7 @@ import {
   FIRE_VOLLEY,
   LIGHTNING_SHIELD,
   RECHARGE_COOLDOWN_PER_USE,
+  STATS,
 } from '../domain/rules/stats.js';
 
 interface AbilityDefinition {
@@ -46,8 +47,7 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     key: 'E',
     sprite: 'AbilityPrep',
     unlockLevel: 12,
-    description:
-      'Восстанавливает {prep.instant} энергии и {prep.overTime} в течение {prep.duration} секунд.',
+    description: `Мгновенно восстанавливает {prep.instant} энергии.\nУвеличивает регенерацию энергии на ${STATS['prep.energyRegen'].base} в секунду на {prep.duration} секунд.`,
     effectStat: 'prep.restore',
     effectKind: 'percent',
   },

@@ -319,8 +319,14 @@ function playerEffectDetail(effect: PlayerEffect): string {
   switch (effect.id) {
     case 'initialAssistance':
       return `Базовое восстановление здоровья увеличено на ${formatStat('hpRegen', effect.details!.hpRegen!)} в секунду, энергии — на ${Number(effect.details!.energyRegen!.toFixed(4))} в секунду. Бонус уменьшается с каждым уровнем и исчезает на ${INITIAL_ASSISTANCE.endLevel}-м уровне. Нельзя рассеять.`;
-    case 'prep':
-      return `Восстановление энергии увеличено на ${formatStat('energyRegen', effect.details!.energyRegen!)} в секунду.`;
+    case 'prep': {
+      const regen = formatStat('prep.energyRegen', STATS['prep.energyRegen'].base);
+      const percent = effect.details!.energyRegenPercent;
+      const bonus = percent
+        ? `, также общее восстановление энергии увеличено на ${formatPercent(percent)}`
+        : '';
+      return `Восстановление энергии увеличено на ${regen}${bonus}.`;
+    }
     case 'lastHope':
       return `Увеличивает шанс блока на ${formatStat('blockChance', effect.details!.blockChance!)} и итоговую силу блока на ${effect.details!.blockPowerPercent}%.`;
     case 'stand':

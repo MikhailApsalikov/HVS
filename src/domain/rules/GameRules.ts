@@ -121,6 +121,9 @@ export class GameRules {
       },
     ]);
   }
+  get prepRegenPercent(): number {
+    return this.prepRegenBonus.value;
+  }
   isItemModifierActive(stat: StatId): boolean {
     if (stat === 'blockChance') return this.shieldBlockLearned;
     if (stat === 'criticalShotChance' || stat === 'improvedCriticalShotChance')

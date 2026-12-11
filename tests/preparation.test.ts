@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseSave, restore, snapshot } from '../src/domain/save.js';
 import {
   abilityDescription,
+  playerEffectDescription,
   resourceDescription,
   talentDescription,
 } from '../src/ui/presenters.js';
@@ -35,11 +36,13 @@ describe('preparation through session commands', () => {
       expect(session.state.getAbility('prep').duration).toBe(60);
       const boostedRate = Number((23.01 * (1 + 0.2 * rank)).toFixed(2));
       expect(session.state.currentEnergyRegen).toBe(boostedRate);
-      expect(
-        session.state.activeEffects.find((effect) => effect.id === 'prep')?.details?.energyRegen,
-      ).toBeCloseTo(boostedRate - 8.01);
+      const buff = session.state.activeEffects.find((effect) => effect.id === 'prep')!;
+      expect(buff.details?.energyRegen).toBeCloseTo(boostedRate - 8.01);
+      expect(playerEffectDescription(buff)).toContain(
+        `Восстановление энергии увеличено на 15, также общее восстановление энергии увеличено на ${20 * rank}%.`,
+      );
       expect(abilityDescription(session.state, 'prep')).toContain(
-        `100 энергии и ${150 + 30 * rank} в течение 10 секунд`,
+        'Увеличивает регенерацию энергии на 15 в секунду на 10 секунд.',
       );
       expect(talentDescription('improvedPrep', rank, session.state.stats)).toBe(
         `Во время действия «Подготовки» увеличивает регенерацию энергии на ${20 * rank}%.`,
@@ -54,11 +57,11 @@ describe('preparation through session commands', () => {
     },
   );
 
-  it('restores 100 immediately and advertises 150 over ten seconds', () => {
+  it('restores 100 immediately and describes the regeneration per second', () => {
     const session = preparation();
-    expect(abilityDescription(session.state, 'prep')).toContain(
-      'Восстанавливает 100 энергии и 150 в течение 10 секунд.',
-    );
+    const description = abilityDescription(session.state, 'prep');
+    expect(description).toContain('Мгновенно восстанавливает 100 энергии.');
+    expect(description).toContain('Увеличивает регенерацию энергии на 15 в секунду на 10 секунд.');
     expect(session.activateAbility('prep')).toBe('activated');
     expect(session.state.energy).toBe(100);
     expect(session.state.currentEnergyRegen).toBe(23.91);
@@ -120,7 +123,7 @@ describe('preparation through session commands', () => {
     expect(session.activateAbility('prep')).toBe('activated');
     expect(session.state.energy).toBe(300);
     expect(abilityDescription(session.state, 'prep')).toContain(
-      'Восстанавливает 300 энергии и 300 в течение 10 секунд.',
+      'Мгновенно восстанавливает 300 энергии.',
     );
     session.tick(10);
     expect(session.state.energy).toBeCloseTo(600 + session.state.stats.energyRegen * 20, 0);

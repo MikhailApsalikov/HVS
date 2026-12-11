@@ -48,6 +48,7 @@ export interface PlayerEffectMetadata {
 export interface PlayerEffectDetails {
   readonly hpRegen: number;
   readonly energyRegen: number;
+  readonly energyRegenPercent: number;
   readonly energyPenalty: number;
   readonly failureChance: number;
   readonly absorption: number;
@@ -163,7 +164,10 @@ const LIFECYCLES: Readonly<Record<PlayerEffectId, EffectLifecycle>> = {
   prep: {
     read: (state) => ({
       remaining: state.prepTimer,
-      details: { energyRegen: state.prepEnergyRegenBonus },
+      details: {
+        energyRegen: state.prepEnergyRegenBonus,
+        energyRegenPercent: state.rules.prepRegenPercent,
+      },
     }),
     clear: (state) => {
       state.prepTimer = 0;

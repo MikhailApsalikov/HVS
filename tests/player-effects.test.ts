@@ -52,7 +52,7 @@ describe('player effect entities through session commands', () => {
         removableByCleanser: true,
         remaining: state.prepTimer,
         stacks: null,
-        details: { energyRegen: state.stats['prep.energyRegen'] },
+        details: { energyRegen: state.stats['prep.energyRegen'], energyRegenPercent: 0 },
       },
       {
         id: 'lastHope',
