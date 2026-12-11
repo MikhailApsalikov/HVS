@@ -155,7 +155,14 @@ export function tickArrows(
         if (!hadAntimagicShell) {
           const point = { lane: hit.lane, y: hit.y };
           emit({ type: 'lightning', from: point, to: point });
-          startChainLightning(state, hit, arrow.lightningJumps, arrow.lightningDelay, random);
+          startChainLightning(
+            state,
+            hit,
+            arrow.lightningJumps,
+            arrow.lightningDelay,
+            random,
+            state.stats['lightningArrows.allLanes'] > 0 ? true : undefined,
+          );
         }
         arrow.lightningJumps = 0;
       }

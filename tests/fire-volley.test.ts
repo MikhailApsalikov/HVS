@@ -4,6 +4,7 @@ import { WORLD } from '../src/domain/rules/world.js';
 import { parseSave, restore, snapshot } from '../src/domain/save.js';
 import type { TalentId } from '../src/domain/types.js';
 import { addSpider, game } from './helpers.js';
+import { playerEffectDescription } from '../src/ui/presenters.js';
 
 function maxEnergy(session: GameSession, amount: number) {
   session.state.character.removeModifiers('test:max-energy');
@@ -110,6 +111,9 @@ describe('Fire Volley through the volley slot', () => {
     expect(session.activateAbility('fireVolley')).toBe('activated');
     expect(session.state.energy).toBe(10);
     expect(session.state.getAbility('fireVolley').remainingCooldown).toBe(0.96);
+    const debuff = session.state.activeEffects.find(({ id }) => id === 'fireVolleyCost')!;
+    expect(debuff.remaining).toBe(24);
+    expect(playerEffectDescription(debuff)).toContain('повышена на 96 энергии');
     session.state.energy = session.state.maxEnergy;
     expect(session.activateAbility('recharge')).toBe('activated');
     expect(session.activateAbility('fireVolley')).toBe('not_enough_energy');
@@ -118,27 +122,44 @@ describe('Fire Volley through the volley slot', () => {
 
   it('adds cost stacks and refreshes their shared timer, including after loading', () => {
     const session = arena(1);
-    maxEnergy(session, 1050);
+    maxEnergy(session, 1500);
     expect(session.activateAbility('volley')).toBe('activated');
     expect(session.state.stats['fireVolley.cost']).toBe(350);
+    expect(session.state.fireVolleyCostTimer).toBe(25);
     session.tick(1);
     expect(session.activateAbility('volley')).toBe('activated');
-    expect(session.state.energy).toBe(450);
+    expect(session.state.energy).toBe(900);
     expect(session.state.stats['fireVolley.cost']).toBe(450);
     expect(session.state.activeEffects).toContainEqual(
-      expect.objectContaining({ id: 'fireVolleyCost', stacks: 2, remaining: 20 }),
+      expect.objectContaining({ id: 'fireVolleyCost', stacks: 2, remaining: 28 }),
     );
+    session.tick(1);
+    expect(session.activateAbility('volley')).toBe('activated');
+    expect(session.state.fireVolleyCostTimer).toBe(31);
     session.tick(2);
     const resumed = restore(parseSave(snapshot(session))!);
-    expect(resumed.state.stats['fireVolley.cost']).toBe(450);
-    resumed.tick(17);
-    expect(resumed.state.stats['fireVolley.cost']).toBe(450);
+    expect(resumed.state.stats['fireVolley.cost']).toBe(550);
+    resumed.tick(28);
+    expect(resumed.state.stats['fireVolley.cost']).toBe(550);
     expect(resumed.state.activeEffects).toContainEqual(
-      expect.objectContaining({ id: 'fireVolleyCost', stacks: 2, remaining: 1 }),
+      expect.objectContaining({ id: 'fireVolleyCost', stacks: 3, remaining: 1 }),
     );
     resumed.tick(1);
     expect(resumed.state.stats['fireVolley.cost']).toBe(250);
     expect(resumed.state.activeEffects.some(({ id }) => id === 'fireVolleyCost')).toBe(false);
+  });
+
+  it('leaves Lightning Arrows charges untouched by fire arrows', () => {
+    const session = arena(1, [{ id: 'lightningArrows', rank: 1 }]);
+    maxEnergy(session, 500);
+    expect(session.activateAbility('lightningArrows')).toBe('activated');
+    expect(session.activateAbility('volley')).toBe('activated');
+    expect(session.state.lightningCharges).toEqual(Array(WORLD.lanes).fill(1));
+    expect([...session.state.arrows.values()].every((arrow) => arrow.lightningJumps === 0)).toBe(
+      true,
+    );
+    expect(session.shootLane(0)).toBe('shot');
+    expect([...session.state.arrows.values()].at(-1)?.lightningJumps).toBe(1);
   });
 
   it('loads legacy stacks with the longest remaining duration as their shared timer', () => {

@@ -22,7 +22,7 @@ import {
   learningFatalShieldDuration,
   aimedFireDuration,
   ICE_ARROWS,
-  FIRE_VOLLEY,
+  fireVolleyDebuffDuration,
   LIGHTNING_SHIELD,
   MASOCHISM,
   CRITICAL_HEALTH,
@@ -429,7 +429,8 @@ export function restore(data: SaveData, random?: RandomSource): GameSession {
       remainingCooldown: entry.remainingCooldown,
     }),
   );
-  if (state.adrenalineActive) for (const archer of state.archers) archer.start(0);
+  if (state.adrenalineActive || state.rapidShotsActive)
+    for (const archer of state.archers) archer.start(0);
   if (state.level >= WORLD.maxLevel) {
     state.level = WORLD.maxLevel;
     state.phase = 'gameOver';
@@ -543,7 +544,7 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
       return (
         number(timer) &&
         timer > 0 &&
-        timer <= FIRE_VOLLEY.stackDuration &&
+        timer <= fireVolleyDebuffDuration(timers.length) &&
         (index === 0 || (number(previous) && timer >= previous))
       );
     }) ||
@@ -680,6 +681,7 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
           number(chain.delay) &&
           chain.delay >= STATS['lightningArrows.delay'].policy.min! &&
           chain.delay <= STATS['lightningArrows.delay'].base &&
+          (chain.allLanes === undefined || chain.allLanes === true) &&
           number(chain.remaining) &&
           chain.remaining > 0 &&
           chain.remaining <= chain.delay,

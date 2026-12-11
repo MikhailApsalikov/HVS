@@ -51,7 +51,17 @@ export const FIRE_EXPLOSION = {
   adjacentRank: 6,
   verticalReach: 1.3,
 } as const;
-export const FIRE_VOLLEY = { energyCost: 250, stackDuration: 20, costPerStack: 100 } as const;
+export const FIRE_VOLLEY = {
+  energyCost: 250,
+  debuffBaseDuration: 25,
+  durationPerStack: 3,
+  costPerStack: 100,
+  costSource: 'debuff:fireVolleyCost',
+} as const;
+export function fireVolleyDebuffDuration(stacks: number): number {
+  return FIRE_VOLLEY.debuffBaseDuration + FIRE_VOLLEY.durationPerStack * Math.max(0, stacks - 1);
+}
+export const RAPID_SHOTS_ENERGY_THRESHOLD = 100;
 export const LIGHTNING_SHIELD = {
   duration: 300,
   procCooldown: 2,
@@ -148,6 +158,8 @@ export const STATS = {
   agility: stat('Ловкость', 23, primary),
   intellect: stat('Интеллект', 16, primary),
   armor: stat('Броня', 0, integer),
+  enduranceBonusHealthPerPoint: stat('Дополнительное здоровье за выносливость', 0, decimal),
+  agilityArmorPerPoint: stat('Броня за ловкость', 0, decimal),
   blockChance: stat('Шанс блока', 0, probability),
   dodgeChance: stat('Шанс уклонения', 0, { ...probability, max: DODGE_CAP }),
   'killingStreak.interval': stat('Время набора: Череда убийств, с', 72, { ...duration, min: 1 }),
@@ -174,6 +186,7 @@ export const STATS = {
   energyRegen: stat('Восстановление энергии/с', 8, decimal),
   shootCost: stat('Стоимость выстрела', 35, integer),
   shootCooldown: stat('Перезарядка выстрела, с', 3, duration),
+  rapidShotsRegenPenalty: stat('Снижение регенерации энергии при быстрой стрельбе', 0, decimal),
   arrowSpeed: stat('Скорость стрелы', 1 / 3, speed),
   criticalShotChance: stat('Шанс критического выстрела', 0, probability),
   'agileCriticalShot.duration': stat('Длительность: Ловкий критический выстрел, с', 0, duration),
@@ -239,6 +252,11 @@ export const STATS = {
   'volley.lanes': stat('Количество стрел: Залп', 4, { ...integer, max: WORLD.lanes }),
   'fireVolley.cost': stat('Стоимость: Огненный залп', FIRE_VOLLEY.energyCost, integer),
   'fireVolley.cooldown': stat('Перезарядка: Огненный залп, с', 1, duration),
+  'fireVolley.debuffDuration': stat(
+    'Длительность дебаффа: Огненный залп, с',
+    FIRE_VOLLEY.debuffBaseDuration,
+    duration,
+  ),
   volleyKillRefund: stat('Возврат энергии за убийства залпом', 0, probability),
   'aimedFire.cost': stat('Стоимость: Прицельный огонь', 100, integer),
   'aimedFire.cooldown': stat('Перезарядка: Прицельный огонь, с', 240, duration),
@@ -261,9 +279,10 @@ export const STATS = {
   'lightningArrows.jumps': stat('Перескоки: Стрелы молний', 1, { ...integer, max: 11 }),
   'lightningArrows.charges': stat('Зарядов каждого лучника: Стрелы молний', 1, {
     ...integer,
-    max: 2,
+    max: 5,
   }),
   'lightningArrows.sameLane': stat('Молнии на текущей линии', 0, { ...integer, max: 1 }),
+  'lightningArrows.allLanes': stat('Молнии по всему полю', 0, { ...integer, max: 1 }),
   'lightningArrows.delay': stat('Задержка: Стрелы молний, с', 0.65, { ...duration, min: 0.25 }),
   'lightningShield.cost': stat('Стоимость: Щит молний', 0, integer),
   'lightningShield.cooldown': stat('Перезарядка: Щит молний, с', 300, duration),
@@ -287,6 +306,7 @@ export const STATS = {
   'fireExplosion.radius': stat('Радиус: Огненный взрыв, ширин линии', 0.33 * 1.3, decimal),
   'recharge.cost': stat('Стоимость: Перезарядка', 65, integer),
   'recharge.cooldown': stat('Перезарядка: Перезарядка, с', 120, duration),
+  'recharge.fullRestore': stat('Полное восстановление: Перезарядка', 0, { ...integer, max: 1 }),
   'adrenaline.cost': stat('Стоимость: Адреналин', 0, integer),
   'eagleEye.cost': stat('Стоимость: Зоркость', 20, integer),
   'eagleEye.cooldown': stat('Перезарядка: Зоркость, с', 45, duration),

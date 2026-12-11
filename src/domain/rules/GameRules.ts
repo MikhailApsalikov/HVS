@@ -1,6 +1,7 @@
 import type { DifficultyConfig, AbilityId, SpiderType } from '../types.js';
 import {
   STATS,
+  FIRE_VOLLEY,
   aimedFireDuration,
   BURNER_ENERGY_PER_LEVEL,
   GOLDEN_SPIDER_REWARD,
@@ -89,6 +90,8 @@ export class GameRules {
       },
       this.criticalShotLearned,
       agilityDodgeModifiers,
+      this.value('enduranceBonusHealthPerPoint'),
+      this.value('agilityArmorPerPoint'),
     );
     for (const modifier of Object.values(this.attributeEffects).flat())
       this.modifiers.set(modifier.stat, [...this.modifiers.get(modifier.stat)!, modifier]);
@@ -173,6 +176,16 @@ export class GameRules {
   }
   value(id: StatId, base?: number, additional: readonly Modifier[] = []): number {
     return this.explain(id, base, additional).value;
+  }
+  fireVolleyCostIncrease(): number {
+    const id = 'fireVolley.cost';
+    const { base, modifiers, value } = this.explain(id);
+    const withoutDebuff = calculate(
+      base,
+      modifiers.filter((modifier) => modifier.source !== FIRE_VOLLEY.costSource),
+      STATS[id].policy,
+    ).value;
+    return value - withoutDebuff;
   }
   criticalShotChance(eagleEyeActive = false): number {
     return eagleEyeActive ? 1 : this.value('criticalShotChance');

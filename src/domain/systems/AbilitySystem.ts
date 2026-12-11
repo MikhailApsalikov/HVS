@@ -6,7 +6,7 @@ import type { RandomSource } from '../rules/random.js';
 import { pickLanes } from '../rules/random.js';
 import { WORLD } from '../rules/world.js';
 import { ABILITIES, ABILITY_ORDER } from '../../content/abilities.js';
-import { AIMED_FIRE, FIRE_VOLLEY } from '../rules/stats.js';
+import { AIMED_FIRE, fireVolleyDebuffDuration } from '../rules/stats.js';
 import { createArrow } from './ArrowFactory.js';
 import { clearDebuffs, clearSpiderDebuffs } from './DebuffSystem.js';
 
@@ -55,7 +55,10 @@ const EFFECTS: Record<AbilityId, Effect> = {
   volley: fireVolley,
   fireVolley: (state, random) => {
     state.fireVolleyCostStacks += 1;
-    state.fireVolleyCostTimer = FIRE_VOLLEY.stackDuration;
+    state.fireVolleyCostTimer = state.rules.value(
+      'fireVolley.debuffDuration',
+      fireVolleyDebuffDuration(state.fireVolleyCostStacks),
+    );
     for (let lane = 0; lane < WORLD.lanes; lane++) {
       const arrow = createArrow(state, random, lane, {
         fromVolley: true,
@@ -100,6 +103,10 @@ const EFFECTS: Record<AbilityId, Effect> = {
     state.rechargeUses += 1;
     for (const id of ABILITY_ORDER) if (id !== 'recharge') state.getAbility(id).start(0);
     for (const archer of state.archers) archer.start(0);
+    if (state.stats['recharge.fullRestore'] > 0) {
+      state.clearFireVolleyCost();
+      state.modifyEnergy(state.maxEnergy);
+    }
   },
 };
 

@@ -15,6 +15,7 @@ const RARITIES: Record<ItemRarity, string> = {
   rare: 'Редкие',
   epic: 'Эпические',
   legendary: 'Легендарные',
+  heirloom: 'Фамильные',
 };
 export interface ShopActions {
   buy(id: string): boolean;

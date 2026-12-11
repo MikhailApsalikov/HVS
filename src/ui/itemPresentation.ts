@@ -80,6 +80,7 @@ export function itemTooltip(item: ItemDefinition, state: GameState, footer: stri
   return [
     `<div class="tooltip__title">${escapeHtml(item.name)}</div>`,
     ...stats,
+    item.special ? `<p class="tooltip__effect">${escapeHtml(item.special.description)}</p>` : '',
     ability ? `<p class="tooltip__effect">${escapeHtml(ability)}</p>` : '',
     `<p>${footer}</p>`,
   ].join('');

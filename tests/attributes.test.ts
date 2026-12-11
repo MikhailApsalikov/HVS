@@ -605,20 +605,20 @@ describe('armor and talent branches', () => {
     session.refreshStats(); // 90 intellect, 234 armor from endurance.
     for (let rank = 1; rank <= 5; rank++) {
       expect(session.upgradeTalent('magicArmor')).toBe(true);
-      expect(session.state.stats.armor).toBe(234 + 1350 * rank);
+      expect(session.state.stats.armor).toBe(234 + 1080 * rank);
     }
     expect(session.upgradeTalent('magicArmor')).toBe(false);
     session.state.character.setModifiers('intellect-item', [
       { stat: 'intellect', kind: 'flat', value: 1 },
     ]);
     session.refreshStats();
-    expect(session.state.stats.armor).toBe(7059); // 91 × 15 × 5 + 234.
+    expect(session.state.stats.armor).toBe(5694); // 91 × 12 × 5 + 234.
     session.state.pendingTalentPoints = 1;
     session.upgradeTalent('improvedIntellect');
     expect(session.state.stats.intellect).toBe(128);
-    expect(session.state.stats.armor).toBe(9834); // 128 × 15 × 5 + 234.
+    expect(session.state.stats.armor).toBe(7914); // 128 × 12 × 5 + 234.
     session.state.character.removeModifiers('intellect-item');
     session.refreshStats();
-    expect(session.state.stats.armor).toBe(9759); // 127 × 15 × 5 + 234.
+    expect(session.state.stats.armor).toBe(7854); // 127 × 12 × 5 + 234.
   });
 });

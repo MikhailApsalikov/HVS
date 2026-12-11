@@ -91,7 +91,8 @@ describe('shop sorting and combined filters', () => {
     expect(sorted.map((equipment) => equipment.price)).toEqual(
       sorted.map((equipment) => equipment.price).sort((a, b) => a - b),
     );
-    expect(sorted.at(-1)?.id).toBe('l027');
+    expect(sorted.at(-1)?.rarity).toBe('heirloom');
+    expect(sorted.slice(-3).map((equipment) => equipment.id)).toEqual(['h010', 'h008', 'h006']);
   });
   it('matches partial names without case, edge whitespace or е/ё distinctions', () => {
     expect(

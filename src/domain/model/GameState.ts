@@ -8,6 +8,8 @@ import {
   KILLING_STREAK,
   ENTHUSIASM,
   LEARNING_FROM_MISTAKES,
+  RAPID_SHOTS_ENERGY_THRESHOLD,
+  STATS,
   masochismHealthPerEnergy,
   masochismMinHpFraction,
   tripleArrowStackChance,
@@ -15,7 +17,7 @@ import {
 import { ABILITIES, ABILITY_ORDER } from '../../content/abilities.js';
 import { STUN_RESISTANCE } from '../../content/debuffs.js';
 import { WORLD } from '../rules/world.js';
-import { clamp } from '../rules/numbers.js';
+import { calculate, clamp } from '../rules/numbers.js';
 import { Cooldown } from './Cooldown.js';
 import { Character } from './Character.js';
 import { Spider } from './Spider.js';
@@ -36,6 +38,7 @@ export interface ChainLightning {
   readonly remaining: number;
   readonly jumps: number;
   readonly delay: number;
+  readonly allLanes?: true;
 }
 
 export type BreachAttacker = Pick<Spider, 'id' | 'type' | 'originalType' | 'lane' | 'damage'>;
@@ -179,6 +182,10 @@ export class GameState {
     this.lightningShieldAbsorption = 0;
     this.lightningShieldPeriodicTimer = 0;
   }
+  clearFireVolleyCost(): void {
+    this.fireVolleyCostTimer = 0;
+    this.fireVolleyCostStacks = 0;
+  }
   defeatSpiderWithMagic(spider: Spider): void {
     if (spider.dying || spider.hasAntimagicShell) return;
     spider.startDying();
@@ -210,11 +217,72 @@ export class GameState {
   get adrenalineActive(): boolean {
     return this.adrenalineTimer > 0 && this.adrenalineShots > 0;
   }
+  get rapidShotsActive(): boolean {
+    return this.stats.rapidShotsRegenPenalty > 0 && this.energy > RAPID_SHOTS_ENERGY_THRESHOLD;
+  }
+  get currentShootCooldown(): number {
+    return this.rapidShotsActive ? 0 : this.stats.shootCooldown;
+  }
+  private reducedEnergyRegen(rate: number): number {
+    return calculate(
+      rate,
+      [{ source: 'effect:rapidShots', kind: 'flat', value: -this.stats.rapidShotsRegenPenalty }],
+      STATS.energyRegen.policy,
+    ).value;
+  }
   get currentEnergyRegen(): number {
-    return this.prepTimer > 0 ? this.stats['prep.totalEnergyRegen'] : this.stats.energyRegen;
+    const rate = this.prepTimer > 0 ? this.stats['prep.totalEnergyRegen'] : this.stats.energyRegen;
+    return this.rapidShotsActive ? this.reducedEnergyRegen(rate) : rate;
   }
   get prepEnergyRegenBonus(): number {
-    return this.stats['prep.totalEnergyRegen'] - this.stats.energyRegen;
+    const base = this.stats.energyRegen;
+    const boosted = this.stats['prep.totalEnergyRegen'];
+    return this.rapidShotsActive
+      ? this.reducedEnergyRegen(boosted) - this.reducedEnergyRegen(base)
+      : boosted - base;
+  }
+  private *energyRegenPeriods(): Generator<readonly [rate: number, duration: number]> {
+    // Regeneration must get strictly over the threshold before the penalty applies.
+    const threshold = RAPID_SHOTS_ENERGY_THRESHOLD * (1 + Number.EPSILON);
+    let untilBuff =
+      this.stats.rapidShotsRegenPenalty > 0 && this.maxEnergy >= threshold
+        ? Math.max(0, threshold - this.energy)
+        : Infinity;
+    for (const [rate, duration] of [
+      [this.stats['prep.totalEnergyRegen'], this.prepTimer],
+      [this.stats.energyRegen, Infinity],
+    ]) {
+      if (duration === 0) continue;
+      const before =
+        untilBuff === 0 ? 0 : Math.min(duration, rate > 0 ? untilBuff / rate : Infinity);
+      if (before > 0) yield [rate, before];
+      if (before < duration) {
+        yield [this.reducedEnergyRegen(rate), duration - before];
+        untilBuff = 0;
+      } else if (Number.isFinite(untilBuff)) untilBuff = Math.max(0, untilBuff - rate * before);
+    }
+  }
+  energyRegeneration(seconds: number): number {
+    let gained = 0;
+    for (const [rate, duration] of this.energyRegenPeriods()) {
+      gained += rate * Math.min(seconds, duration);
+      if (seconds <= duration) break;
+      seconds -= duration;
+    }
+    return gained;
+  }
+  energyRefillTime(): number {
+    let missing = this.maxEnergy - this.energy;
+    if (missing <= 0) return 0;
+    let elapsed = 0;
+    for (const [rate, duration] of this.energyRegenPeriods()) {
+      if (rate > 0) {
+        if (missing / rate <= duration) return elapsed + missing / rate;
+        missing -= rate * duration;
+      }
+      elapsed += duration;
+    }
+    return Infinity;
   }
   get currentShootCost(): number {
     return this.adrenalineActive
@@ -361,6 +429,7 @@ export class GameState {
   }
   modifyEnergy(delta: number): void {
     this.energy = clamp(this.energy + delta, 0, this.maxEnergy);
+    if (this.rapidShotsActive) for (const archer of this.archers) archer.start(0);
   }
   private energyHealthCost(cost: number, action?: 'shoot' | AbilityId): number {
     if (this.energy >= cost) return 0;

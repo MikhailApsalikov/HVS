@@ -20,7 +20,7 @@ export function debuffModifiers(state: GameState, resistance: number): StatModif
   const effects: StatModifier[] = [];
   if (state.fireVolleyCostStacks > 0)
     effects.push({
-      source: 'debuff:fireVolleyCost',
+      source: FIRE_VOLLEY.costSource,
       stat: 'fireVolley.cost',
       kind: 'flat',
       value: state.fireVolleyCostStacks * FIRE_VOLLEY.costPerStack,
@@ -197,7 +197,7 @@ export function tickDebuffs(
   const remaining = (timer: number) => (timer - dt > 1e-9 ? timer - dt : 0);
   state.fireVolleyCostTimer = remaining(state.fireVolleyCostTimer);
   const fireVolleyCostExpired = wasFireVolleyCostActive && state.fireVolleyCostTimer === 0;
-  if (fireVolleyCostExpired) state.fireVolleyCostStacks = 0;
+  if (fireVolleyCostExpired) state.clearFireVolleyCost();
   state.goldLockTimer = remaining(state.goldLockTimer);
   state.healingReductionTimer = remaining(state.healingReductionTimer);
   state.disorientationTimer = remaining(state.disorientationTimer);

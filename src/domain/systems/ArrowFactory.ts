@@ -30,23 +30,17 @@ export function createArrow(
   const improvedChance = state.rules.improvedCriticalShotChance(eagleEyeActive);
   const improved = critical && improvedChance > 0 && random() < improvedChance;
   const explosionChance = state.stats['fireExplosion.chance'];
-  return chargeArrow(
-    state,
-    new Arrow(
-      state.newId('arrow'),
-      lane,
-      state.stats.arrowSpeed,
-      fromVolley,
-      critical,
-      improved ? IMPROVED_CRITICAL_SHOT_POWER : critical ? CRITICAL_SHOT_POWER : 1,
-      fiery || (explosionChance > 0 && random() < explosionChance),
-    ),
+  const arrow = new Arrow(
+    state.newId('arrow'),
+    lane,
+    state.stats.arrowSpeed,
+    fromVolley,
+    critical,
+    improved ? IMPROVED_CRITICAL_SHOT_POWER : critical ? CRITICAL_SHOT_POWER : 1,
+    fiery || (explosionChance > 0 && random() < explosionChance),
   );
-}
-
-export function chargeArrow(state: GameState, arrow: Arrow): Arrow {
-  if (state.lightningCharges[arrow.lane]) {
-    state.lightningCharges[arrow.lane] -= 1;
+  if (!fromVolley && state.lightningCharges[lane] > 0) {
+    state.lightningCharges[lane] -= 1;
     arrow.lightningJumps = state.stats['lightningArrows.jumps'];
     arrow.lightningDelay = state.stats['lightningArrows.delay'];
   }

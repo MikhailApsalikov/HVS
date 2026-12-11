@@ -238,11 +238,18 @@ export class GameSession {
   shootLane(lane: number): ShootResult {
     const state = this.state;
     const archer = state.archers[lane];
-    if (!Number.isInteger(lane) || state.phase !== 'playing' || state.isStunned || !archer?.isReady)
+    if (
+      !Number.isInteger(lane) ||
+      state.phase !== 'playing' ||
+      state.isStunned ||
+      !archer ||
+      !(archer.isReady || state.rapidShotsActive)
+    )
       return 'blocked';
+    const cooldown = state.currentShootCooldown;
     const energySpent = Math.min(state.energy, state.currentShootCost);
     if (!state.spendEnergy(state.currentShootCost, 'shoot')) return 'not_enough_energy';
-    archer.start(state.stats.shootCooldown);
+    archer.start(cooldown);
     if (state.adrenalineActive) {
       state.adrenalineShots -= 1;
       if (state.adrenalineShots === 0) {
@@ -312,8 +319,7 @@ export class GameSession {
     if (state.phase !== 'playing' || dt === 0) return;
     const emit = (event: GameEvent) => this.events.push(event);
     const hpRegeneration = state.stats.hpRegen * dt;
-    const energyRegeneration =
-      state.stats.energyRegen * dt + state.prepEnergyRegenBonus * Math.min(dt, state.prepTimer);
+    const energyRegeneration = state.energyRegeneration(dt);
     const passiveCoins = state.stats.coinsPerSec * dt;
     if (tickBuffs(state, dt)) this.refreshStats(false);
     const agileCritWasActive = state.agileCriticalShotTimer > 0;

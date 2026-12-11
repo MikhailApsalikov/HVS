@@ -1,7 +1,7 @@
 import type { AbilityId } from './types.js';
 import type { PrimaryStatId, StatModifier } from './rules/stats.js';
 
-export type ItemRarity = 'common' | 'rare' | 'epic' | 'legendary';
+export type ItemRarity = 'common' | 'rare' | 'epic' | 'legendary' | 'heirloom';
 export type StatType =
   | PrimaryStatId
   | 'maxEnergy'
@@ -36,6 +36,10 @@ export interface ItemConfig {
   readonly rarity: ItemRarity;
   readonly stats: readonly ItemStat[];
   readonly abilityMod?: AbilityMod;
+  readonly special?: {
+    readonly description: string;
+    readonly effects: readonly Omit<StatModifier, 'source'>[];
+  };
 }
 export interface ItemDefinition extends ItemConfig {
   readonly price: number;

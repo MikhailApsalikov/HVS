@@ -16,11 +16,12 @@ function lightningTarget(
   lane: number,
   sourceId: string | null,
   random: RandomSource,
+  allLanes = false,
 ): Spider | undefined {
   const live = [...state.spiders.values()].filter(
     (spider) => isOnField(spider) && spider.id !== sourceId,
   );
-  let targets = live.filter((spider) => Math.abs(spider.lane - lane) === 1);
+  let targets = allLanes ? live : live.filter((spider) => Math.abs(spider.lane - lane) === 1);
   if (targets.length === 0 && state.stats['lightningArrows.sameLane'] > 0)
     targets = live.filter((spider) => spider.lane === lane);
   return targets.length > 0 ? targets[randomInt(random, 0, targets.length - 1)] : undefined;
@@ -113,9 +114,10 @@ export function startChainLightning(
   jumps: number,
   delay: number,
   random: RandomSource,
+  allLanes?: true,
 ): void {
   if (jumps === 0 || source.hasAntimagicShell) return;
-  const target = lightningTarget(state, source.lane, source.id, random);
+  const target = lightningTarget(state, source.lane, source.id, random, allLanes);
   if (!target) return;
   state.chainLightning = [
     ...state.chainLightning,
@@ -127,6 +129,7 @@ export function startChainLightning(
       remaining: delay,
       jumps,
       delay,
+      allLanes,
     },
   ];
 }
@@ -154,7 +157,7 @@ export function tickChainLightning(
       to: { lane: target.lane, y: target.y },
     });
     state.hitSpiderWithMagic(target, MAGIC_HIT_DAMAGE);
-    startChainLightning(state, target, chain.jumps - 1, chain.delay, random);
+    startChainLightning(state, target, chain.jumps - 1, chain.delay, random, chain.allLanes);
   }
 }
 

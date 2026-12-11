@@ -312,7 +312,7 @@ describe('presentation uses the actual resolved stats', () => {
     session.talents.loadFromSave([{ id: 'magicArmor', rank: 5 }]);
     session.refreshStats();
     expect(attributeDescription(session.state, 'intellect')).toContain(
-      'Благодаря таланту «Магическая броня»: Увеличивает броню на 4050 единиц.',
+      'Благодаря таланту «Магическая броня»: Увеличивает броню на 3240 единиц.',
     );
     session.state.character.setModifiers('test:no-armor', [
       { stat: 'armor', kind: 'percent', value: -100 },
@@ -353,7 +353,7 @@ describe('presentation uses the actual resolved stats', () => {
     expect(talentDescription('tireless', 2, stats)).toContain('дополнительно 2 энергии');
     expect(talentDescription('improvedEndurance', 2, stats)).toContain('выносливость на 10%');
     expect(talentDescription('magicArmor', 5, stats)).toContain(
-      'Каждая единица интеллекта даёт 75 брони',
+      'Каждая единица интеллекта даёт 60 брони',
     );
     expect(talentDescription('blizzardMastery', 1, stats)).toContain('Добавляет 4% к замедлению');
     expect(escapeHtml('<script>"&\'')).toBe('&lt;script&gt;&quot;&amp;&#39;');

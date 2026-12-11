@@ -23,7 +23,13 @@ const PRICES: Record<StatType, PriceRule> = {
   energyRegen: { unit: 0.5, base: 3840 / quadraticLogarithmic(4), curve: quadraticLogarithmic },
   energyPerKill: { unit: 1, base: 3840 / quadraticLogarithmic(2), curve: quadraticLogarithmic },
 };
-const RARITY_PERCENT: Record<ItemRarity, number> = { common: 0, rare: 15, epic: 33, legendary: 74 };
+const RARITY_PERCENT: Record<ItemRarity, number> = {
+  common: 0,
+  rare: 15,
+  epic: 33,
+  legendary: 74,
+  heirloom: 100,
+};
 
 export function computeItemPrice(item: ItemConfig): number {
   let armorPrice = 0;

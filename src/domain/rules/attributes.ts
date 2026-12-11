@@ -12,6 +12,8 @@ export function attributeModifiers(
   values: Readonly<Record<PrimaryStatId, number>>,
   criticalShotLearned = false,
   agilityDodgeModifiers: readonly Modifier[] = [],
+  enduranceBonusHealthPerPoint = 0,
+  agilityArmorPerPoint = 0,
 ): Readonly<Record<PrimaryStatId, readonly StatModifier[]>> {
   const { endurance: e, agility: a, intellect: i } = values;
   const { endurance: er, agility: ar, intellect: ir } = ATTRIBUTE_RULES;
@@ -24,7 +26,11 @@ export function attributeModifiers(
   const cooldownReduction = (1 - 2 ** (-a / ar.cooldownHalfLife)) * 100;
   return {
     endurance: [
-      effect('endurance', 'maxHp', Math.max(0, e - er.healthThreshold) * er.healthPerPoint),
+      effect(
+        'endurance',
+        'maxHp',
+        Math.max(0, e - er.healthThreshold) * er.healthPerPoint + e * enduranceBonusHealthPerPoint,
+      ),
       effect('endurance', 'hpRegen', e * er.regenPerPoint),
       effect('endurance', 'energyPerBreach', Math.floor(e / er.breachStep)),
       effect('endurance', 'levelDuration', -Math.floor(e / er.durationStep) * er.durationPerStep),
@@ -46,6 +52,7 @@ export function attributeModifiers(
       effect('agility', 'shootCooldown', -cooldownReduction, 'percent'),
       effect('agility', 'volley.cooldown', -cooldownReduction, 'percent'),
       effect('agility', 'aimedFire.cooldown', -cooldownReduction, 'percent'),
+      ...(agilityArmorPerPoint > 0 ? [effect('agility', 'armor', a * agilityArmorPerPoint)] : []),
       effect('agility', 'energyPerKill', Math.floor(a / ar.killEnergyStep)),
       ...(criticalShotLearned
         ? [effect('agility', 'criticalShotChance', Math.floor(a / ar.criticalShotStep) / 100)]

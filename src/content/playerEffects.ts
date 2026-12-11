@@ -26,6 +26,14 @@ export const PLAYER_EFFECTS = {
     source: 'ability',
     removableByCleanser: false,
   },
+  rapidShots: {
+    name: 'Быстрая стрельба',
+    sprite: 'TalentRapidFire',
+    kind: 'buff',
+    source: 'item',
+    removableByCleanser: false,
+    undispellable: true,
+  },
   blizzardSpawnSlow: {
     name: TALENTS.iceArrows.name,
     sprite: TALENTS.iceArrows.sprite,

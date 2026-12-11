@@ -15,6 +15,16 @@ const ITEM_SVGS: Record<string, string> = {
   ...ATTRIBUTE_SVGS,
   ...REWORKED_SVGS,
   ...MAGIC_LEGENDARY_SVGS,
+  h001: ATTRIBUTE_SVGS['c015-intellect'],
+  h002: LEGENDARY_SVGS.l011,
+  h003: REWORKED_SVGS.l025,
+  h004: LEGENDARY_SVGS.l013,
+  h005: REWORKED_SVGS.l021,
+  h006: REWORKED_SVGS.l022,
+  h007: LEGENDARY_SVGS.l003,
+  h008: REWORKED_SVGS.l026,
+  h009: LEGENDARY_SVGS.l020,
+  h010: LEGENDARY_SVGS.l018,
   l027: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
     <path d="M13 4Q44 24 13 44" fill="none" stroke="#EFC668" stroke-width="5"/>
     <path d="M13 4L20 24L13 44" fill="none" stroke="#FFF0BE" stroke-width="1.5"/>

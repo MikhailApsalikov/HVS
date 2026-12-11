@@ -35,7 +35,8 @@ describe('item rebalance through purchases', () => {
   });
 
   const enduranceItems = ITEM_CATALOG.filter(
-    (item) => item.stats.length === 1 && item.stats[0].type === 'endurance',
+    (item) =>
+      item.rarity !== 'heirloom' && item.stats.length === 1 && item.stats[0].type === 'endurance',
   );
   it.each(
     enduranceItems.flatMap((item) =>

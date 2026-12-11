@@ -1,5 +1,6 @@
 import type { ItemConfig, ItemDefinition } from '../domain/itemTypes.js';
 import { computeItemPrice } from '../domain/rules/economy.js';
+import { PRIMARY_STATS, RAPID_SHOTS_ENERGY_THRESHOLD } from '../domain/rules/stats.js';
 export type {
   ItemConfig,
   ItemDefinition,
@@ -1204,9 +1205,9 @@ const MAGIC_LEGENDARY_ITEMS: readonly ItemConfig[] = [
     abilityMod: {
       abilityId: 'fireExplosion',
       modType: 'effectBoost',
-      value: 0.35,
-      description: 'Повышает вероятность «Огненного взрыва» на 35%.',
-      effects: [{ stat: 'fireExplosion.chance', kind: 'flat', value: 0.35 }],
+      value: 0.25,
+      description: 'Повышает вероятность «Огненного взрыва» на 25%.',
+      effects: [{ stat: 'fireExplosion.chance', kind: 'flat', value: 0.25 }],
     },
   },
   {
@@ -1221,9 +1222,9 @@ const MAGIC_LEGENDARY_ITEMS: readonly ItemConfig[] = [
     abilityMod: {
       abilityId: 'lightningArrows',
       modType: 'effectBoost',
-      value: 1,
-      description: '«Стрелы молний» заряжают по два следующих выстрела каждого лучника.',
-      effects: [{ stat: 'lightningArrows.charges', kind: 'flat', value: 1 }],
+      value: 3,
+      description: '«Стрелы молний» дают каждому лучнику ещё 3 заряда.',
+      effects: [{ stat: 'lightningArrows.charges', kind: 'flat', value: 3 }],
     },
   },
   {
@@ -1300,12 +1301,102 @@ const MAGIC_LEGENDARY_ITEMS: readonly ItemConfig[] = [
   },
 ];
 
+const HEIRLOOM_ITEMS: readonly ItemConfig[] = [
+  ...(
+    [
+      ['h001', 'Перстень первого дозора', 200, 5],
+      ['h002', 'Печать старой крепости', 280, 10],
+      ['h003', 'Знамя хранителей рубежа', 350, 15],
+      ['h004', 'Часы последнего дозора', 620, 30],
+    ] as const
+  ).map(([id, name, value, seconds]): ItemConfig => ({
+    id,
+    name,
+    rarity: 'heirloom',
+    stats: PRIMARY_STATS.map((type) => ({ type, value })),
+    special: {
+      description: `Сокращает длительность уровня на ${seconds} с. Складывается с другими сокращениями.`,
+      effects: [{ stat: 'levelDuration', kind: 'flat', value: -seconds }],
+    },
+  })),
+  {
+    id: 'h005',
+    name: 'Щит железного рода',
+    rarity: 'heirloom',
+    stats: [{ type: 'endurance', value: 875 }],
+    special: {
+      description: 'Снижает получаемый урон на 10%.',
+      effects: [
+        { stat: 'incomingDamage', kind: 'percent', value: -10 },
+        { stat: 'poison.tickDamage', kind: 'percent', value: -10 },
+      ],
+    },
+  },
+  {
+    id: 'h006',
+    name: 'Сердце древнего исполина',
+    rarity: 'heirloom',
+    stats: [{ type: 'endurance', value: 1570 }],
+    special: {
+      description: 'Каждая единица выносливости даёт дополнительно 5 здоровья.',
+      effects: [{ stat: 'enduranceBonusHealthPerPoint', kind: 'flat', value: 5 }],
+    },
+  },
+  {
+    id: 'h007',
+    name: 'Доспех танцующего клинка',
+    rarity: 'heirloom',
+    stats: [{ type: 'agility', value: 875 }],
+    special: {
+      description: 'Каждая единица ловкости даёт 75 брони.',
+      effects: [{ stat: 'agilityArmorPerPoint', kind: 'flat', value: 75 }],
+    },
+  },
+  {
+    id: 'h008',
+    name: 'Лук вихря',
+    rarity: 'heirloom',
+    stats: [{ type: 'agility', value: 1570 }],
+    special: {
+      description: `Пока у вас больше ${RAPID_SHOTS_ENERGY_THRESHOLD} энергии, обычные выстрелы мгновенно восстанавливаются, а регенерация энергии снижена на 10 в секунду.`,
+      effects: [{ stat: 'rapidShotsRegenPenalty', kind: 'flat', value: 10 }],
+    },
+  },
+  {
+    id: 'h009',
+    name: 'Скипетр дальней грозы',
+    rarity: 'heirloom',
+    stats: [{ type: 'intellect', value: 875 }],
+    special: {
+      description:
+        'Молнии «Стрел молний» перескакивают между целями на любых линиях. «Стрелы молний» стоят на 500 энергии больше, разряд «Щита молний» — на 40 больше.',
+      effects: [
+        { stat: 'lightningArrows.allLanes', kind: 'flat', value: 1 },
+        { stat: 'lightningArrows.cost', kind: 'flat', value: 500 },
+        { stat: 'lightningShield.procCost', kind: 'flat', value: 40 },
+      ],
+    },
+  },
+  {
+    id: 'h010',
+    name: 'Часы возвращения',
+    rarity: 'heirloom',
+    stats: [{ type: 'intellect', value: 1570 }],
+    special: {
+      description:
+        '«Перезарядка» снимает все стаки дебаффа «Огненного залпа» и полностью восстанавливает энергию.',
+      effects: [{ stat: 'recharge.fullRestore', kind: 'flat', value: 1 }],
+    },
+  },
+];
+
 export const ITEM_CATALOG: readonly ItemDefinition[] = [
   ...COMMON_ITEMS,
   ...RARE_ITEMS,
   ...EPIC_ITEMS,
   ...LEGENDARY_ITEMS,
   ...MAGIC_LEGENDARY_ITEMS,
+  ...HEIRLOOM_ITEMS,
 ].map((item) => ({ ...item, price: computeItemPrice(item) }));
 
 export const ITEM_MAP: ReadonlyMap<string, ItemDefinition> = new Map(

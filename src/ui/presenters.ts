@@ -201,10 +201,17 @@ export function abilityEffectDescription(id: AbilityId, stats: ResolvedStats): s
   const result = fillDescription(description, (key) =>
     formatStat(key as StatId, stats[key as StatId]),
   );
-  if (id === 'lightningArrows' && stats['lightningArrows.sameLane'] > 0)
-    return (
-      result + '\nЕсли на соседних линиях нет целей, молния может выбрать паука текущей линии.'
-    );
+  if (id === 'lightningArrows') {
+    if (stats['lightningArrows.allLanes'] > 0)
+      return result + '\nВыбирает случайную цель на любой линии поля.';
+    const adjacentLanes = result + '\nВыбирает случайную цель на соседней линии.';
+    return stats['lightningArrows.sameLane'] > 0
+      ? adjacentLanes +
+          '\nЕсли на соседних линиях нет целей, молния может выбрать паука текущей линии.'
+      : adjacentLanes;
+  }
+  if (id === 'recharge' && stats['recharge.fullRestore'] > 0)
+    return result + '\nСнимает стаки «Огненного залпа» и полностью восстанавливает энергию.';
   return result;
 }
 function abilityUsageDescription(id: AbilityId, stats: ResolvedStats): string {
@@ -334,7 +341,9 @@ function playerEffectDetail(effect: PlayerEffect): string {
     case 'lightningShield':
       return `Поглощает ещё ${effect.details!.absorption} урона.`;
     case 'fireVolleyCost':
-      return `Следующий «Огненный залп» стоит ${effect.details!.fireVolleyCost} энергии. Новый залп обновляет таймер всех стаков. Стаки спадают одновременно.`;
+      return `Стоимость «Огненного залпа» повышена на ${effect.details!.fireVolleyCostIncrease} энергии. Новый залп продлевает общий таймер. Стаки спадают одновременно.`;
+    case 'rapidShots':
+      return `Обычные выстрелы без перезарядки. Регенерация энергии снижена на ${formatStat('energyRegen', effect.details!.energyPenalty!)} в секунду.`;
     case 'blizzardSpawnSlow':
       return 'Пока действует эффект, «Вьюга» замедляет и новых пауков.';
     case 'masochism':
@@ -420,8 +429,8 @@ export function shootDescription(state: GameState, lane: number): string {
       state.adrenalineActive
         ? `«Адреналин»: осталось ${state.adrenalineShots} бесплатных выстрелов.`
         : '',
-      state.stats.shootCooldown > 0
-        ? `Перезарядка выстрела — ${formatStat('shootCooldown', state.stats.shootCooldown)} с.`
+      state.currentShootCooldown > 0
+        ? `Перезарядка выстрела — ${formatStat('shootCooldown', state.currentShootCooldown)} с.`
         : '',
     ].join('\n'),
   )}${!state.canSpendEnergy(state.currentShootCost, 'shoot') ? '<div class="action-unavailable">Недостаточно энергии</div>' : ''}${state.archers[lane - 1].isOnCooldown ? '<div class="action-unavailable">Выстрел перезаряжается</div>' : ''}`;

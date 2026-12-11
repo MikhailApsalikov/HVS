@@ -46,11 +46,18 @@ describe('equipment catalog rules', () => {
       rare: [1500, 6000, 2],
       epic: [8000, 14000, 3],
       legendary: [17000, 30000, 3],
+      heirloom: [49000, 201000, 3],
     }[item.rarity];
     expect(item.price).toBeGreaterThanOrEqual(item.id === 'c068' ? 103 : min);
     expect(item.price).toBeLessThanOrEqual(item.id === 'l027' ? 44107 : max);
     expect(item.stats.length).toBeGreaterThanOrEqual(1);
     expect(item.stats.length).toBeLessThanOrEqual(count);
+    if (item.rarity === 'heirloom') {
+      expect(item.special).toBeDefined();
+      expect(item.stats.every((stat) => isPrimary(stat.type))).toBe(true);
+      expect(new Set(item.stats.map((stat) => stat.value)).size).toBe(1);
+      return;
+    }
     if (item.stats.length === 1) return;
     const [first, second, third] = item.stats;
     expect(isPrimary(first.type)).toBe(true);
@@ -192,7 +199,12 @@ describe('reworked equipment through session commands', () => {
     const bonus = (type: StatType) => item.stats.find((stat) => stat.type === type)?.value ?? 0;
     const stats = session.state.stats;
     for (const type of PRIMARY_STATS) expect(stats[type]).toBe(before[type] + bonus(type));
-    expect(stats.armor).toBe(before.armor + bonus('armor') + bonus('endurance') * 2);
+    expect(stats.armor).toBe(
+      before.armor +
+        bonus('armor') +
+        bonus('endurance') * 2 +
+        stats.agility * (item.id === 'h007' ? 75 : 0),
+    );
     expect(stats.hpRegen).toBeCloseTo(
       before.hpRegen + bonus('hpRegen') + bonus('endurance') * 0.04,
     );

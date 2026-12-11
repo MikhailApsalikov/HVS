@@ -174,7 +174,7 @@ describe('magic costs and item effectiveness through the session API', () => {
       );
       expect(session.state.stats['armageddon.cooldown']).toBe(180 - 30 * factor);
       expect(session.state.stats['armageddon.duration']).toBeCloseTo(3 + factor);
-      expect(session.state.stats['fireExplosion.chance']).toBeCloseTo(0.35 + 0.35 * factor);
+      expect(session.state.stats['fireExplosion.chance']).toBeCloseTo(0.35 + 0.25 * factor);
       expect(session.state.stats['lightningShield.cooldown']).toBe(300 - 30 * factor);
       expect(session.state.stats['lightningShield.absorption']).toBe(
         3500 + (session.state.stats.intellect - 300) * 10,

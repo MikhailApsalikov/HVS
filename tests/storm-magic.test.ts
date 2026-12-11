@@ -556,11 +556,11 @@ describe('new legendary magic equipment', () => {
     },
   );
 
-  it('adds 35 percentage points to learned Fire Explosion and spends no energy', () => {
-    const session = arena([{ id: 'fireExplosion', rank: 1 }], 0.699999);
+  it('adds 25 percentage points to learned Fire Explosion and spends no energy', () => {
+    const session = arena([{ id: 'fireExplosion', rank: 1 }], 0.599999);
     equip(session, 'l028');
-    expect(session.state.stats['fireExplosion.chance']).toBe(0.7);
-    expect(talentDescription('fireExplosion', 1, session.state.stats)).toContain('70%');
+    expect(session.state.stats['fireExplosion.chance']).toBe(0.6);
+    expect(talentDescription('fireExplosion', 1, session.state.stats)).toContain('60%');
     const energy = session.state.energy;
     addSpider(session, 'normal', 4, 0.94);
     addSpider(session, 'megaFat', 4, 0.92);
@@ -575,16 +575,18 @@ describe('new legendary magic equipment', () => {
     expect(unlearned.state.stats['fireExplosion.chance']).toBe(0);
   });
 
-  it('charges two shots per lane, persists them and replaces rather than stacks on reactivation', () => {
+  it('charges four shots per lane, persists them and replaces rather than stacks on reactivation', () => {
     const session = arena(lightning);
     equip(session, 'l029');
     session.activateAbility('lightningArrows');
-    expect(session.state.lightningCharges).toEqual(Array(9).fill(2));
+    expect(session.state.lightningCharges).toEqual(Array(9).fill(4));
     session.shootLane(4);
-    expect(session.state.lightningCharges[4]).toBe(1);
+    expect(session.state.lightningCharges[4]).toBe(3);
     const loaded = restore(parseSave(snapshot(session))!, () => 0.999999);
-    loaded.state.archers[4].start(0);
-    loaded.shootLane(4);
+    for (let i = 0; i < 3; i++) {
+      loaded.state.archers[4].start(0);
+      expect(loaded.shootLane(4)).toBe('shot');
+    }
     expect([...loaded.state.arrows.values()].every((arrow) => arrow.lightningJumps > 0)).toBe(true);
     expect(loaded.state.lightningCharges[4]).toBe(0);
     loaded.state.archers[4].start(0);
@@ -592,9 +594,9 @@ describe('new legendary magic equipment', () => {
     expect([...loaded.state.arrows.values()].at(-1)?.lightningJumps).toBe(0);
     loaded.state.getAbility('lightningArrows').start(0);
     loaded.activateAbility('lightningArrows');
-    expect(loaded.state.lightningCharges).toEqual(Array(9).fill(2));
+    expect(loaded.state.lightningCharges).toEqual(Array(9).fill(4));
     expect(abilityDescription(loaded.state, 'lightningArrows')).toContain(
-      'Число зарядов на лучника — 2',
+      'Число зарядов на лучника — 4',
     );
   });
 
@@ -746,7 +748,7 @@ describe('storm save compatibility', () => {
     { lightningShieldTimer: 1, lightningShieldAbsorption: 0 },
     { lightningShieldProcCooldown: 2.1 },
     { masochismTimer: 76 },
-    { lightningCharges: Array(9).fill(3) },
+    { lightningCharges: Array(9).fill(6) },
     { lightningCharges: Array(9).fill(true) },
   ])('rejects malformed new effect state: %j', (patch) => {
     const saved = snapshot(arena(shield));

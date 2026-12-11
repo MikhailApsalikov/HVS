@@ -11,6 +11,7 @@ export type PlayerEffectId =
   | 'stand'
   | 'lightningShield'
   | 'fireVolleyCost'
+  | 'rapidShots'
   | 'blizzardSpawnSlow'
   | 'masochism'
   | 'enthusiasm'
@@ -33,7 +34,8 @@ export type PlayerEffectId =
   | 'stun'
   | 'antiAfk';
 export type PlayerEffectKind = 'buff' | 'debuff';
-export type PlayerEffectSource = 'difficulty' | 'ability' | 'talent' | 'spider' | 'inactivity';
+export type PlayerEffectSource =
+  'difficulty' | 'ability' | 'talent' | 'item' | 'spider' | 'inactivity';
 
 export interface PlayerEffectMetadata {
   readonly name: string;
@@ -52,7 +54,7 @@ export interface PlayerEffectDetails {
   readonly energyPenalty: number;
   readonly failureChance: number;
   readonly absorption: number;
-  readonly fireVolleyCost: number;
+  readonly fireVolleyCostIncrease: number;
   readonly agility: number;
   readonly criticalShotChance: number;
   readonly dodgeChance: number;
@@ -111,12 +113,19 @@ const LIFECYCLES: Readonly<Record<PlayerEffectId, EffectLifecycle>> = {
     read: (state) => ({
       remaining: state.fireVolleyCostTimer,
       stacks: state.fireVolleyCostStacks,
-      details: { fireVolleyCost: state.stats['fireVolley.cost'] },
+      details: {
+        fireVolleyCostIncrease:
+          state.fireVolleyCostStacks > 0 ? state.rules.fireVolleyCostIncrease() : 0,
+      },
     }),
-    clear: (state) => {
-      state.fireVolleyCostTimer = 0;
-      state.fireVolleyCostStacks = 0;
-    },
+    clear: (state) => state.clearFireVolleyCost(),
+  },
+  rapidShots: {
+    read: (state) => ({
+      remaining: state.rapidShotsActive ? null : 0,
+      details: { energyPenalty: state.stats.rapidShotsRegenPenalty },
+    }),
+    clear: () => {},
   },
   blizzardSpawnSlow: {
     read: (state) => ({ remaining: state.blizzardSpawnSlowTimer }),

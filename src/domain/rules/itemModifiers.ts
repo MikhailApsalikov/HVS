@@ -13,6 +13,8 @@ export function itemModifiers(
     kind: stat.kind ?? 'flat',
     value: stat.value,
   }));
+  if (includeAbility && item.special)
+    modifiers.push(...item.special.effects.map((effect) => ({ ...effect, source })));
   const mod = item.abilityMod;
   if (!mod || !includeAbility) return modifiers;
   if (mod.effects) return [...modifiers, ...mod.effects.map((effect) => ({ ...effect, source }))];

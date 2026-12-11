@@ -362,8 +362,12 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     column: 2,
     name: 'Быстрое чутьё',
     sprite: 'TalentQuickInstinct',
-    effects: ABILITY_IDS.map((id) => percent(`${id}.cooldown`, -2)),
-    description: 'Сокращает перезарядку всех способностей на {prep.cooldown}.',
+    effects: [
+      ...ABILITY_IDS.map((id) => percent(`${id}.cooldown`, -2)),
+      percent('fireVolley.debuffDuration', -2),
+    ],
+    description:
+      'Сокращает перезарядку всех способностей на {prep.cooldown}, а длительность дебаффа «Огненного залпа» — на {fireVolley.debuffDuration}.',
   },
   iceArrows: {
     branch: 'magic',
@@ -443,7 +447,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     scaling: {
       attribute: 'intellect',
       step: 1,
-      effect: flat('armor', 15),
+      effect: flat('armor', 12),
       additionalEffects: [flat('spiderDebuffResistance', 0.0001)],
     },
     description:

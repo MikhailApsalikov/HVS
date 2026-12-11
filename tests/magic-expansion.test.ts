@@ -114,21 +114,24 @@ describe('new magic talents through session commands', () => {
     expect(abilityDescription(session.state, 'lightningArrows')).toContain('90');
   });
 
-  it('uses charges on volley and aimed fire, including the first emitted arrow on each lane', () => {
+  it('keeps Lightning Arrows charges for ordinary shots through Volley and Aimed Fire', () => {
     const session = arena([...lightning, { id: 'aimedFire', rank: 1 }]);
     session.activateAbility('lightningArrows');
     session.activateAbility('volley');
     const volley = [...session.state.arrows.values()];
     expect(volley).toHaveLength(4);
     expect(
-      volley.every((arrow) => arrow.fromVolley && arrow.lightningJumps === 1 && !arrow.critical),
+      volley.every((arrow) => arrow.fromVolley && arrow.lightningJumps === 0 && !arrow.critical),
     ).toBe(true);
     session.activateAbility('aimedFire');
     session.tick(1);
     const wave = [...session.state.arrows.values()].slice(4);
     expect(wave).toHaveLength(9);
-    expect(wave.filter((arrow) => arrow.lightningJumps === 1)).toHaveLength(5);
-    expect(session.state.lightningCharges.some(Boolean)).toBe(false);
+    expect(wave.every((arrow) => arrow.lightningJumps === 0)).toBe(true);
+    expect(session.state.lightningCharges).toEqual(Array(9).fill(1));
+    expect(session.shootLane(4)).toBe('shot');
+    expect([...session.state.arrows.values()].at(-1)?.lightningJumps).toBe(1);
+    expect(session.state.lightningCharges[4]).toBe(0);
   });
 
   it.each(['normal', 'megaFat'] as const)(

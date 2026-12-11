@@ -150,7 +150,7 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     unlockLevel: 10,
     talent: 'lightningArrows',
     description:
-      'Заряжает всех лучников молнией. Число зарядов на лучника — {lightningArrows.charges}. Очередная выпущенная с линии стрела расходует заряд. При первом попадании такой стрелы молния совершает до {lightningArrows.jumps} дополнительных перескоков, выбирая случайную цель на соседней линии от текущей цели.',
+      'Заряжает всех лучников молнией. Число зарядов на лучника — {lightningArrows.charges}. Заряд расходует только выпущенная стрела обычного выстрела. При первом попадании такой стрелы молния совершает до {lightningArrows.jumps} дополнительных перескоков.',
   },
   lightningShield: {
     name: 'Щит молний',
@@ -165,7 +165,7 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     name: 'Огненный залп',
     sprite: 'TalentFireExplosion',
     talent: 'fireExplosion',
-    description: `Выпускает по одной огненной стреле на каждой линии. Каждая стрела при попадании вызывает «Огненный взрыв» текущего ранга.\nКаждое применение добавляет стак: +${FIRE_VOLLEY.costPerStack} к базовой стоимости следующих залпов. Новый стак обновляет общий таймер до ${FIRE_VOLLEY.stackDuration} с. Число стаков не ограничено.`,
+    description: `Выпускает по одной огненной стреле на каждой линии. Каждая стрела при попадании вызывает «Огненный взрыв» текущего ранга.\nКаждый стак повышает базовую стоимость следующих залпов на ${FIRE_VOLLEY.costPerStack} энергии. Первый стак держится ${FIRE_VOLLEY.debuffBaseDuration} с, каждый следующий обновляет общий таймер и добавляет к его длительности ${FIRE_VOLLEY.durationPerStack} с. Стаки спадают одновременно.`,
   },
 };
 export const ABILITY_IDS = Object.keys(ABILITIES) as AbilityId[];
