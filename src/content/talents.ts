@@ -7,6 +7,7 @@ import {
   IMPROVED_CRITICAL_SHOT_POWER,
   LEARNING_FROM_MISTAKES,
   FIRE_EXPLOSION,
+  FIRE_VOLLEY,
   MASOCHISM,
   ICE_ARROWS,
   AGILE_CRITICAL_SHOT,
@@ -226,7 +227,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
       percent('lightningArrows.cost', 40),
     ],
     description:
-      'Добавляет {lightningArrows.jumps} к числу перескоков цепной молнии и уменьшает задержку между ними на {lightningArrows.delay} с. Повышает стоимость «Стрел молний» на {lightningArrows.cost}.',
+      'Добавляет {lightningArrows.jumps} к числу перескоков цепной молнии и уменьшает задержку между ними на {lightningArrows.delay} с. Повышает стоимость «Стрел молний» на {lightningArrows.cost}.\nПока действует «Щит молний», каждые {lightningShieldInterval} с он выпускает молнию в случайного паука. Молния расходует {lightningShieldCost} энергии, если поразила хотя бы одну цель.',
   },
   fireExplosion: {
     branch: 'magic',
@@ -235,7 +236,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     sprite: 'TalentFireExplosion',
     effects: [flat('fireExplosion.radius', 0.12 * 1.3)],
     fixedEffects: [flat('fireExplosion.chance', FIRE_EXPLOSION.chance)],
-    description: `Попадание стрелой с вероятностью {explosionChance} вызывает огненный взрыв, поражающий пауков рядом. Каждый ранг увеличивает область взрыва.\nЕсли максимальный запас энергии больше ${FIRE_EXPLOSION.volleyEnergyThreshold}, «Огненный залп» заменяет «Залп» на клавише W. Улучшения «Залпа» на него не действуют.`,
+    description: `При выстреле стрела с вероятностью {explosionChance} становится огненной и взрывается при каждом прямом попадании, поражая пауков рядом. Каждый ранг увеличивает область взрыва.\nПри максимальном запасе от ${FIRE_VOLLEY.energyCost} энергии «Огненный залп» заменяет «Залп» на клавише W. Улучшения «Залпа» на него не действуют.`,
   },
   improvedArmageddon: {
     branch: 'magic',
@@ -400,9 +401,9 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     name: 'Экономия',
     sprite: 'TalentEconomy',
     effects: [
-      percent('shootCost', -3),
-      percent('lightningShield.procCost', -3),
-      ...ABILITY_IDS.map((id) => percent(`${id}.cost`, -3)),
+      percent('shootCost', -4),
+      percent('lightningShield.procCost', -4),
+      ...ABILITY_IDS.map((id) => percent(`${id}.cost`, -4)),
     ],
     description: 'Снижает стоимость энергии всех заклинаний и выстрелов на {shootCost}.',
   },

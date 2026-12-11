@@ -17,13 +17,18 @@ import {
   absorbLightningShield,
   resolveArrowExplosions,
   tickChainLightning,
+  tickLightningShield,
 } from './systems/MagicSystem.js';
 import {
   learningModifiers,
   nextLearningBoundary,
   tickLearningFromMistakes,
 } from './systems/LearningFromMistakesSystem.js';
-import { CRITICAL_HEALTH, RECHARGE_COOLDOWN_PER_USE } from './rules/stats.js';
+import {
+  CRITICAL_HEALTH,
+  lightningShieldPeriodicInterval,
+  RECHARGE_COOLDOWN_PER_USE,
+} from './rules/stats.js';
 import { WORLD } from './rules/world.js';
 import { buffModifiers, nextBuffBoundary, tickBuffs } from './systems/BuffSystem.js';
 import {
@@ -84,6 +89,16 @@ export class GameSession {
     state.masochismRank = this.talents.getRank('masochism');
     state.improvedCriticalShotRank = this.talents.getRank('improvedCriticalShot');
     state.fireExplosionRank = this.talents.getRank('fireExplosion');
+    state.lightningShieldPeriodicInterval = lightningShieldPeriodicInterval(
+      this.talents.getRank('improvedLightning'),
+    );
+    if (state.lightningShieldTimer > 0) {
+      const interval = state.lightningShieldPeriodicInterval;
+      state.lightningShieldPeriodicTimer = Math.min(
+        state.lightningShieldPeriodicTimer || interval,
+        interval,
+      );
+    }
     state.learningFromMistakesRank = this.talents.getRank('learningFromMistakes');
     state.talentAbilities.clear();
     for (const id of ABILITY_ORDER) {
@@ -252,12 +267,14 @@ export class GameSession {
     return 'shot';
   }
   activateAbility(id: AbilityId): AbilityResult {
-    const result = activateAbility(this.state, this.state.abilityInSlot(id), this.random);
+    id = this.state.abilityInSlot(id);
+    const result = activateAbility(this.state, id, this.random);
     if (
       (id === 'lastHope' ||
         id === 'adrenaline' ||
         id === 'stand' ||
         id === 'eagleEye' ||
+        id === 'fireVolley' ||
         id === 'recharge') &&
       result === 'activated'
     )
@@ -278,6 +295,7 @@ export class GameSession {
         nextDebuffBoundary(this.state),
         nextBuffBoundary(this.state),
         nextLearningBoundary(this.state),
+        this.state.lightningShieldPeriodicTimer || Infinity,
         ...this.state.aimedFireWaves.map((wave) => wave.remaining),
         ...this.state.chainLightning.map((chain) => chain.remaining),
         ...this.state.pendingBreachAttacks.map((attack) => attack.remaining),
@@ -326,8 +344,8 @@ export class GameSession {
       })
     )
       this.refreshStats(false);
-    const arrowHits = tickArrows(state, dt, armageddonBurnEndsIn, this.random, emit);
-    resolveArrowExplosions(state, arrowHits, this.random, emit);
+    const explosionHits = tickArrows(state, dt, armageddonBurnEndsIn, this.random, emit);
+    resolveArrowExplosions(state, explosionHits, emit);
     if (
       (!agileCritWasActive && state.agileCriticalShotTimer > 0) ||
       tripleArrowStacks !== state.improvedCriticalShotStacks
@@ -355,6 +373,7 @@ export class GameSession {
     tickAimedFire(state, dt, this.random, emit);
     state.modifyHp(hpRegeneration);
     state.modifyEnergy(energyRegeneration + prepRegeneration);
+    tickLightningShield(state, dt, this.random, emit);
     state.coinAccumulator += passiveCoins;
     const whole = Math.floor(state.coinAccumulator);
     state.coins += whole;

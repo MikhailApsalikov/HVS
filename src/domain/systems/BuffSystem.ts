@@ -87,7 +87,7 @@ export function tickBuffs(state: GameState, dt: number): boolean {
     state[field] = state[field] - dt > 1e-9 ? state[field] - dt : 0;
     if (state[field] === 0) changed = true;
   }
-  if (state.lightningShieldTimer === 0) state.lightningShieldAbsorption = 0;
+  if (state.lightningShieldTimer === 0) state.clearLightningShield();
   if (state.stunResistanceTimer === 0) state.stunResistanceStacks = 0;
   if (state.improvedCriticalShotTimer === 0) state.improvedCriticalShotStacks = 0;
   if (state.enthusiasmTimer === 0) state.enthusiasmCharges = 0;

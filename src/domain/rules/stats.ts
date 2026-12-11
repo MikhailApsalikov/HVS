@@ -50,14 +50,18 @@ export const FIRE_EXPLOSION = {
   chance: 0.35,
   adjacentRank: 6,
   verticalReach: 1.3,
-  volleyEnergyThreshold: 350,
 } as const;
+export const FIRE_VOLLEY = { energyCost: 250, stackDuration: 20, costPerStack: 100 } as const;
 export const LIGHTNING_SHIELD = {
   duration: 300,
   procCooldown: 2,
   energyThreshold: 100,
   procEnergyCost: 20,
+  periodicIntervals: [12, 10, 8, 6, 4],
 } as const;
+export function lightningShieldPeriodicInterval(rank: number): number {
+  return LIGHTNING_SHIELD.periodicIntervals[rank - 1] ?? 0;
+}
 export const RECHARGE_COOLDOWN_PER_USE = 60;
 export const CRITICAL_HEALTH = { triggerFraction: 0.2, startingFraction: 0.1 } as const;
 export const MASOCHISM = {
@@ -231,8 +235,8 @@ export const STATS = {
   'volley.cost': stat('Стоимость: Залп', 100, integer),
   'volley.cooldown': stat('Перезарядка: Залп, с', 36, duration),
   'volley.lanes': stat('Количество стрел: Залп', 4, { ...integer, max: WORLD.lanes }),
-  'fireVolley.cost': stat('Стоимость: Огненный залп', 350, integer),
-  'fireVolley.cooldown': stat('Перезарядка: Огненный залп, с', 20, duration),
+  'fireVolley.cost': stat('Стоимость: Огненный залп', FIRE_VOLLEY.energyCost, integer),
+  'fireVolley.cooldown': stat('Перезарядка: Огненный залп, с', 1, duration),
   volleyKillRefund: stat('Возврат энергии за убийства залпом', 0, probability),
   'aimedFire.cost': stat('Стоимость: Прицельный огонь', 100, integer),
   'aimedFire.cooldown': stat('Перезарядка: Прицельный огонь, с', 240, duration),

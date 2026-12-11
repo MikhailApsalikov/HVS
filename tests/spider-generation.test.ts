@@ -154,7 +154,7 @@ describe('spider generation through session ticks', () => {
         })),
       };
       const migrated = parseSave(previous)!;
-      expect(migrated.version).toBe(39);
+      expect(migrated.version).toBe(40);
       const loaded = restore(migrated, () => 0.999999);
       expect(loaded.state.spiders.get(wounded.id)).toMatchObject({ hits: 1, type: 'diseased' });
       expect(loaded.state.spiders.get(full.id)).toMatchObject({
@@ -620,7 +620,7 @@ describe('ninja jumps and saved progress', () => {
         spiders: previousSpiders(current).map((spider) => ({ ...spider, hasJumped })),
       };
       const migrated = parseSave(previous)!;
-      expect(migrated.version).toBe(39);
+      expect(migrated.version).toBe(40);
       expect(migrated.state).toEqual(current.state);
       expect(migrated.arrows).toEqual(
         current.arrows.map((arrow) => ({ ...arrow, killEnergyBudget: undefined })),

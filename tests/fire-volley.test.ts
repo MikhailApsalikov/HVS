@@ -23,12 +23,12 @@ function arena(rank: number, talents: { id: TalentId; rank: number }[] = []) {
     { stat: 'spawnProbability', kind: 'percent', value: -100 },
     { stat: 'energyRegen', kind: 'percent', value: -100 },
   ]);
-  maxEnergy(session, 351);
+  maxEnergy(session, 250);
   return session;
 }
 
 describe('Fire Volley through the volley slot', () => {
-  it('requires the talent and strictly more than 350 maximum energy', () => {
+  it('requires the talent and unlocks at exactly 250 maximum energy', () => {
     const unlearned = arena(0);
     expect(unlearned.activateAbility('fireVolley')).toBe('level_locked');
     expect(unlearned.activateAbility('volley')).toBe('activated');
@@ -36,25 +36,25 @@ describe('Fire Volley through the volley slot', () => {
 
     const session = arena(1);
     const { state } = session;
-    maxEnergy(session, 350);
-    expect(state.maxEnergy).toBe(350);
+    maxEnergy(session, 249);
+    expect(state.maxEnergy).toBe(249);
     expect(state.abilityInSlot('volley')).toBe('volley');
     expect(session.activateAbility('fireVolley')).toBe('level_locked');
     expect(session.activateAbility('volley')).toBe('activated');
     expect(state.arrows.size).toBe(4);
 
-    maxEnergy(session, 351);
+    maxEnergy(session, 250);
     expect(state.abilityInSlot('volley')).toBe('fireVolley');
     expect(session.activateAbility('volley')).toBe('on_cooldown');
     session.tick(state.getAbility('volley').remainingCooldown + 0.01);
     expect(session.activateAbility('volley')).toBe('activated');
-    maxEnergy(session, 350);
+    maxEnergy(session, 249);
     expect(state.abilityInSlot('volley')).toBe('volley');
     expect(session.activateAbility('fireVolley')).toBe('level_locked');
     expect(session.activateAbility('volley')).toBe('on_cooldown');
   });
 
-  it('charges 350 energy, fires on every lane and ignores ordinary Volley upgrades', () => {
+  it('charges 250 energy, fires on every lane and ignores ordinary Volley upgrades', () => {
     const session = arena(1, [
       { id: 'volleyMastery', rank: 5 },
       { id: 'rapidFire', rank: 5 },
@@ -66,19 +66,19 @@ describe('Fire Volley through the volley slot', () => {
     const { state } = session;
     expect(state.stats['volley.cost']).toBeLessThan(100);
     expect(state.stats['volley.cooldown']).toBeLessThan(36);
-    state.energy = 349;
+    state.energy = 249;
     state.hp = state.maxHp;
     expect(session.activateAbility('volley')).toBe('not_enough_energy');
-    expect(state.energy).toBe(349);
+    expect(state.energy).toBe(249);
     expect(state.hp).toBe(state.maxHp);
-    state.energy = 350;
+    state.energy = 250;
     for (let lane = 0; lane < WORLD.lanes; lane++) addSpider(session, 'normal', lane, 0.95);
 
     expect(session.activateAbility('volley')).toBe('activated');
     expect([...state.arrows.values()].map((arrow) => [arrow.lane, arrow.fiery])).toEqual(
       Array.from({ length: WORLD.lanes }, (_, lane) => [lane, true]),
     );
-    expect(state.getAbility('fireVolley').remainingCooldown).toBe(20);
+    expect(state.getAbility('fireVolley').remainingCooldown).toBe(1);
     expect(session.activateAbility('volley')).toBe('on_cooldown');
     session.tick(0.4);
     expect(state.spiders.size).toBe(0);
@@ -108,11 +108,32 @@ describe('Fire Volley through the volley slot', () => {
       { id: 'recharge', rank: 1 },
     ]);
     expect(session.activateAbility('fireVolley')).toBe('activated');
-    expect(session.state.energy).toBe(11);
-    expect(session.state.getAbility('fireVolley').remainingCooldown).toBe(19.4);
+    expect(session.state.energy).toBe(10);
+    expect(session.state.getAbility('fireVolley').remainingCooldown).toBe(0.97);
     session.state.energy = session.state.maxEnergy;
     expect(session.activateAbility('recharge')).toBe('activated');
     expect(session.activateAbility('fireVolley')).toBe('not_enough_energy');
+    expect(session.state.stats['fireVolley.cost']).toBe(336);
+  });
+
+  it('stacks the cost and drops each stack on its own timer, including after loading', () => {
+    const session = arena(1);
+    maxEnergy(session, 1050);
+    expect(session.activateAbility('volley')).toBe('activated');
+    expect(session.state.stats['fireVolley.cost']).toBe(350);
+    session.tick(1);
+    expect(session.activateAbility('volley')).toBe('activated');
+    expect(session.state.energy).toBe(450);
+    expect(session.state.stats['fireVolley.cost']).toBe(450);
+    expect(session.state.activeEffects).toContainEqual(
+      expect.objectContaining({ id: 'fireVolleyCost', stacks: 2, remaining: 19 }),
+    );
+    const resumed = restore(parseSave(snapshot(session))!);
+    expect(resumed.state.stats['fireVolley.cost']).toBe(450);
+    resumed.tick(19);
+    expect(resumed.state.stats['fireVolley.cost']).toBe(350);
+    resumed.tick(1);
+    expect(resumed.state.stats['fireVolley.cost']).toBe(250);
   });
 
   it('preserves fire arrows and accepts previous saves with ordinary arrows in flight', () => {
@@ -121,13 +142,16 @@ describe('Fire Volley through the volley slot', () => {
     expect(session.shootLane(8)).toBe('shot');
     const previous = JSON.parse(JSON.stringify(snapshot(session)));
     expect(previous.arrows[0]).not.toHaveProperty('fiery');
+    previous.version = 39;
+    delete previous.state.fireVolleyCostStacks;
+    delete previous.state.lightningShieldPeriodicTimer;
     const loaded = restore(parseSave(previous)!, () => 0.999999);
     loaded.tick(0.05);
     expect(loaded.state.spiders.get(ordinary.id)?.dying).toBe(false);
     expect(loaded.drainEvents()).toEqual([]);
 
     session.state.arrows.clear();
-    session.state.energy = 350;
+    session.state.energy = 250;
     expect(session.activateAbility('fireVolley')).toBe('activated');
     const current = JSON.parse(JSON.stringify(snapshot(session)));
     const resumed = restore(parseSave(current)!, () => 0.999999);

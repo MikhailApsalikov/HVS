@@ -342,7 +342,7 @@ describe('late spider saves and descriptions', () => {
     void [diseaseTimer, curseTimer];
     const previous = { ...saved, version: 29, state };
     const parsed = parseSave(previous)!;
-    expect(parsed.version).toBe(39);
+    expect(parsed.version).toBe(40);
     const migrated = {
       ...saved,
       arrows: saved.arrows.map((arrow) => ({ ...arrow, killEnergyBudget: undefined })),

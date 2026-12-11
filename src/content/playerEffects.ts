@@ -19,6 +19,13 @@ export const PLAYER_EFFECTS = {
     source: 'ability',
     removableByCleanser: true,
   },
+  fireVolleyCost: {
+    name: ABILITIES.fireVolley.name,
+    sprite: ABILITIES.fireVolley.sprite,
+    kind: 'debuff',
+    source: 'ability',
+    removableByCleanser: false,
+  },
   blizzardSpawnSlow: {
     name: TALENTS.iceArrows.name,
     sprite: TALENTS.iceArrows.sprite,

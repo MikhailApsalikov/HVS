@@ -10,6 +10,7 @@ export type PlayerEffectId =
   | 'lastHope'
   | 'stand'
   | 'lightningShield'
+  | 'fireVolleyCost'
   | 'blizzardSpawnSlow'
   | 'masochism'
   | 'enthusiasm'
@@ -50,6 +51,7 @@ export interface PlayerEffectDetails {
   readonly energyPenalty: number;
   readonly failureChance: number;
   readonly absorption: number;
+  readonly fireVolleyCost: number;
   readonly agility: number;
   readonly criticalShotChance: number;
   readonly dodgeChance: number;
@@ -102,9 +104,16 @@ const LIFECYCLES: Readonly<Record<PlayerEffectId, EffectLifecycle>> = {
       remaining: state.lightningShieldTimer,
       details: { absorption: state.lightningShieldAbsorption },
     }),
+    clear: (state) => state.clearLightningShield(),
+  },
+  fireVolleyCost: {
+    read: (state) => ({
+      remaining: state.fireVolleyCostStacks[0] ?? 0,
+      stacks: state.fireVolleyCostStacks.length,
+      details: { fireVolleyCost: state.stats['fireVolley.cost'] },
+    }),
     clear: (state) => {
-      state.lightningShieldTimer = 0;
-      state.lightningShieldAbsorption = 0;
+      state.fireVolleyCostStacks = [];
     },
   },
   blizzardSpawnSlow: {

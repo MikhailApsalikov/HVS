@@ -14,7 +14,8 @@ import {
   learningFatalShieldDuration,
   tripleArrowStackChance,
   ENTHUSIASM,
-  FIRE_EXPLOSION,
+  FIRE_VOLLEY,
+  lightningShieldPeriodicInterval,
 } from '../domain/rules/stats.js';
 import { ABILITIES, ABILITY_ORDER } from '../content/abilities.js';
 import { TALENTS, TALENT_ORDER } from '../content/talents.js';
@@ -95,6 +96,9 @@ export function talentDescription(id: TalentId, rank: number, stats: ResolvedSta
           stats['fireExplosion.chance'] || talentEffectValue(id, rank, 'fireExplosion.chance');
         return formatStat('fireExplosion.chance', chance);
       }
+      if (key === 'lightningShieldInterval') return String(lightningShieldPeriodicInterval(rank));
+      if (key === 'lightningShieldCost')
+        return formatStat('lightningShield.procCost', stats['lightningShield.procCost']);
       if (key === 'masochismMinHpPercent') return String(masochismMinHpFraction(rank) * 100);
       if (key === 'streakInterval')
         return formatSeconds(talentEffectValue(id, rank, 'killingStreak.interval'));
@@ -218,7 +222,7 @@ function abilityUsageDescription(id: AbilityId, stats: ResolvedStats): string {
 function abilityUnlockDescription(id: AbilityId): string {
   const ability = ABILITIES[id];
   if (id === 'fireVolley')
-    return `Заменяет «Залп» на клавише W. Требуется талант «Огненный взрыв», уровень ${ability.unlockLevel} и максимальный запас энергии больше ${FIRE_EXPLOSION.volleyEnergyThreshold}.`;
+    return `Заменяет «Залп» на клавише W. Требуется талант «Огненный взрыв», уровень ${ability.unlockLevel} и максимальный запас от ${FIRE_VOLLEY.energyCost} энергии.`;
   return ability.talent
     ? `Требуется талант «${TALENTS[ability.talent].name}»`
     : `Требуется уровень ${ability.unlockLevel}`;
@@ -323,6 +327,8 @@ function playerEffectDetail(effect: PlayerEffect): string {
       return 'Неуязвимость';
     case 'lightningShield':
       return `Поглощает ещё ${effect.details!.absorption} урона.`;
+    case 'fireVolleyCost':
+      return `Следующий «Огненный залп» стоит ${effect.details!.fireVolleyCost} энергии. Таймер показывает, когда спадёт ближайший стак.`;
     case 'blizzardSpawnSlow':
       return 'Пока действует эффект, «Вьюга» замедляет и новых пауков.';
     case 'masochism':

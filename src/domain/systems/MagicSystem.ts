@@ -7,6 +7,10 @@ import { WORLD } from '../rules/world.js';
 import { randomInt } from '../rules/random.js';
 import { ICE_VULNERABLE_SPIDERS } from '../../content/spiders.js';
 
+function isOnField(spider: Spider): boolean {
+  return !spider.dying && !spider.reachedCastle;
+}
+
 function lightningTarget(
   state: GameState,
   lane: number,
@@ -14,7 +18,7 @@ function lightningTarget(
   random: RandomSource,
 ): Spider | undefined {
   const live = [...state.spiders.values()].filter(
-    (spider) => !spider.dying && !spider.reachedCastle && spider.id !== sourceId,
+    (spider) => isOnField(spider) && spider.id !== sourceId,
   );
   let targets = live.filter((spider) => Math.abs(spider.lane - lane) === 1);
   if (targets.length === 0 && state.stats['lightningArrows.sameLane'] > 0)
@@ -28,7 +32,7 @@ export function absorbLightningShield(state: GameState, damage: number): number 
     return 0;
   const absorbed = Math.min(damage, state.lightningShieldAbsorption);
   state.lightningShieldAbsorption -= absorbed;
-  if (state.lightningShieldAbsorption === 0) state.lightningShieldTimer = 0;
+  if (state.lightningShieldAbsorption === 0) state.clearLightningShield();
   return absorbed;
 }
 
@@ -47,12 +51,41 @@ export function retaliateWithLightningShield(
   const target = lightningTarget(state, lane, null, random);
   if (!target) return;
   state.spendEnergy(state.stats['lightningShield.procCost']);
+  dischargeLightningShield(state, lane, target, random, emit);
+  state.lightningShieldProcCooldown = state.stats['lightningShield.procCooldown'];
+}
+
+export function tickLightningShield(
+  state: GameState,
+  dt: number,
+  random: RandomSource,
+  emit: EmitEvent,
+): void {
+  if (state.lightningShieldPeriodicTimer === 0) return;
+  state.lightningShieldPeriodicTimer -= dt;
+  if (state.lightningShieldPeriodicTimer > 1e-9) return;
+  state.lightningShieldPeriodicTimer = state.lightningShieldPeriodicInterval;
+  const cost = state.stats['lightningShield.procCost'];
+  if (!state.canSpendEnergy(cost)) return;
+  const targets = [...state.spiders.values()].filter(isOnField);
+  if (targets.length === 0) return;
+  const target = targets[randomInt(random, 0, targets.length - 1)];
+  if (dischargeLightningShield(state, target.lane, target, random, emit)) state.modifyEnergy(-cost);
+}
+
+function dischargeLightningShield(
+  state: GameState,
+  lane: number,
+  target: Spider,
+  random: RandomSource,
+  emit: EmitEvent,
+): boolean {
   emit({
     type: 'lightning',
     from: { lane, y: 1 },
     to: { lane: target.lane, y: target.y },
   });
-  state.hitSpiderWithMagic(target, MAGIC_HIT_DAMAGE);
+  if (state.hitSpiderWithMagic(target, MAGIC_HIT_DAMAGE) === 0) return false;
   startChainLightning(
     state,
     target,
@@ -60,7 +93,7 @@ export function retaliateWithLightningShield(
     state.stats['lightningArrows.delay'],
     random,
   );
-  state.lightningShieldProcCooldown = state.stats['lightningShield.procCooldown'];
+  return true;
 }
 
 export function applyIceArrows(state: GameState, hit: Spider, random: RandomSource): void {
@@ -125,21 +158,12 @@ export function tickChainLightning(
   }
 }
 
-export interface ArrowImpact {
-  readonly spider: Spider;
-  readonly fiery: boolean;
-}
-
-/** Fire Volley guarantees the same explosion that other direct hits can trigger. */
 export function resolveArrowExplosions(
   state: GameState,
-  arrowHits: readonly ArrowImpact[],
-  random: RandomSource,
+  explosionHits: readonly Spider[],
   emit: EmitEvent,
 ): void {
-  const chance = state.stats['fireExplosion.chance'];
-  for (const { spider: source, fiery } of arrowHits) {
-    if (!fiery && (chance === 0 || random() >= chance)) continue;
+  for (const source of explosionHits) {
     const radius = state.stats['fireExplosion.radius'];
     emit({
       type: 'fireExplosion',

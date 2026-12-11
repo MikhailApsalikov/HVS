@@ -6,7 +6,7 @@ import type { RandomSource } from '../rules/random.js';
 import { pickLanes } from '../rules/random.js';
 import { WORLD } from '../rules/world.js';
 import { ABILITIES, ABILITY_ORDER } from '../../content/abilities.js';
-import { AIMED_FIRE } from '../rules/stats.js';
+import { AIMED_FIRE, FIRE_VOLLEY } from '../rules/stats.js';
 import { createArrow } from './ArrowFactory.js';
 import { clearDebuffs, clearSpiderDebuffs } from './DebuffSystem.js';
 
@@ -31,6 +31,7 @@ const EFFECTS: Record<AbilityId, Effect> = {
   lightningShield: (state) => {
     state.lightningShieldTimer = state.stats['lightningShield.duration'];
     state.lightningShieldAbsorption = state.stats['lightningShield.absorption'];
+    state.lightningShieldPeriodicTimer = state.lightningShieldPeriodicInterval;
   },
   freeze: (state) => {
     state.freezeActive = true;
@@ -53,6 +54,7 @@ const EFFECTS: Record<AbilityId, Effect> = {
   heal: (state) => state.modifyHp(state.stats['heal.amount']),
   volley: fireVolley,
   fireVolley: (state, random) => {
+    state.fireVolleyCostStacks = [...state.fireVolleyCostStacks, FIRE_VOLLEY.stackDuration];
     for (let lane = 0; lane < WORLD.lanes; lane++) {
       const arrow = createArrow(state, random, lane, {
         fromVolley: true,

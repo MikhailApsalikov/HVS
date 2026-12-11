@@ -50,8 +50,8 @@ describe('magic costs and item effectiveness through the session API', () => {
     addSpider(session, 'normal', 4, 1, 10);
     session.tick(0.001);
     expect(target.dying).toBe(true);
-    expect(session.state.energy).toBe(183);
-    expect(abilityDescription(session.state, 'lightningShield')).toContain('17 единиц энергии');
+    expect(session.state.energy).toBe(184);
+    expect(abilityDescription(session.state, 'lightningShield')).toContain('16 единиц энергии');
   });
   it.each([1, 2, 3, 4, 5])('applies one Economy discount to every cost at rank %s', (rank) => {
     const plain = arena();
@@ -61,11 +61,11 @@ describe('magic costs and item effectiveness through the session API', () => {
     ]);
     for (const id of ABILITY_ORDER)
       expect(session.state.stats[`${id}.cost`]).toBe(
-        Math.round(plain.state.stats[`${id}.cost`] * (1 - 0.03 * rank)),
+        Math.round(plain.state.stats[`${id}.cost`] * (1 - 0.04 * rank)),
       );
-    expect(session.state.stats.shootCost).toBe(Math.round(35 * (1 - 0.03 * rank)));
+    expect(session.state.stats.shootCost).toBe(Math.round(35 * (1 - 0.04 * rank)));
     expect(session.state.stats['lightningShield.procCost']).toBe(
-      Math.round(20 * (1 - 0.03 * rank)),
+      Math.round(20 * (1 - 0.04 * rank)),
     );
     const energy = session.state.energy;
     expect(session.activateAbility('lightningArrows')).toBe('activated');
@@ -73,7 +73,7 @@ describe('magic costs and item effectiveness through the session API', () => {
     expect(session.state.energy).toBe(
       energy - session.state.stats['lightningArrows.cost'] - session.state.stats.shootCost,
     );
-    expect(talentDescription('economy', rank, session.state.stats)).toContain(`${3 * rank}%`);
+    expect(talentDescription('economy', rank, session.state.stats)).toContain(`${4 * rank}%`);
   });
 
   it.each([0, 1, 2, 3, 4, 5])(
@@ -86,9 +86,9 @@ describe('magic costs and item effectiveness through the session API', () => {
         { id: 'economy', rank: 5 },
       ]);
       expect(session.state.stats['lightningArrows.cost']).toBe(
-        Math.round(70 * (1 + 0.4 * rank) * 0.85),
+        Math.round(70 * (1 + 0.4 * rank) * 0.8),
       );
-      expect(session.state.stats['blizzard.cost']).toBe(Math.round((40 + 6 * rank) * 0.85));
+      expect(session.state.stats['blizzard.cost']).toBe(Math.round((40 + 6 * rank) * 0.8));
       const energy = session.state.energy;
       expect(session.activateAbility('blizzard')).toBe('activated');
       expect(session.state.energy).toBe(energy - session.state.stats['blizzard.cost']);
@@ -187,6 +187,87 @@ describe('magic costs and item effectiveness through the session API', () => {
 });
 
 describe('intellect thresholds and Lightning Shield', () => {
+  it.each([12, 10, 8, 6, 4])('fires a shield lightning bolt every %s seconds', (interval) => {
+    const rank = (14 - interval) / 2;
+    const session = arena([
+      { id: 'lightningArrows', rank: 1 },
+      { id: 'improvedLightning', rank },
+      { id: 'lightningShield', rank: 1 },
+    ]);
+    expect(session.activateAbility('lightningShield')).toBe('activated');
+    const untouched = addSpider(session, 'normal', 0);
+    const target = addSpider(session, 'normal', 8);
+    session.state.energy = 20;
+    session.tick(interval - 0.01);
+    expect(target.dying).toBe(false);
+    expect(session.state.energy).toBe(20);
+    session.tick(0.01);
+    expect(untouched.dying).toBe(false);
+    expect(target.dying).toBe(true);
+    expect(session.state.energy).toBe(0);
+    expect(talentDescription('improvedLightning', rank, session.state.stats)).toContain(
+      `каждые ${interval} с`,
+    );
+  });
+
+  it('skips empty, immune and unaffordable discharges and stops when the shield is broken', () => {
+    const session = arena([
+      { id: 'lightningArrows', rank: 1 },
+      { id: 'improvedLightning', rank: 5 },
+      { id: 'lightningShield', rank: 1 },
+      { id: 'economy', rank: 5 },
+    ]);
+    expect(session.activateAbility('lightningShield')).toBe('activated');
+    session.state.energy = 16;
+    session.tick(4);
+    expect(session.drainEvents()).toEqual([]);
+    const immune = addSpider(session, 'antimagic', 0);
+    session.tick(4);
+    expect(immune.hasAntimagicShell).toBe(true);
+    expect(session.state.energy).toBe(16);
+    const target = addSpider(session, 'normal', 8);
+    session.state.energy = 15;
+    session.tick(4);
+    expect(target.dying).toBe(false);
+    expect(session.state.energy).toBe(15);
+    session.state.energy = 16;
+    session.tick(4);
+    expect(target.dying).toBe(true);
+    expect(session.state.energy).toBe(0);
+    addSpider(session, 'normal', 4, 1, session.state.lightningShieldAbsorption);
+    session.tick(0.01);
+    expect(session.state.lightningShieldTimer).toBe(0);
+    session.state.energy = 20;
+    const survivor = addSpider(session, 'normal', 8);
+    session.tick(4);
+    expect(survivor.dying).toBe(false);
+  });
+
+  it('resumes an active shield from version 39 and keeps partial intervals through pause and save', () => {
+    const session = arena([
+      { id: 'lightningArrows', rank: 1 },
+      { id: 'improvedLightning', rank: 5 },
+      { id: 'lightningShield', rank: 1 },
+    ]);
+    session.activateAbility('lightningShield');
+    const old = snapshot(session);
+    const {
+      fireVolleyCostStacks: _stacks,
+      lightningShieldPeriodicTimer: _period,
+      ...state
+    } = old.state;
+    const resumed = restore(parseSave({ ...old, version: 39, state })!, () => 0.999999);
+    const target = addSpider(resumed, 'normal', 8);
+    resumed.tick(1);
+    expect(resumed.activateAbility('freeze')).toBe('activated');
+    resumed.tick(10);
+    const loaded = restore(parseSave(snapshot(resumed))!, () => 0.999999);
+    expect(loaded.state.lightningShieldPeriodicTimer).toBe(3);
+    expect(loaded.activateAbility('freeze')).toBe('deactivated');
+    loaded.tick(3);
+    expect(loaded.state.spiders.get(target.id)?.dying).toBe(true);
+  });
+
   it.each([0, 1, 2, 3, 299, 300, 301, 500])(
     'resolves intellect %s before the ability is activated',
     (intellect) => {
@@ -276,7 +357,7 @@ describe('permanent Recharge growth and save migration', () => {
     const saved = snapshot(session);
     const { rechargeUses: _uses, ...oldState } = saved.state;
     const migrated = parseSave({ ...saved, version: 28, state: oldState })!;
-    expect(migrated.version).toBe(39);
+    expect(migrated.version).toBe(40);
     const loaded = restore(migrated);
     expect(loaded.state.rechargeUses).toBe(0);
     expect(loaded.state.getAbility('recharge').remainingCooldown).toBe(240);

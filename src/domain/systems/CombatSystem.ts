@@ -28,7 +28,6 @@ import {
   applyIceArrows,
   retaliateWithLightningShield,
   startChainLightning,
-  type ArrowImpact,
 } from './MagicSystem.js';
 
 function chooseSpider(
@@ -120,8 +119,8 @@ export function tickArrows(
   armageddonBurnEndsIn: number,
   random: RandomSource,
   emit: EmitEvent,
-): ArrowImpact[] {
-  const arrowHits: ArrowImpact[] = [];
+): Spider[] {
+  const explosionHits: Spider[] = [];
   for (const [id, arrow] of state.arrows) {
     arrow.move(dt);
     const collisions: { spider: Spider; time: number }[] = [];
@@ -149,7 +148,7 @@ export function tickArrows(
           budget.remaining -= hit.killEnergy;
         }
       }
-      arrowHits.push({ spider: hit, fiery: arrow.fiery });
+      if (arrow.fiery) explosionHits.push(hit);
       arrow.power -= damage;
       applyIceArrows(state, hit, random);
       if (arrow.lightningJumps > 0) {
@@ -176,7 +175,7 @@ export function tickArrows(
     }
     if (arrow.y < 0) state.arrows.delete(id);
   }
-  return arrowHits;
+  return explosionHits;
 }
 
 function resolveBreachAttack(

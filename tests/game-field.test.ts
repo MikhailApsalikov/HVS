@@ -4,6 +4,7 @@ import type { SpriteRegistry } from '../src/ui/SpriteRegistry.js';
 import { StandShieldOverlay } from '../src/ui/overlays/StandShieldOverlay.js';
 import { addSpider, game } from './helpers.js';
 import { GameSession } from '../src/domain/GameSession.js';
+import { parseSave, restore, snapshot } from '../src/domain/save.js';
 import { GameOverScreen } from '../src/ui/screens/GameOverScreen.js';
 
 class ElementDouble {
@@ -375,6 +376,27 @@ describe('combat feedback without a browser', () => {
     field.reset();
     expect(effects.children).toHaveLength(0);
   });
+  it.each([false, true])('renders lightning with the arrow fire roll set to %s', (fiery) => {
+    const session = new GameSession('normal', () => (fiery ? 0 : 0.999999), { level: 60 });
+    session.talents.loadFromSave([
+      { id: 'fireExplosion', rank: 1 },
+      { id: 'lightningArrows', rank: 1 },
+    ]);
+    session.refreshStats();
+    session.state.phase = 'playing';
+    session.state.initialTalentPick = false;
+    session.state.energy = session.state.maxEnergy;
+    expect(session.activateAbility('lightningArrows')).toBe('activated');
+    session.state.energy = session.state.maxEnergy;
+    expect(session.shootLane(0)).toBe('shot');
+    const loaded = restore(parseSave(snapshot(session))!);
+    field.render(loaded.state);
+    const arrow = lane().children.find((element) => element.classList.contains('arrow'))!;
+    expect(arrow.classList.contains('arrow--fiery')).toBe(fiery);
+    expect(arrow.classList.contains('arrow--lightning')).toBe(true);
+    expect(arrow.innerHTML).toContain('electric-arcs--arrow');
+  });
+
   it('sizes the fire burst from the actual explosion radius and removes it after the animation', () => {
     const session = game(60);
     session.talents.loadFromSave([{ id: 'fireExplosion', rank: 6 }]);

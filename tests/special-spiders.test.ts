@@ -237,7 +237,7 @@ describe('migration to spider attack series', () => {
       state: { ...state, curseTimer: 20, poisonTimer: 34, poisonTickTimer: 2, poisonDamage: [100] },
     };
     const migrated = parseSave(previous)!;
-    expect(migrated.version).toBe(39);
+    expect(migrated.version).toBe(40);
     expect(migrated.state).toMatchObject({
       pendingBreachAttacks: [],
       poisonTimer: 34,

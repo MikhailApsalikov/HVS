@@ -29,6 +29,7 @@ export function createArrow(
   const critical = guaranteedCritical || (criticalChance > 0 && random() < criticalChance);
   const improvedChance = state.rules.improvedCriticalShotChance(eagleEyeActive);
   const improved = critical && improvedChance > 0 && random() < improvedChance;
+  const explosionChance = state.stats['fireExplosion.chance'];
   return chargeArrow(
     state,
     new Arrow(
@@ -38,7 +39,7 @@ export function createArrow(
       fromVolley,
       critical,
       improved ? IMPROVED_CRITICAL_SHOT_POWER : critical ? CRITICAL_SHOT_POWER : 1,
-      fiery,
+      fiery || (explosionChance > 0 && random() < explosionChance),
     ),
   );
 }

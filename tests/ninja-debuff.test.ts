@@ -214,7 +214,7 @@ describe('disorientation save compatibility', () => {
     const previous = { ...current, abilities: current.abilities.slice(0, 12), version: 22, state };
     const parsed = parseSave(previous)!;
     expect(parsed).not.toBeNull();
-    expect(parsed.version).toBe(39);
+    expect(parsed.version).toBe(40);
     expect(parsed.state.disorientationTimer).toBe(0);
     expect(snapshot(restore(parsed))).toEqual({
       ...current,

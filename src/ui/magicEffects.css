@@ -102,6 +102,9 @@
 .electric-wrap--archer {
   inset: 0 -2px -3px;
 }
+.electric-wrap--arrow {
+  z-index: 1;
+}
 .archer-btn--lightning .electric-wrap,
 .arrow--lightning .electric-wrap {
   display: block;
@@ -141,10 +144,6 @@
 }
 .electric-arcs--impact .electric-arcs__thread {
   animation: electric-crawl 0.18s steps(1) infinite;
-}
-.arrow .electric-wrap svg {
-  transform: none;
-  filter: none;
 }
 .archer-btn--lightning {
   border-color: #81bbd5;

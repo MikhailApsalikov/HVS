@@ -22,6 +22,7 @@ import {
   learningFatalShieldDuration,
   aimedFireDuration,
   ICE_ARROWS,
+  FIRE_VOLLEY,
   LIGHTNING_SHIELD,
   MASOCHISM,
   CRITICAL_HEALTH,
@@ -104,6 +105,8 @@ interface SavedAimedFireWave extends Omit<AimedFireWave, 'killEnergyBudget'> {
 type SavedState = Pick<GameState, (typeof STATE_FIELDS)[number]> & {
   readonly aimedFireWaves: readonly SavedAimedFireWave[];
   readonly pendingBreachAttacks: GameState['pendingBreachAttacks'];
+  readonly fireVolleyCostStacks: GameState['fireVolleyCostStacks'];
+  readonly lightningShieldPeriodicTimer: number;
 };
 type SavedSpider = Pick<
   Spider,
@@ -147,7 +150,7 @@ interface SavedCooldown {
   readonly remainingCooldown: number;
 }
 export interface SaveData {
-  readonly version: 39;
+  readonly version: 40;
   readonly difficulty: Difficulty;
   readonly state: SavedState;
   readonly talents: readonly { id: TalentId; rank: number }[];
@@ -165,7 +168,10 @@ export function snapshot(session: GameSession): SaveData {
   const state = session.state;
   const fields = Object.fromEntries(STATE_FIELDS.map((key) => [key, state[key]])) as Omit<
     SavedState,
-    'aimedFireWaves' | 'pendingBreachAttacks'
+    | 'aimedFireWaves'
+    | 'pendingBreachAttacks'
+    | 'fireVolleyCostStacks'
+    | 'lightningShieldPeriodicTimer'
   >;
   fields.lightningCharges = [...state.lightningCharges];
   const budgetIds = new Map<KillEnergyBudget, number>();
@@ -180,10 +186,12 @@ export function snapshot(session: GameSession): SaveData {
     return id;
   };
   return {
-    version: 39,
+    version: 40,
     difficulty: state.difficulty,
     state: {
       ...fields,
+      fireVolleyCostStacks: [...state.fireVolleyCostStacks],
+      lightningShieldPeriodicTimer: state.lightningShieldPeriodicTimer,
       aimedFireWaves: state.aimedFireWaves.map(({ killEnergyBudget, ...wave }) => ({
         ...wave,
         killEnergyBudget: saveBudget(killEnergyBudget),
@@ -219,6 +227,7 @@ export function restore(data: SaveData, random?: RandomSource): GameSession {
   }));
   state.pendingBreachAttacks =
     data.version < 38 ? [] : data.state.pendingBreachAttacks.map((attack) => ({ ...attack }));
+  state.fireVolleyCostStacks = data.version < 40 ? [] : [...data.state.fireVolleyCostStacks];
   state.level = data.state.level;
   state.rechargeUses = data.version < 29 ? 0 : data.state.rechargeUses;
   state.lastHopeTimer = data.state.lastHopeTimer;
@@ -290,6 +299,12 @@ export function restore(data: SaveData, random?: RandomSource): GameSession {
     },
   );
   state.poisonDamage = [...data.state.poisonDamage];
+  state.lightningShieldPeriodicTimer =
+    data.version >= 40
+      ? data.state.lightningShieldPeriodicTimer
+      : state.lightningShieldTimer > 0
+        ? state.lightningShieldPeriodicInterval
+        : 0;
   if (state.stats.spiderDebuffResistance === 1) clearResistedSpiderDebuffs(state);
   if (!state.antiAfkEnabled) {
     state.antiAfkIdleTimer = 0;
@@ -483,6 +498,12 @@ export function parseSave(value: unknown): SaveData | null {
         (state.killingStreakFull && state.killingStreakProgress > 0) ||
         (!state.killingStreakLearned && state.killingStreakProgress > 0) ||
         (state.lightningShieldTimer > 0 && !state.isAbilityUnlocked('lightningShield')) ||
+        state.lightningShieldPeriodicTimer > state.lightningShieldPeriodicInterval ||
+        state.lightningShieldPeriodicTimer > 0 !==
+          (state.lightningShieldTimer > 0 && state.lightningShieldPeriodicInterval > 0) ||
+        state.fireVolleyCostStacks.some(
+          (timer, index, timers) => index > 0 && timer < timers[index - 1],
+        ) ||
         (state.masochismTimer > 0 && state.masochismRank === 0) ||
         state.agileCriticalShotTimer > state.stats['agileCriticalShot.duration'] ||
         (state.improvedCriticalShotStacks > 0 && state.improvedCriticalShotRank === 0) ||
@@ -503,12 +524,21 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
   if (
     ![
       3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
-      28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39,
+      28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,
     ].includes(value.version as number) ||
     !object(value.state)
   )
     return null;
   const state = value.state;
+  if (
+    (value.version as number) >= 40 &&
+    (!arrayOf(
+      state.fireVolleyCostStacks,
+      (timer) => number(timer) && timer > 0 && timer <= FIRE_VOLLEY.stackDuration,
+    ) ||
+      !number(state.lightningShieldPeriodicTimer))
+  )
+    return null;
   if (
     (value.version as number) >= 38 &&
     !arrayOf(state.pendingBreachAttacks, (entry) => {
@@ -917,9 +947,10 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
         typeof entry.fromVolley === 'boolean' &&
         (entry.fiery === undefined ||
           (entry.fiery === true &&
-            entry.fromVolley &&
-            entry.critical === false &&
-            entry.killEnergyBudget === undefined)) &&
+            ((value.version as number) >= 40 ||
+              (entry.fromVolley &&
+                entry.critical === false &&
+                entry.killEnergyBudget === undefined)))) &&
         validBudget(entry.killEnergyBudget) &&
         ((value.version as number) < 34 ||
           (typeof entry.triple === 'boolean' &&
@@ -1037,7 +1068,7 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
   if (value.version === 27) return snapshot(restore(value as unknown as SaveData));
   if (value.version === 28) return snapshot(restore(value as unknown as SaveData));
   if (value.version === 29) return snapshot(restore(value as unknown as SaveData));
-  if ([30, 31, 32, 33, 34, 35, 36, 37, 38].includes(value.version as number))
+  if ([30, 31, 32, 33, 34, 35, 36, 37, 38, 39].includes(value.version as number))
     return snapshot(restore(value as unknown as SaveData));
   return value as unknown as SaveData;
 }

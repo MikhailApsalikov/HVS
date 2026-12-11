@@ -258,7 +258,9 @@ describe('fire explosion through session commands', () => {
     session.state.energy = energy;
     const struck = addSpider(session, 'megaFat', 4, 0.94);
     const target = addSpider(session, 'megaFat', 4, 0.92);
-    hit(session);
+    expect(session.shootLane(4)).toBe('shot');
+    expect([...session.state.arrows.values()][0].fiery).toBe(explodes);
+    session.tick(0.04);
     expect(struck.hits).toBe(explodes ? 1 : 2);
     expect(target.hits).toBe(explodes ? 2 : 3);
     expect(session.state.energy).toBeCloseTo(energy);
@@ -355,8 +357,9 @@ describe('fire explosion through session commands', () => {
     });
   });
 
-  it('rolls separately for each direct critical-arrow impact', () => {
-    const session = arena([{ id: 'fireExplosion', rank: 1 }], () => 0);
+  it('keeps one fire roll for all direct critical-arrow impacts', () => {
+    let roll = 0;
+    const session = arena([{ id: 'fireExplosion', rank: 1 }], () => roll);
     session.state.energy = 116;
     session.state.character.setModifiers('test:crit', [
       { stat: 'criticalShotChance', kind: 'flat', value: 1 },
@@ -365,6 +368,7 @@ describe('fire explosion through session commands', () => {
     session.refreshStats();
     for (const y of [0.94, 0.93, 0.92]) addSpider(session, 'normal', 4, y);
     session.shootLane(4);
+    roll = 0.999999;
     session.tick(0.1);
     expect(session.state.energy).toBe(116);
     expect(session.drainEvents().filter((event) => event.type === 'fireExplosion')).toHaveLength(3);
@@ -373,7 +377,7 @@ describe('fire explosion through session commands', () => {
   it('describes the explosion chance, its growing area and fractional improvement values', () => {
     const session = arena();
     const explosionDescription =
-      'Попадание стрелой с вероятностью 35% вызывает огненный взрыв, поражающий пауков рядом. Каждый ранг увеличивает область взрыва.\nЕсли максимальный запас энергии больше 350, «Огненный залп» заменяет «Залп» на клавише W. Улучшения «Залпа» на него не действуют.';
+      'При выстреле стрела с вероятностью 35% становится огненной и взрывается при каждом прямом попадании, поражая пауков рядом. Каждый ранг увеличивает область взрыва.\nПри максимальном запасе от 250 энергии «Огненный залп» заменяет «Залп» на клавише W. Улучшения «Залпа» на него не действуют.';
     expect(talentDescription('fireExplosion', 1, session.state.stats)).toBe(explosionDescription);
     expect(talentDescription('fireExplosion', 10, session.state.stats)).toBe(explosionDescription);
     expect(talentDescription('improvedLightning', 5, session.state.stats)).toContain(
@@ -440,7 +444,7 @@ describe('magic persistence', () => {
       ),
     };
     const parsed = parseSave(previous);
-    expect(parsed?.version).toBe(39);
+    expect(parsed?.version).toBe(40);
     const loaded = restore(parsed!);
     expect(loaded.state.lightningCharges).toEqual(Array(9).fill(0));
     expect(loaded.state.chainLightning).toEqual([]);

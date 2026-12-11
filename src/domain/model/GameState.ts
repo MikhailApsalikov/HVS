@@ -4,7 +4,7 @@ import type { ResolvedStats } from '../rules/stats.js';
 import {
   ANTI_AFK,
   CRITICAL_HEALTH,
-  FIRE_EXPLOSION,
+  FIRE_VOLLEY,
   KILLING_STREAK,
   ENTHUSIASM,
   LEARNING_FROM_MISTAKES,
@@ -63,6 +63,9 @@ export class GameState {
   lightningShieldTimer = 0;
   lightningShieldAbsorption = 0;
   lightningShieldProcCooldown = 0;
+  lightningShieldPeriodicTimer = 0;
+  lightningShieldPeriodicInterval = 0;
+  fireVolleyCostStacks: readonly number[] = [];
   masochismTimer = 0;
   learningFromMistakesRank = 0;
   learningShieldTimer = 0;
@@ -167,8 +170,13 @@ export class GameState {
     if (damage > 0 && spider.dying) this.onSpiderDefeated(spider);
     return damage;
   }
-  hitSpiderWithMagic(spider: Spider, power: number): void {
-    if (!spider.hasAntimagicShell) this.hitSpider(spider, power);
+  hitSpiderWithMagic(spider: Spider, power: number): number {
+    return spider.hasAntimagicShell ? 0 : this.hitSpider(spider, power);
+  }
+  clearLightningShield(): void {
+    this.lightningShieldTimer = 0;
+    this.lightningShieldAbsorption = 0;
+    this.lightningShieldPeriodicTimer = 0;
   }
   defeatSpiderWithMagic(spider: Spider): void {
     if (spider.dying || spider.hasAntimagicShell) return;
@@ -323,7 +331,7 @@ export class GameState {
     return id === 'volley' &&
       this.level >= ABILITIES.volley.unlockLevel &&
       this.fireExplosionRank > 0 &&
-      this.maxEnergy > FIRE_EXPLOSION.volleyEnergyThreshold
+      this.maxEnergy >= FIRE_VOLLEY.energyCost
       ? 'fireVolley'
       : id;
   }

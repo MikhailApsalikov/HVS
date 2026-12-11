@@ -144,6 +144,10 @@
     {
       "id": "fire-volley-explosion-talent",
       "type": "balance"
+    },
+    {
+      "id": "fire-volley-shield-lightning-economy-20261211",
+      "type": "balance"
     }
   ]
 }
