@@ -47,7 +47,7 @@ describe('player effect tooltips through session commands', () => {
     }
     const description = (id: string) =>
       playerEffectDescription(effects.find((effect) => effect.id === id)!);
-    expect(description('prep')).toContain('Восстановление энергии увеличено на 30 в секунду.');
+    expect(description('prep')).toContain('Восстановление энергии увеличено на 15 в секунду.');
     expect(description('prep')).not.toContain('Мгновенно');
     expect(description('stand')).toContain('Неуязвимость');
     expect(description('lastHope')).toContain(

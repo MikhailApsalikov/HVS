@@ -148,6 +148,14 @@
     {
       "id": "fire-volley-shield-lightning-economy-20261211",
       "type": "balance"
+    },
+    {
+      "id": "energy-preparation-talents-20261211",
+      "type": "balance"
+    },
+    {
+      "id": "fire-volley-shared-debuff-timer-20261211",
+      "type": "balance"
     }
   ]
 }

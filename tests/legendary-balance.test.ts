@@ -135,7 +135,7 @@ describe('updated legendary equipment through session purchases', () => {
     ]);
     expect(session.buyItem('l009')).toBe(true);
     const agilityReduction = (1 - 2 ** (-session.state.stats.agility / 1200)) * 100;
-    const cooldown = Math.round(36 * (1 - agilityReduction / 100) * 0.8 * 0.85 * 100) / 100;
+    const cooldown = Math.round(36 * (1 - agilityReduction / 100) * 0.8 * 0.8 * 100) / 100;
     play(session);
     expect(session.activateAbility('volley')).toBe('activated');
     expect(session.state.getAbility('volley').remainingCooldown).toBe(cooldown);

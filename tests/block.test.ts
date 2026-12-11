@@ -254,7 +254,7 @@ describe('defense talent abilities through session commands', () => {
     buy(session, 'lightningShield');
     buy(session, 'magicArmor', 5);
     buy(session, 'quickInstinct', 2);
-    expect(session.state.stats['lastHope.cooldown']).toBe(13.8); // 40 × .97 − 25
+    expect(session.state.stats['lastHope.cooldown']).toBe(13.4); // 40 × .96 − 25
   });
 });
 

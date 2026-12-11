@@ -54,7 +54,8 @@ const EFFECTS: Record<AbilityId, Effect> = {
   heal: (state) => state.modifyHp(state.stats['heal.amount']),
   volley: fireVolley,
   fireVolley: (state, random) => {
-    state.fireVolleyCostStacks = [...state.fireVolleyCostStacks, FIRE_VOLLEY.stackDuration];
+    state.fireVolleyCostStacks += 1;
+    state.fireVolleyCostTimer = FIRE_VOLLEY.stackDuration;
     for (let lane = 0; lane < WORLD.lanes; lane++) {
       const arrow = createArrow(state, random, lane, {
         fromVolley: true,

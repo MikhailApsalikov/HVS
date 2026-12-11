@@ -333,7 +333,7 @@ describe('eagle eye ability', () => {
     ]);
     session.refreshStats();
     session.activateAbility('eagleEye');
-    expect(session.state.getAbility('eagleEye').remainingCooldown).toBe(43.65);
+    expect(session.state.getAbility('eagleEye').remainingCooldown).toBe(43.2);
     session.state.energy = 100;
     session.activateAbility('volley');
     addSpider(session, 'normal', 0, 1, 0);

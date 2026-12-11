@@ -158,7 +158,7 @@ describe('titan preparation through session commands', () => {
       session.activateAbility('prep');
       expect(session.state.killingStreakStacks).toBe(10);
       expect(session.state.energy).toBeGreaterThan(0);
-      expect(session.state.prepTimer).toBe(5);
+      expect(session.state.prepTimer).toBe(10);
     }
   });
 

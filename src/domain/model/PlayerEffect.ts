@@ -108,12 +108,13 @@ const LIFECYCLES: Readonly<Record<PlayerEffectId, EffectLifecycle>> = {
   },
   fireVolleyCost: {
     read: (state) => ({
-      remaining: state.fireVolleyCostStacks[0] ?? 0,
-      stacks: state.fireVolleyCostStacks.length,
+      remaining: state.fireVolleyCostTimer,
+      stacks: state.fireVolleyCostStacks,
       details: { fireVolleyCost: state.stats['fireVolley.cost'] },
     }),
     clear: (state) => {
-      state.fireVolleyCostStacks = [];
+      state.fireVolleyCostTimer = 0;
+      state.fireVolleyCostStacks = 0;
     },
   },
   blizzardSpawnSlow: {
@@ -162,7 +163,7 @@ const LIFECYCLES: Readonly<Record<PlayerEffectId, EffectLifecycle>> = {
   prep: {
     read: (state) => ({
       remaining: state.prepTimer,
-      details: { energyRegen: state.stats['prep.energyRegen'] },
+      details: { energyRegen: state.prepEnergyRegenBonus },
     }),
     clear: (state) => {
       state.prepTimer = 0;

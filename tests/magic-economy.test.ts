@@ -337,12 +337,12 @@ describe('permanent Recharge growth and save migration', () => {
       { id: 'quickInstinct', rank: 10 },
     ]);
     expect(session.activateAbility('recharge')).toBe('activated');
-    expect(session.state.getAbility('recharge').duration).toBe(102);
-    expect(session.state.stats['recharge.cooldown']).toBe(153);
-    session.tick(102);
+    expect(session.state.getAbility('recharge').duration).toBe(96);
+    expect(session.state.stats['recharge.cooldown']).toBe(144);
+    session.tick(96);
     expect(session.activateAbility('recharge')).toBe('activated');
-    expect(session.state.getAbility('recharge').duration).toBe(153);
-    expect(session.state.stats['recharge.cooldown']).toBe(204);
+    expect(session.state.getAbility('recharge').duration).toBe(144);
+    expect(session.state.stats['recharge.cooldown']).toBe(192);
   });
 
   it('migrates version 28 with zero uses, retaining cooldowns, items and learned Permafrost', () => {

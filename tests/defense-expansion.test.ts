@@ -253,7 +253,7 @@ describe('new defense talents through session commands', () => {
     session.state.phase = 'playing';
     session.state.energy = session.state.maxEnergy;
     expect(session.activateAbility('adrenaline')).toBe('activated');
-    expect(session.state.getAbility('adrenaline').duration).toBe(116.4);
+    expect(session.state.getAbility('adrenaline').duration).toBe(115.2);
     expect(session.activateAbility('volley')).toBe('activated');
     const arrows = session.state.arrows.size;
     addSpider(session, 'normal', 8, 1, 1);

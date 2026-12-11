@@ -105,7 +105,7 @@ interface SavedAimedFireWave extends Omit<AimedFireWave, 'killEnergyBudget'> {
 type SavedState = Pick<GameState, (typeof STATE_FIELDS)[number]> & {
   readonly aimedFireWaves: readonly SavedAimedFireWave[];
   readonly pendingBreachAttacks: GameState['pendingBreachAttacks'];
-  readonly fireVolleyCostStacks: GameState['fireVolleyCostStacks'];
+  readonly fireVolleyCostStacks: readonly number[];
   readonly lightningShieldPeriodicTimer: number;
 };
 type SavedSpider = Pick<
@@ -190,7 +190,11 @@ export function snapshot(session: GameSession): SaveData {
     difficulty: state.difficulty,
     state: {
       ...fields,
-      fireVolleyCostStacks: [...state.fireVolleyCostStacks],
+      // Version 40 stores one remaining duration per stack.
+      fireVolleyCostStacks: Array.from(
+        { length: state.fireVolleyCostStacks },
+        () => state.fireVolleyCostTimer,
+      ),
       lightningShieldPeriodicTimer: state.lightningShieldPeriodicTimer,
       aimedFireWaves: state.aimedFireWaves.map(({ killEnergyBudget, ...wave }) => ({
         ...wave,
@@ -227,7 +231,10 @@ export function restore(data: SaveData, random?: RandomSource): GameSession {
   }));
   state.pendingBreachAttacks =
     data.version < 38 ? [] : data.state.pendingBreachAttacks.map((attack) => ({ ...attack }));
-  state.fireVolleyCostStacks = data.version < 40 ? [] : [...data.state.fireVolleyCostStacks];
+  if (data.version >= 40) {
+    state.fireVolleyCostStacks = data.state.fireVolleyCostStacks.length;
+    state.fireVolleyCostTimer = data.state.fireVolleyCostStacks.at(-1) ?? 0;
+  }
   state.level = data.state.level;
   state.rechargeUses = data.version < 29 ? 0 : data.state.rechargeUses;
   state.lastHopeTimer = data.state.lastHopeTimer;
@@ -440,8 +447,10 @@ const number = (value: unknown): value is number =>
 const integer = (value: unknown): value is number => number(value) && Number.isSafeInteger(value);
 const member = (value: unknown, options: object): value is string =>
   typeof value === 'string' && Object.hasOwn(options, value);
-const arrayOf = (value: unknown, valid: (entry: unknown) => boolean): value is unknown[] =>
-  Array.isArray(value) && value.length <= 100_000 && value.every(valid);
+const arrayOf = (
+  value: unknown,
+  valid: (entry: unknown, index: number, entries: unknown[]) => boolean,
+): value is unknown[] => Array.isArray(value) && value.length <= 100_000 && value.every(valid);
 const cooldown = (entry: unknown) =>
   object(entry) &&
   number(entry.duration) &&
@@ -501,9 +510,6 @@ export function parseSave(value: unknown): SaveData | null {
         state.lightningShieldPeriodicTimer > state.lightningShieldPeriodicInterval ||
         state.lightningShieldPeriodicTimer > 0 !==
           (state.lightningShieldTimer > 0 && state.lightningShieldPeriodicInterval > 0) ||
-        state.fireVolleyCostStacks.some(
-          (timer, index, timers) => index > 0 && timer < timers[index - 1],
-        ) ||
         (state.masochismTimer > 0 && state.masochismRank === 0) ||
         state.agileCriticalShotTimer > state.stats['agileCriticalShot.duration'] ||
         (state.improvedCriticalShotStacks > 0 && state.improvedCriticalShotRank === 0) ||
@@ -532,10 +538,15 @@ function parseSaveUnchecked(value: unknown): SaveData | null {
   const state = value.state;
   if (
     (value.version as number) >= 40 &&
-    (!arrayOf(
-      state.fireVolleyCostStacks,
-      (timer) => number(timer) && timer > 0 && timer <= FIRE_VOLLEY.stackDuration,
-    ) ||
+    (!arrayOf(state.fireVolleyCostStacks, (timer, index, timers) => {
+      const previous = timers[index - 1];
+      return (
+        number(timer) &&
+        timer > 0 &&
+        timer <= FIRE_VOLLEY.stackDuration &&
+        (index === 0 || (number(previous) && timer >= previous))
+      );
+    }) ||
       !number(state.lightningShieldPeriodicTimer))
   )
     return null;

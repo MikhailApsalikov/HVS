@@ -36,7 +36,7 @@ describe('talent strength and independent sources', () => {
       armor: 136,
     });
   });
-  it('multiplies different talents, then subtracts flat reductions', () => {
+  it('multiplies independent cooldown reductions and leaves Preparation cooldown to Quick Instinct', () => {
     const session = new GameSession('normal');
     session.talents.loadFromSave([
       { id: 'rapidFire', rank: 2 },
@@ -44,8 +44,8 @@ describe('talent strength and independent sources', () => {
       { id: 'improvedPrep', rank: 1 },
     ]);
     session.refreshStats();
-    expect(session.state.stats['volley.cooldown']).toBe(31.01); // 36 × .90 × .97 × 2^(-23/1200)
-    expect(session.state.stats['prep.cooldown']).toBe(56.2); // 60 × .97 − 2
+    expect(session.state.stats['volley.cooldown']).toBe(30.69); // 36 × .90 × .96 × 2^(-23/1200)
+    expect(session.state.stats['prep.cooldown']).toBe(57.6); // 60 × .96
     expect(session.state.stats.shootCooldown).toBe(2.66);
   });
   it('adds flat item, intellect and tireless regeneration', () => {

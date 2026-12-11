@@ -27,6 +27,7 @@ export class GameRules {
   readonly criticalShotLearned: boolean;
   readonly shieldBlockLearned: boolean;
   private readonly fireExplosionLearned: boolean;
+  private readonly prepRegenBonus: Modifier;
   readonly initialAssistance: ReturnType<typeof initialAssistance>;
   constructor(
     readonly config: DifficultyConfig,
@@ -91,6 +92,15 @@ export class GameRules {
     );
     for (const modifier of Object.values(this.attributeEffects).flat())
       this.modifiers.set(modifier.stat, [...this.modifiers.get(modifier.stat)!, modifier]);
+    this.prepRegenBonus = {
+      source: 'talent:improvedPrep',
+      kind: 'percent',
+      value: (this.value('prep.regenMultiplier') - 1) * 100,
+    };
+    this.modifiers.set('prep.energyRegen', [
+      ...this.modifiers.get('prep.energyRegen')!,
+      { ...this.prepRegenBonus, stat: 'prep.energyRegen' },
+    ]);
     for (const stat of ['hpRegen', 'heal.amount', 'hpPerKill'] as const)
       this.modifiers.set(stat, [
         ...this.modifiers.get(stat)!,
@@ -123,11 +133,14 @@ export class GameRules {
     if (id === 'hpRegen' || id === 'energyRegen')
       return this.config[id] + this.initialAssistance[id];
     if (id === 'aimedFire.duration') return aimedFireDuration(this.value('aimedFire.waves'));
+    if (id === 'prep.totalEnergyRegen')
+      return (
+        this.value('energyRegen', undefined, [this.prepRegenBonus]) + this.value('prep.energyRegen')
+      );
     if (id === 'prep.overTime') return this.value('prep.energyRegen') * this.value('prep.duration');
-    // Only the base buff duration is deferred; talent extensions add extra recovery.
     if (id === 'prep.instant')
       return (
-        this.value('prep.restore') - this.value('prep.energyRegen') * STATS['prep.duration'].base
+        this.value('prep.restore') - STATS['prep.energyRegen'].base * STATS['prep.duration'].base
       );
     if (id === 'armorReduction')
       return armorReduction(this.value('armor'), this.level, this.config.armorEffectiveness);

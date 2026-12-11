@@ -153,10 +153,10 @@ describe('aimed fire through session commands', () => {
     ]);
     session.state.character.setBase('agility', 80); // 180 after level growth.
     session.refreshStats();
-    expect(session.state.stats['aimedFire.cooldown']).toBe(136.38); // 240 × 2^(-180/1200) × .65 × .97
+    expect(session.state.stats['aimedFire.cooldown']).toBe(134.97); // 240 × 2^(-180/1200) × .65 × .96
     expect(session.state.stats['aimedFire.cost']).toBe(100);
     session.activateAbility('aimedFire');
-    expect(session.state.getAbility('aimedFire').remainingCooldown).toBe(136.38);
+    expect(session.state.getAbility('aimedFire').remainingCooldown).toBe(134.97);
     session.tick(5);
     expect(session.state.arrows.size).toBe(18);
   });

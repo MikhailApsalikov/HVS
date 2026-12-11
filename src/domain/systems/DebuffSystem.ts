@@ -18,12 +18,12 @@ import { FIRE_VOLLEY, type StatModifier } from '../rules/stats.js';
 
 export function debuffModifiers(state: GameState, resistance: number): StatModifier[] {
   const effects: StatModifier[] = [];
-  if (state.fireVolleyCostStacks.length > 0)
+  if (state.fireVolleyCostStacks > 0)
     effects.push({
       source: 'debuff:fireVolleyCost',
       stat: 'fireVolley.cost',
       kind: 'flat',
-      value: state.fireVolleyCostStacks.length * FIRE_VOLLEY.costPerStack,
+      value: state.fireVolleyCostStacks * FIRE_VOLLEY.costPerStack,
     });
   if (state.diseaseTimer > 0)
     for (const stat of ['energyRegen', 'energyPerKill', 'energyPerBreach'] as const)
@@ -175,7 +175,7 @@ export function nextDebuffBoundary(state: GameState): number {
       state.curseTimer,
       state.poisonTimer,
       state.poisonTickTimer,
-      state.fireVolleyCostStacks[0] ?? 0,
+      state.fireVolleyCostTimer,
     ].filter((timer) => timer > 0),
   );
 }
@@ -193,10 +193,11 @@ export function tickDebuffs(
   const wasDiseased = state.diseaseTimer > 0;
   const wasCursed = state.curseTimer > 0;
   const wasPoisoned = state.poisonTimer > 0;
-  const fireVolleyStacks = state.fireVolleyCostStacks.length;
+  const wasFireVolleyCostActive = state.fireVolleyCostTimer > 0;
   const remaining = (timer: number) => (timer - dt > 1e-9 ? timer - dt : 0);
-  if (fireVolleyStacks > 0)
-    state.fireVolleyCostStacks = state.fireVolleyCostStacks.map(remaining).filter(Boolean);
+  state.fireVolleyCostTimer = remaining(state.fireVolleyCostTimer);
+  const fireVolleyCostExpired = wasFireVolleyCostActive && state.fireVolleyCostTimer === 0;
+  if (fireVolleyCostExpired) state.fireVolleyCostStacks = 0;
   state.goldLockTimer = remaining(state.goldLockTimer);
   state.healingReductionTimer = remaining(state.healingReductionTimer);
   state.disorientationTimer = remaining(state.disorientationTimer);
@@ -217,7 +218,7 @@ export function tickDebuffs(
     }
   }
   return (
-    fireVolleyStacks !== state.fireVolleyCostStacks.length ||
+    fireVolleyCostExpired ||
     (wasGoldLocked && state.goldLockTimer === 0) ||
     (wasHealingReduced && state.healingReductionTimer === 0) ||
     (wasDisoriented && state.disorientationTimer === 0) ||

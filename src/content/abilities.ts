@@ -165,7 +165,7 @@ export const ABILITIES: Readonly<Record<AbilityId, AbilityDefinition>> = {
     name: 'Огненный залп',
     sprite: 'TalentFireExplosion',
     talent: 'fireExplosion',
-    description: `Выпускает по одной огненной стреле на каждой линии. Каждая стрела при попадании вызывает «Огненный взрыв» текущего ранга.\nКаждое применение добавляет ${FIRE_VOLLEY.costPerStack} к базовой стоимости следующих залпов на ${FIRE_VOLLEY.stackDuration} с. Число стаков не ограничено.`,
+    description: `Выпускает по одной огненной стреле на каждой линии. Каждая стрела при попадании вызывает «Огненный взрыв» текущего ранга.\nКаждое применение добавляет стак: +${FIRE_VOLLEY.costPerStack} к базовой стоимости следующих залпов. Новый стак обновляет общий таймер до ${FIRE_VOLLEY.stackDuration} с. Число стаков не ограничено.`,
   },
 };
 export const ABILITY_IDS = Object.keys(ABILITIES) as AbilityId[];

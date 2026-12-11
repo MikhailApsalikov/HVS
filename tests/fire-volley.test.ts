@@ -109,14 +109,14 @@ describe('Fire Volley through the volley slot', () => {
     ]);
     expect(session.activateAbility('fireVolley')).toBe('activated');
     expect(session.state.energy).toBe(10);
-    expect(session.state.getAbility('fireVolley').remainingCooldown).toBe(0.97);
+    expect(session.state.getAbility('fireVolley').remainingCooldown).toBe(0.96);
     session.state.energy = session.state.maxEnergy;
     expect(session.activateAbility('recharge')).toBe('activated');
     expect(session.activateAbility('fireVolley')).toBe('not_enough_energy');
     expect(session.state.stats['fireVolley.cost']).toBe(336);
   });
 
-  it('stacks the cost and drops each stack on its own timer, including after loading', () => {
+  it('adds cost stacks and refreshes their shared timer, including after loading', () => {
     const session = arena(1);
     maxEnergy(session, 1050);
     expect(session.activateAbility('volley')).toBe('activated');
@@ -126,14 +126,39 @@ describe('Fire Volley through the volley slot', () => {
     expect(session.state.energy).toBe(450);
     expect(session.state.stats['fireVolley.cost']).toBe(450);
     expect(session.state.activeEffects).toContainEqual(
-      expect.objectContaining({ id: 'fireVolleyCost', stacks: 2, remaining: 19 }),
+      expect.objectContaining({ id: 'fireVolleyCost', stacks: 2, remaining: 20 }),
     );
+    session.tick(2);
     const resumed = restore(parseSave(snapshot(session))!);
     expect(resumed.state.stats['fireVolley.cost']).toBe(450);
-    resumed.tick(19);
-    expect(resumed.state.stats['fireVolley.cost']).toBe(350);
+    resumed.tick(17);
+    expect(resumed.state.stats['fireVolley.cost']).toBe(450);
+    expect(resumed.state.activeEffects).toContainEqual(
+      expect.objectContaining({ id: 'fireVolleyCost', stacks: 2, remaining: 1 }),
+    );
     resumed.tick(1);
     expect(resumed.state.stats['fireVolley.cost']).toBe(250);
+    expect(resumed.state.activeEffects.some(({ id }) => id === 'fireVolleyCost')).toBe(false);
+  });
+
+  it('loads legacy stacks with the longest remaining duration as their shared timer', () => {
+    const saved = snapshot(arena(1));
+    const legacy = {
+      ...saved,
+      version: 40,
+      state: { ...saved.state, fireVolleyCostStacks: [1, 3] },
+    };
+    const resumed = restore(parseSave(legacy)!);
+    resumed.tick(1);
+    expect(resumed.state.stats['fireVolley.cost']).toBe(450);
+    expect(resumed.state.activeEffects).toContainEqual(
+      expect.objectContaining({ id: 'fireVolleyCost', stacks: 2, remaining: 2 }),
+    );
+    resumed.tick(2);
+    expect(resumed.state.stats['fireVolley.cost']).toBe(250);
+    expect(
+      parseSave({ ...legacy, state: { ...legacy.state, fireVolleyCostStacks: [3, 1] } }),
+    ).toBeNull();
   });
 
   it('preserves fire arrows and accepts previous saves with ordinary arrows in flight', () => {

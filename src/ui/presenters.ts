@@ -328,7 +328,7 @@ function playerEffectDetail(effect: PlayerEffect): string {
     case 'lightningShield':
       return `Поглощает ещё ${effect.details!.absorption} урона.`;
     case 'fireVolleyCost':
-      return `Следующий «Огненный залп» стоит ${effect.details!.fireVolleyCost} энергии. Таймер показывает, когда спадёт ближайший стак.`;
+      return `Следующий «Огненный залп» стоит ${effect.details!.fireVolleyCost} энергии. Новый залп обновляет таймер всех стаков. Стаки спадают одновременно.`;
     case 'blizzardSpawnSlow':
       return 'Пока действует эффект, «Вьюга» замедляет и новых пауков.';
     case 'masochism':

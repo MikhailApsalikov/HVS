@@ -312,7 +312,8 @@ export class GameSession {
     if (state.phase !== 'playing' || dt === 0) return;
     const emit = (event: GameEvent) => this.events.push(event);
     const hpRegeneration = state.stats.hpRegen * dt;
-    const energyRegeneration = state.stats.energyRegen * dt;
+    const energyRegeneration =
+      state.stats.energyRegen * dt + state.prepEnergyRegenBonus * Math.min(dt, state.prepTimer);
     const passiveCoins = state.stats.coinsPerSec * dt;
     if (tickBuffs(state, dt)) this.refreshStats(false);
     const agileCritWasActive = state.agileCriticalShotTimer > 0;
@@ -325,7 +326,6 @@ export class GameSession {
     if (tickAntiAfk(state, dt, occupiedAt)) this.refreshStats(false);
     const lastHopeWasActive = state.lastHopeTimer > 0;
     const adrenalineWasActive = state.adrenalineActive;
-    const prepRegeneration = state.stats['prep.energyRegen'] * Math.min(dt, state.prepTimer);
     const armageddonBurnEndsIn = tickAbilities(state, dt);
     if (tickLearningFromMistakes(state, dt)) this.refreshStats(false);
     state.tickKillingStreak(dt);
@@ -372,7 +372,7 @@ export class GameSession {
     }
     tickAimedFire(state, dt, this.random, emit);
     state.modifyHp(hpRegeneration);
-    state.modifyEnergy(energyRegeneration + prepRegeneration);
+    state.modifyEnergy(energyRegeneration);
     tickLightningShield(state, dt, this.random, emit);
     state.coinAccumulator += passiveCoins;
     const whole = Math.floor(state.coinAccumulator);

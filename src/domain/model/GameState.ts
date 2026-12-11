@@ -65,7 +65,8 @@ export class GameState {
   lightningShieldProcCooldown = 0;
   lightningShieldPeriodicTimer = 0;
   lightningShieldPeriodicInterval = 0;
-  fireVolleyCostStacks: readonly number[] = [];
+  fireVolleyCostTimer = 0;
+  fireVolleyCostStacks = 0;
   masochismTimer = 0;
   learningFromMistakesRank = 0;
   learningShieldTimer = 0;
@@ -210,7 +211,10 @@ export class GameState {
     return this.adrenalineTimer > 0 && this.adrenalineShots > 0;
   }
   get currentEnergyRegen(): number {
-    return this.stats.energyRegen + (this.prepTimer > 0 ? this.stats['prep.energyRegen'] : 0);
+    return this.prepTimer > 0 ? this.stats['prep.totalEnergyRegen'] : this.stats.energyRegen;
+  }
+  get prepEnergyRegenBonus(): number {
+    return this.stats['prep.totalEnergyRegen'] - this.stats.energyRegen;
   }
   get currentShootCost(): number {
     return this.adrenalineActive

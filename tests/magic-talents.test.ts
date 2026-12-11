@@ -10,8 +10,20 @@ import { addSpider, game } from './helpers.js';
 import { ABILITIES, ABILITY_ORDER } from '../src/content/abilities.js';
 
 describe('magic talent update through session commands', () => {
+  it('adds 120 maximum energy for each rank of Efficiency', () => {
+    const session = game(30);
+    session.state.phase = 'levelUp';
+    session.state.pendingTalentPoints = 10;
+    const initialEnergy = session.state.maxEnergy;
+    for (let rank = 1; rank <= 10; rank++) {
+      expect(session.upgradeTalent('agility')).toBe(true);
+      expect(session.state.maxEnergy).toBe(initialEnergy + 120 * rank);
+      expect(talentDescription('agility', rank, session.state.stats)).toContain(`${120 * rank}`);
+    }
+  });
+
   it.each([1, 5, 10])(
-    'reduces every ability cooldown by 1.5 percent per Quick Instinct rank: %s',
+    'reduces every ability cooldown by 2 percent per Quick Instinct rank: %s',
     (rank) => {
       for (const id of ABILITY_ORDER) {
         const session = game(60);
@@ -28,14 +40,14 @@ describe('magic talent update through session commands', () => {
         expect(session.activateAbility(id)).toBe('activated');
         expect(session.state.getAbility(id).duration).toBeCloseTo(
           session.state.config.abilities[id].cooldown *
-            (1 - 0.015 * rank) *
+            (1 - 0.02 * rank) *
             (id === 'volley' || id === 'aimedFire' ? 2 ** (-1 / 1200) : 1),
           1,
         );
       }
       const session = game(60);
       expect(talentDescription('quickInstinct', rank, session.state.stats)).toContain(
-        `${1.5 * rank}%`,
+        `${2 * rank}%`,
       );
     },
   );
@@ -82,7 +94,7 @@ describe('magic talent update through session commands', () => {
       session.state.getAbility('prep').start(10);
       expect(session.activateAbility('recharge')).toBe('activated');
       expect(session.state.getAbility('prep').isReady).toBe(true);
-      expect(session.state.getAbility('recharge').remainingCooldown).toBe(102);
+      expect(session.state.getAbility('recharge').remainingCooldown).toBe(96);
     },
   );
 

@@ -221,8 +221,10 @@ export const STATS = {
   'prep.cost': stat('Стоимость: Подготовка', 0, integer),
   'prep.cooldown': stat('Перезарядка: Подготовка, с', 60, duration),
   'prep.restore': stat('Общее восстановление энергии: Подготовка', 250, integer),
-  'prep.duration': stat('Длительность: Подготовка, с', 5, { ...duration, max: 10 }),
-  'prep.energyRegen': stat('Восстановление энергии/с: Подготовка', 30, decimal),
+  'prep.duration': stat('Длительность: Подготовка, с', 10, { ...duration, max: 10 }),
+  'prep.energyRegen': stat('Восстановление энергии/с: Подготовка', 15, decimal),
+  'prep.regenMultiplier': stat('Множитель регенерации энергии: Улучшенная подготовка', 1, speed),
+  'prep.totalEnergyRegen': stat('Суммарная регенерация энергии/с во время Подготовки', 0, decimal),
   'prep.overTime': stat('Постепенное восстановление энергии: Подготовка', 0, decimal),
   'prep.instant': stat('Мгновенное восстановление энергии: Подготовка', 0, integer),
   'prep.stacks': stat('Эффекты Череды убийств: Подготовка титана', 0, {

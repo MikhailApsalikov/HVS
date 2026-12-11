@@ -17,7 +17,7 @@ export class PreparationOverlay {
     this.container.classList.toggle('preparation-overlay--paused', state.phase !== 'playing');
     this.container.setAttribute('aria-hidden', String(!active));
     if (!active) return;
-    const rate = formatStat('prep.energyRegen', state.stats['prep.energyRegen']);
+    const rate = formatStat('energyRegen', state.prepEnergyRegenBonus);
     const timer = formatSeconds(remaining);
     this.container.setAttribute(
       'aria-label',

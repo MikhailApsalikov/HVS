@@ -186,7 +186,7 @@ describe('primary attributes through the session API', () => {
     expect([...session.state.arrows.values()][0].speed).toBe(0.333333);
     session.state.energy = session.state.maxEnergy;
     expect(session.activateAbility('volley')).toBe('activated');
-    expect(session.state.getAbility('volley').duration).toBe(2.84);
+    expect(session.state.getAbility('volley').duration).toBe(2.81);
     expect([...session.state.arrows.values()].every((arrow) => arrow.speed === 0.333333)).toBe(
       true,
     );

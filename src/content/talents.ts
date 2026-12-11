@@ -78,7 +78,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     name: 'Эффективность',
     branch: 'magic',
     sprite: 'TalentAgility',
-    effects: [flat('maxEnergy', 60)],
+    effects: [flat('maxEnergy', 120)],
     description: 'Увеличивает максимальный запас энергии на {maxEnergy} единиц.',
   },
   healBoost: {
@@ -189,9 +189,9 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     branch: 'magic',
     name: 'Улучшенная подготовка',
     sprite: 'TalentPrep',
-    effects: [flat('prep.cooldown', -2), flat('prep.duration', 1)],
+    effects: [percent('prep.regenMultiplier', 20)],
     description:
-      'Сокращает перезарядку «Подготовки» на {prep.cooldown} с и продлевает усиленное восстановление энергии на {prep.duration} с.',
+      'Во время действия «Подготовки» увеличивает регенерацию энергии на {prep.regenMultiplier}.',
   },
   recharge: {
     branch: 'magic',
@@ -362,7 +362,7 @@ export const TALENTS: Readonly<Record<TalentId, TalentDefinition>> = {
     column: 2,
     name: 'Быстрое чутьё',
     sprite: 'TalentQuickInstinct',
-    effects: ABILITY_IDS.map((id) => percent(`${id}.cooldown`, -1.5)),
+    effects: ABILITY_IDS.map((id) => percent(`${id}.cooldown`, -2)),
     description: 'Сокращает перезарядку всех способностей на {prep.cooldown}.',
   },
   iceArrows: {

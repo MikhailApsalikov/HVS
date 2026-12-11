@@ -116,7 +116,7 @@ describe('shooting and magic talent progression', () => {
     session.state.pendingTalentPoints = 100;
     expect(session.upgradeTalent('tireless')).toBe(false);
     buy(session, 'agility', 5);
-    expect(session.state.maxEnergy).toBe(400);
+    expect(session.state.maxEnergy).toBe(700);
     buy(session, 'hunterArsenal', 2);
     expect(session.upgradeTalent('tireless')).toBe(false);
     buy(session, 'greed', 3);

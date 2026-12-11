@@ -654,7 +654,7 @@ describe('new legendary magic equipment', () => {
     expect(session.state.stats['lightningArrows.jumps']).toBe(11);
     expect(session.state.stats['lightningShield.procCooldown']).toBe(1.5);
     session.activateAbility('lightningShield');
-    expect(session.state.getAbility('lightningShield').remainingCooldown).toBe(225);
+    expect(session.state.getAbility('lightningShield').remainingCooldown).toBe(210);
     const target = addSpider(session, 'megaFat', 5, 0.1);
     target.hits = 100;
     breach(session);
