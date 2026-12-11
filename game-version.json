@@ -164,6 +164,10 @@
     {
       "id": "heirlooms-fire-volley-lightning-20261211",
       "type": "balance"
+    },
+    {
+      "id": "item-rarity-relabel-2026-12-11",
+      "type": "cosmetic"
     }
   ]
 }

@@ -12,10 +12,10 @@ import { coinAmount } from '../coins.js';
 
 const RARITIES: Record<ItemRarity, string> = {
   common: 'Обычные',
-  rare: 'Редкие',
-  epic: 'Эпические',
-  legendary: 'Легендарные',
-  heirloom: 'Фамильные',
+  rare: 'Необычные',
+  epic: 'Редкие',
+  legendary: 'Эпические',
+  heirloom: 'Легендарные',
 };
 export interface ShopActions {
   buy(id: string): boolean;
